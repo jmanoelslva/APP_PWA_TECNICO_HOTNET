@@ -69,21 +69,14 @@ function descreverEndereco(endereco: EnderecoDto): string {
   return [rua, endereco.address_neighborhood].filter(Boolean).join(' — ') || 'Endereço sem descrição'
 }
 
-/**
- * Mapa com as CTOs do Controllr e a posição do técnico ao vivo, sem
- * precisar abrir uma conexão — para ver a CTO mais próxima do cliente
- * antes do atendimento. Com um cliente buscado, as distâncias passam a ser
- * a partir do endereço dele (coordenada cadastrada no Controllr). Só
- * consulta: escolher a CTO de um cliente continua no bloco CTO da Conexão.
- */
+/** Mapa de CTOs com o técnico ao vivo; com cliente buscado, distâncias a partir do endereço dele. */
 export default function MapaCtos() {
   const { toast } = useToast()
   const [dps, setDps] = useState<DpDto[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [selecionadaPk, setSelecionadaPk] = useState<number | null>(null)
   const aoVivo = useLocalizacaoAoVivo()
-  // Primeira leitura do GPS, fixa: centraliza uma vez só, sem puxar o mapa
-  // de volta a cada atualização.
+  // Centraliza só na primeira leitura.
   const [primeiraPosicao, setPrimeiraPosicao] = useState<{ lat: number; lng: number } | null>(null)
   if (aoVivo && !primeiraPosicao) setPrimeiraPosicao({ lat: aoVivo.lat, lng: aoVivo.lng })
 
@@ -134,8 +127,7 @@ export default function MapaCtos() {
 
   function aoBuscar(evento: FormEvent) {
     evento.preventDefault()
-    // A busca já roda sozinha; Enter só fecha o teclado (e, com um único
-    // cliente encontrado, já o escolhe).
+    // Enter fecha o teclado (com um único cliente, já escolhe).
     ;(document.activeElement as HTMLElement | null)?.blur()
     if (resultados?.length === 1) {
       setListaAberta(false)
@@ -147,8 +139,7 @@ export default function MapaCtos() {
     setBuscando(true)
     // null: ainda lendo (ou falhou) — não mostra "sem CTO" à toa.
     setCtosCliente(null)
-    // CTO e porta já gravadas nas conexões do cliente — complemento: se
-    // falhar, o mapa segue só com o endereço.
+    // Opcional: sem isso, só o endereço.
     buscarCpe({ client_pk: resultado.client_pk })
       .then((resposta) => {
         setConexoesCliente(
@@ -204,8 +195,7 @@ export default function MapaCtos() {
     setSelecionadaPk(null)
   }
 
-  // Vindo de outra tela (ex.: Clientes Offline → Mapa): ?cliente=<client_pk>
-  // abre já com o cliente escolhido e o traçado até a CTO dele.
+  // ?cliente= abre com o cliente escolhido.
   const [params] = useSearchParams()
   const clienteDaUrl = Number(params.get('cliente'))
   useEffect(() => {
@@ -225,9 +215,7 @@ export default function MapaCtos() {
     carregarCtos()
   }, [])
 
-  // Mesma lista (mesma referência) enquanto as CTOs não mudam — uma lista
-  // nova a cada render fazia o mapa apagar e redesenhar todas as CTOs a
-  // cada leitura do GPS.
+  // Mesma referência enquanto as CTOs não mudam, para não redesenhar a cada leitura do GPS.
   const comCoordenada = useMemo(
     () => (dps ?? []).filter((dp): dp is DpDto & { lat: number; lng: number } => dp.lat != null && dp.lng != null),
     [dps],
@@ -304,8 +292,7 @@ export default function MapaCtos() {
         : [],
     [enderecoCliente, ctosCliente, comCoordenada],
   )
-  // Centro: a CTO tocada; senão, o cliente buscado; senão, o técnico; sem
-  // GPS, a primeira CTO.
+  // Centro: CTO tocada, cliente, técnico ou a primeira CTO.
   const centro = selecionada
     ? { lat: selecionada.lat, lng: selecionada.lng }
     : enderecoCliente
@@ -433,7 +420,7 @@ export default function MapaCtos() {
         </div>
       )}
 
-      {erro && <EstadoErro mensagem={erro} cor={CORES.conexao} onTentarDeNovo={carregarCtos} />}
+      {erro && <EstadoErro mensagem={erro} onTentarDeNovo={carregarCtos} />}
       {!erro && !dps && <Skeleton height={260} className="mapa-ctos-carregando" />}
       {dps && !centro && <p className="mapa-ctos-aviso">Nenhuma CTO cadastrada tem coordenada.</p>}
 

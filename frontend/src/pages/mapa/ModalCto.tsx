@@ -20,12 +20,7 @@ interface Posicao {
   precisao: number
 }
 
-/**
- * Cadastrar CTO nova ou editar posição, cor e capacidade de uma CTO. A
- * posição é sempre o GPS do técnico parado ao lado da caixa. Gravar
- * depende da ACL do técnico no Controllr (liberada sob demanda): sem ela,
- * o servidor devolve a mensagem e nada muda.
- */
+/** Cadastro e edição de CTO pelo GPS do técnico. Gravar depende da ACL no Controllr. */
 export default function ModalCto({
   dp,
   lerPosicaoAoAbrir = false,

@@ -14,20 +14,7 @@ router = APIRouter(prefix="/dp", tags=["dp"])
 
 @router.get("/lista")
 async def listar_dps(ctx: AuthContext = Depends(get_auth_context)) -> dict[str, Any]:
-    # CTOs (Distribution Points) cadastradas no sistema, para selecionar na
-    # tela de detalhes do CPE (campo dp_pk) — só as ativas (dp_status=1).
-    #
-    # NÃO usa model_return=True aqui: Response.cast() faz
-    # `[DP.model_validate(r) for r in results]` numa lista só — se UMA
-    # CTO qualquer não tiver dp_lat/dp_lng/dp_limit (campos obrigatórios
-    # no modelo DP, mas nem toda CTO cadastrada tem coordenada), a
-    # validação de TODA a lista falha e a lista inteira vem vazia para o
-    # técnico, sem erro visível (o front só ignora a falha do combo).
-    # Como só precisamos de pk/nome (+ coordenada, quando existir), pega o
-    # dado cru e não passa pelo modelo rígido.
-    #
-    # cor/limite/ativos/setor alimentam o mapa do bloco CTO (mesmos campos
-    # que o "Mapa - Informações" do painel mostra com Distribuição: Sim).
+    # CTOs ativas, sem o modelo DP (uma CTO sem coordenada derrubaria a lista inteira).
     resposta = await ctx.controllr.dp_list(
         corpo(where_eq("dp_status", 1), limit=2000, sort="dp_name", dir="ASC")
     )
@@ -53,9 +40,7 @@ async def listar_dps(ctx: AuthContext = Depends(get_auth_context)) -> dict[str, 
 
 
 def _coordenada(valor: Any) -> float | None:
-    # dp_lat/dp_lng nem sempre existem (CTO sem coordenada cadastrada) —
-    # devolve None nesse caso em vez de deixar o handler quebrar.
-    # O painel trata "0"/"0" como "sem coordenada" (app_map_view.js).
+    # Sem coordenada ou 0 = None.
     try:
         numero = float(valor) if valor is not None else None
     except (TypeError, ValueError):
@@ -77,21 +62,15 @@ def _inteiro(valor: Any) -> int | None:
 
 
 # ------------------------------------------------------------ edição e cadastro
-#
-# A permissão é do Controllr (ACL do técnico, liberada sob demanda pelo
-# provedor): sem ela o dp/update e o dp/create devolvem 403 "Access Denied",
-# repassado como 403 com mensagem clara (mesmo jeito do financeiro).
+# Permissão é a ACL do técnico no Controllr: 403 vira mensagem clara.
 
-# Padrão de nome da CTO nova, próprio de cada provedor (lido no cadastro
-# real do Controllr). {sigla} vem do setor: SIGLAS_SETOR pelo nome exato ou,
-# senão, o fim do nome "FTTH-VSJ" → "VSJ". Setor sem sigla não aparece.
+# Nome da CTO nova. {sigla}: SIGLAS_SETOR ou o fim do nome do setor ("FTTH-VSJ" → "VSJ").
 FORMATO_NOME_CTO = "{sigla}-CTO-{hub}.{numero}"  # VSJ-CTO-1.3
 SIGLAS_SETOR: dict[str, str] = {}
 # Preencher dp_id/dp_code/dp_num (VSJ-H01-03 / VSJ-H01 / 3) como no cadastro.
 PREENCHER_IDS_CTO = True
 
-# As 12 cores de fibra (código de cores ABNT, 12 fibras por tubo), no hex
-# que a paleta do painel do Controllr usa.
+# 12 cores ABNT, no hex da paleta do painel.
 CORES_ABNT: dict[str, str] = {
     "#00FF00": "Verde",
     "#FFFF00": "Amarelo",
@@ -110,9 +89,7 @@ CORES_ABNT: dict[str, str] = {
 # Capacidades usadas na rede (dp_limit). Fora disso, recusa.
 CAPACIDADES = {8, 16}
 
-# Campos do formulário da CTO no painel: o dp/update grava o formulário
-# inteiro, então toda edição relê o registro e reenvia tudo, trocando só o
-# que mudou (senão o que faltar fica vazio).
+# dp/update grava o formulário inteiro: relê o registro e reenvia tudo.
 CAMPOS_FORMULARIO = (
     "dp_pk", "dp_status", "dp_type", "dp_color", "dp_limit", "dp_name", "dp_desc",
     "dp_id", "dp_code", "dp_num", "dp_lat", "dp_lng", "ds_pk",
