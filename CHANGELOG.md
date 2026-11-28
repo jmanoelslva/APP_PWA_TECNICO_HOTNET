@@ -14,6 +14,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 ### Alterado
 
 - Cadastro de CTO: o nome montado e o aviso "Escolha o setor e informe o hub e o número." usam a mesma fonte do restante da janela; botão do mapa agora diz "Cadastrar CTO".
+- Mapa de CTOs: retirado o filtro "Só com porta livre" (a lista das mais próximas já mostra as portas livres de cada CTO).
 
 ## [1.33.0] - 2026-11-28
 

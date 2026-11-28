@@ -19,7 +19,7 @@ import { useToast } from '../components/Toast/useToast'
 import { CORES } from '../utils/cores'
 import { detectarTipoBusca, formatarDocumento } from '../utils/formatacao'
 import { ocupaPorta } from '../utils/portasCto'
-import { corMaisProxima, ocupacaoDaCto } from '../utils/coresFibra'
+import { corMaisProxima } from '../utils/coresFibra'
 import CartaoCto, { type ConexaoDoCliente } from './mapa/CartaoCto'
 import ModalCto from './mapa/ModalCto'
 import { distanciaMetros, formatarDistancia, useLocalizacaoAoVivo } from './conexao/localizacao'
@@ -97,7 +97,6 @@ export default function MapaCtos() {
   const [ctosCliente, setCtosCliente] = useState<CtoDoCliente[] | null>(null)
   // Todas as conexões do cliente buscado (para "Usar esta CTO").
   const [conexoesCliente, setConexoesCliente] = useState<ConexaoDoCliente[]>([])
-  const [soLivre, setSoLivre] = useState(false)
   const [mostrarMais, setMostrarMais] = useState(false)
   const [telaCheia, setTelaCheia] = useState(false)
   const [janela, setJanela] = useState<JanelaCto>(null)
@@ -271,14 +270,13 @@ export default function MapaCtos() {
     () =>
       referencia
         ? comCoordenada
-            .filter((dp) => !soLivre || ocupacaoDaCto(dp) === 'livre' || ocupacaoDaCto(dp) === 'pouca')
             .map((dp) => ({ dp, distanciaM: distanciaMetros(referencia.lat, referencia.lng, dp.lat, dp.lng) }))
             .sort((a, b) => a.distanciaM - b.distanciaM)
             .slice(0, mostrarMais ? QTD_MOSTRAR_MAIS : QTD_MAIS_PROXIMAS + 1)
         : [],
     // referencia muda de objeto a cada render do cliente; o que importa é a coordenada
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [comCoordenada, referencia?.lat, referencia?.lng, soLivre, mostrarMais],
+    [comCoordenada, referencia?.lat, referencia?.lng, mostrarMais],
   )
   // Uma a mais que o mostrado indica que há mais para "Mostrar mais".
   const haMais = !mostrarMais && maisProximas.length > QTD_MAIS_PROXIMAS
@@ -476,14 +474,6 @@ export default function MapaCtos() {
         <section className="mapa-ctos-proximas">
           <div className="mapa-ctos-proximas-topo">
             <h2>{enderecoCliente ? 'Mais próximas do cliente' : 'Mais próximas de você'}</h2>
-            <button
-              type="button"
-              className="mapa-ctos-filtro"
-              aria-pressed={soLivre}
-              onClick={() => setSoLivre((v) => !v)}
-            >
-              Só com porta livre
-            </button>
           </div>
           {!referencia && <p className="mapa-ctos-aviso">Aguardando sua localização…</p>}
           {!enderecoCliente && aoVivo && (
@@ -533,9 +523,6 @@ export default function MapaCtos() {
               </li>
             ))}
           </ul>
-          {soLivre && referencia && proximasVisiveis.length === 0 && (
-            <p className="mapa-ctos-aviso">Nenhuma CTO com porta livre por perto.</p>
-          )}
           {haMais && (
             <button type="button" className="botao botao-secundario botao-largo mapa-ctos-mais" onClick={() => setMostrarMais(true)}>
               Mostrar mais
