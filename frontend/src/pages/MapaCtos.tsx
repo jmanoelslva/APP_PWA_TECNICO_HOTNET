@@ -570,7 +570,7 @@ export default function MapaCtos() {
             </>
           )}
           <button type="button" className="botao botao-secundario botao-largo acao-registro" onClick={() => setJanela({ tipo: 'nova' })}>
-            <LuPlus size={18} /> Cadastrar CTO nova
+            <LuPlus size={18} /> Cadastrar CTO
           </button>
         </section>
       )}

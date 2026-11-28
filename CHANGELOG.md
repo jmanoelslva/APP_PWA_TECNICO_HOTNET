@@ -7,6 +7,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+
+- Mapa de CTOs: campo Descrição no cadastro e na edição da CTO (gravado na descrição do Controllr; vazio fica como antes).
+
+### Alterado
+
+- Cadastro de CTO: o nome montado e o aviso "Escolha o setor e informe o hub e o número." usam a mesma fonte do restante da janela; botão do mapa agora diz "Cadastrar CTO".
+
 ## [1.33.0] - 2026-11-28
 
 ### Adicionado

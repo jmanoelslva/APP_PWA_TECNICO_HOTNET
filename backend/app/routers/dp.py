@@ -44,6 +44,7 @@ async def listar_dps(ctx: AuthContext = Depends(get_auth_context)) -> dict[str, 
             "ativos": _inteiro(dp.get("total_cpe_active")),
             "setor": dp.get("ds_name") or None,
             "setor_pk": _inteiro(dp.get("ds_pk")),
+            "descricao": _descricao(dp.get("dp_desc")),
         }
         for dp in resposta.results
         if dp.get("dp_pk") is not None
@@ -60,6 +61,12 @@ def _coordenada(valor: Any) -> float | None:
     except (TypeError, ValueError):
         return None
     return numero if numero else None
+
+
+def _descricao(valor: Any) -> str | None:
+    # O cadastro usa "*" como descrição vazia (o painel exige o campo).
+    texto = str(valor or "").strip()
+    return None if texto in ("", "*") else texto
 
 
 def _inteiro(valor: Any) -> int | None:
@@ -144,6 +151,8 @@ class EdicaoDp(BaseModel):
     precisao_m: float | None = Field(default=None, ge=0, le=100_000)
     cor: str | None = Field(default=None, max_length=9)
     limite: int | None = None
+    # Vazio volta a ser "*", como no cadastro.
+    descricao: str | None = Field(default=None, max_length=200)
 
 
 class NovaDp(BaseModel):
@@ -155,6 +164,11 @@ class NovaDp(BaseModel):
     lat: float = Field(ge=-90, le=90)
     lng: float = Field(ge=-180, le=180)
     precisao_m: float | None = Field(default=None, ge=0, le=100_000)
+    descricao: str | None = Field(default=None, max_length=200)
+
+
+def _descricao_para_gravar(texto: str | None) -> str:
+    return " ".join((texto or "").split()) or "*"
 
 
 @router.get("/setores")
@@ -216,10 +230,15 @@ async def editar_dp(
         raise HTTPException(status_code=400, detail="Informe latitude e longitude juntas.")
     cor = _cor_valida(payload.cor)
     limite = _capacidade_valida(payload.limite)
-    if payload.lat is None and cor is None and limite is None:
+    atual = await _registro_cru(ctx, dp_pk)
+    descricao = None
+    if payload.descricao is not None:
+        nova = _descricao_para_gravar(payload.descricao)
+        if nova != (str(atual.get("dp_desc") or "").strip() or "*"):
+            descricao = nova
+    if payload.lat is None and cor is None and limite is None and descricao is None:
         raise HTTPException(status_code=400, detail="Nada para alterar.")
 
-    atual = await _registro_cru(ctx, dp_pk)
     formulario = {campo: ("" if atual.get(campo) is None else atual.get(campo)) for campo in CAMPOS_FORMULARIO}
     alvo: dict[str, Any] = {"dp_pk": dp_pk, "cto": atual.get("dp_name")}
     alteracoes: list[dict[str, Any]] = []
@@ -236,6 +255,9 @@ async def editar_dp(
     if limite is not None:
         formulario["dp_limit"] = limite
         alteracoes.append({"rotulo": "Capacidade", "antes": atual.get("dp_limit"), "depois": f"{limite} portas"})
+    if descricao is not None:
+        formulario["dp_desc"] = descricao
+        alteracoes.append({"rotulo": "Descrição", "antes": _descricao(atual.get("dp_desc")), "depois": _descricao(descricao)})
 
     resposta = await ctx.controllr.dp_update(corpo(None, **formulario))
     if _sem_permissao(resposta):
@@ -271,7 +293,7 @@ async def criar_dp(payload: NovaDp, request: Request, ctx: AuthContext = Depends
         "dp_type": DP_TIPO_FTTH,
         "dp_color": cor,
         "dp_limit": limite,
-        "dp_desc": "*",
+        "dp_desc": _descricao_para_gravar(payload.descricao),
         "dp_lat": f"{payload.lat:.8f}",
         "dp_lng": f"{payload.lng:.8f}",
         "ds_pk": payload.setor_pk,
@@ -289,6 +311,7 @@ async def criar_dp(payload: NovaDp, request: Request, ctx: AuthContext = Depends
             {"rotulo": "Setor", "depois": setor["nome"]},
             {"rotulo": "Capacidade", "depois": f"{limite} portas"},
             {"rotulo": "Cor", "depois": CORES_ABNT[cor]},
+            *([{"rotulo": "Descrição", "depois": _descricao(payload.descricao)}] if _descricao(payload.descricao) else []),
             {"rotulo": "Posição", "depois": f"{payload.lat:.6f}, {payload.lng:.6f}{precisao}"},
         ],
     })

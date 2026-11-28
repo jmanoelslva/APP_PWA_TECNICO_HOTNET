@@ -548,6 +548,8 @@ export interface DpDto {
   ativos: number | null
   setor: string | null
   setor_pk?: number | null
+  // dp_desc sem o "*" de vazio.
+  descricao?: string | null
 }
 
 export function listarDps(): Promise<{ success: boolean; results: DpDto[] }> {
@@ -578,7 +580,7 @@ export function listarSetoresDp(): Promise<{
  */
 export function editarDp(
   dpPk: number,
-  dados: { lat?: number; lng?: number; precisao_m?: number; cor?: string; limite?: number },
+  dados: { lat?: number; lng?: number; precisao_m?: number; cor?: string; limite?: number; descricao?: string },
 ): Promise<{ success: boolean }> {
   return post(`dp/${dpPk}/editar`, dados)
 }
@@ -592,6 +594,7 @@ export function criarDp(dados: {
   lat: number
   lng: number
   precisao_m?: number
+  descricao?: string
 }): Promise<{ success: boolean; nome: string }> {
   return post('dp/criar', dados)
 }
