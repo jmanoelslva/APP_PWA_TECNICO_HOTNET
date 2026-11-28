@@ -7,7 +7,7 @@ from urllib.parse import quote, urlencode
 
 import aiohttp
 from aiohttp import FormData
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from fastapi.responses import Response as FastAPIResponse
 from pydantic import BaseModel
 
