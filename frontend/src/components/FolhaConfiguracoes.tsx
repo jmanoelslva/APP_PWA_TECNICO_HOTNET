@@ -71,7 +71,7 @@ function Interruptor({
         {titulo}
         {dica && <small>{dica}</small>}
       </span>
-      <span className="home-interruptor" data-ligado={ligado} aria-hidden="true" />
+      <span className="interruptor folha-config-interruptor" data-ligado={ligado} aria-hidden="true" />
     </button>
   )
 }

@@ -4,6 +4,8 @@ import json
 
 import pytest
 
+from app import config
+
 from fastapi.testclient import TestClient
 
 from app import audit, coletor
@@ -95,7 +97,7 @@ def test_me_informa_acesso_ao_coletor(monkeypatch, lista, usuario, esperado):
     async def sem_nome(_sessao):
         return None
 
-    monkeypatch.setattr(auth, "COLETOR_USUARIOS", lista)
+    monkeypatch.setattr(config, "COLETOR_USUARIOS", lista)
     monkeypatch.setattr(auth, "resolver_nome", sem_nome)
     sessao = TechnicianSession(session_id="s", username=usuario, controllr_cookie="c", created_at=0)
     app.dependency_overrides[get_auth_context] = lambda: SimpleNamespace(session=sessao)

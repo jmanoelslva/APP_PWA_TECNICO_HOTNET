@@ -23,6 +23,7 @@ const Home = lazy(() => import('./pages/Home'))
 const MapaCtos = lazy(() => import('./pages/MapaCtos'))
 const Login = lazy(() => import('./pages/Login'))
 const OnuStatus = lazy(() => import('./pages/OnuStatus'))
+const Permissoes = lazy(() => import('./pages/Permissoes'))
 const Suporte = lazy(() => import('./pages/Suporte'))
 
 // Sem barra: login e chat do chamado (tem barra própria).
@@ -141,6 +142,14 @@ function App() {
             element={
               <RotaProtegida>
                 <Auditoria />
+              </RotaProtegida>
+            }
+          />
+          <Route
+            path="/permissoes"
+            element={
+              <RotaProtegida>
+                <Permissoes />
               </RotaProtegida>
             }
           />

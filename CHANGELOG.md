@@ -7,6 +7,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Permissões:** tela em Ferramentas, só para admin (`ADMIN_USUARIOS` no servidor, com todos os acessos),
+  para liberar o Coletor de OLTs e a Auditoria por técnico ou para todos, incluir quem ainda não entrou
+  no app e ver as alterações (também na Auditoria). Guarda em `config/permissoes.json`; na primeira
+  subida importa `AUDITORIA_USUARIOS` e `COLETOR_USUARIOS`, que depois deixam de valer.
+- **Aviso com Desfazer:** os avisos do app aceitam um botão de ação.
+
 ### Alterado
 
 - **Configuração em /opt:** `backend.env`, `install.conf` e `projeto.kmz` passam de `/etc/hotnet-tecnico` para

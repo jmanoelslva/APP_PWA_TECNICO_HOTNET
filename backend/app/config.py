@@ -56,9 +56,18 @@ COLETOR_URL = os.environ.get("COLETOR_URL", "").rstrip("/")
 COLETOR_SERVICO_TOKEN = os.environ.get("COLETOR_SERVICO_TOKEN", "")
 # Quem abre o Coletor em /olt/ (vírgulas). "*"/"todos" = qualquer técnico; vazio = ninguém.
 # O histórico de sinal no app não depende desta lista.
+# AUDITORIA_USUARIOS e COLETOR_USUARIOS só valem na 1ª subida: depois, tela Permissões (app/permissoes.py).
 COLETOR_USUARIOS = {
     u.strip().lower() for u in os.environ.get("COLETOR_USUARIOS", "").split(",") if u.strip()
 }
+# Admins da tela Permissões (vírgulas): têm todos os acessos; só se muda no servidor.
+ADMIN_USUARIOS = {
+    u.strip().lower() for u in os.environ.get("ADMIN_USUARIOS", "").split(",") if u.strip()
+}
+PERMISSOES_PATH = os.environ.get(
+    "PERMISSOES_PATH",
+    os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "config", "permissoes.json"),
+)
 
 # KMZ/KML do projeto da rede (ver routers/mapa.py), fora da pasta do deploy.
 MAPA_PROJETO_PATH = os.environ.get("MAPA_PROJETO_PATH", "/opt/hotnet-tecnico/config/projeto.kmz")

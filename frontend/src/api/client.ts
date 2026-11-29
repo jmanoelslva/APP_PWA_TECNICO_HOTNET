@@ -128,8 +128,10 @@ export interface TecnicoDto {
   username: string
   /** Nome no Controllr (ex.: "Pedro Carlos"); null sem permissão para ler. */
   nome?: string | null
-  /** Acesso ao Coletor de OLTs (COLETOR_USUARIOS no servidor). */
+  /** Acesso ao Coletor de OLTs (tela Permissões). */
   coletor_olt?: boolean
+  /** Admin (ADMIN_USUARIOS no servidor): abre Permissões. */
+  admin?: boolean
 }
 
 export interface LoginResponse {
@@ -1037,6 +1039,45 @@ export interface EventoAuditoria {
   alvo: Record<string, unknown>
   // Localização do técnico na ação (só ações de campo).
   local?: { lat: number; lng: number; precisao_m: number; idade_s: number } | null
+}
+
+export type AcessoPermissao = 'coletor' | 'auditoria'
+
+export interface TecnicoPermissao {
+  usuario: string
+  nome: string | null
+  admin: boolean
+  nunca_entrou: boolean
+  coletor: boolean
+  auditoria: boolean
+}
+
+export interface AlteracaoPermissao {
+  quando: string
+  por: string
+  acesso: AcessoPermissao
+  /** null = todos os técnicos. */
+  alvo: string | null
+  ligado: boolean
+}
+
+export interface EstadoPermissoes {
+  todos: Record<AcessoPermissao, boolean>
+  usuarios: TecnicoPermissao[]
+  historico: AlteracaoPermissao[]
+}
+
+export function lerPermissoes(): Promise<EstadoPermissoes> {
+  return get<EstadoPermissoes>('permissoes')
+}
+
+/** usuario null = todos os técnicos. */
+export function alterarPermissao(acesso: AcessoPermissao, ligado: boolean, usuario: string | null): Promise<EstadoPermissoes> {
+  return put<EstadoPermissoes>('permissoes', { acesso, ligado, usuario })
+}
+
+export function incluirTecnico(usuario: string, coletor: boolean, auditoria: boolean): Promise<EstadoPermissoes> {
+  return post<EstadoPermissoes>('permissoes', { usuario, coletor, auditoria })
 }
 
 export function acessoAuditoria(): Promise<{ permitido: boolean }> {

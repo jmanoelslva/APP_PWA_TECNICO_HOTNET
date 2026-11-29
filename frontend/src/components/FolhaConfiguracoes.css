@@ -203,3 +203,7 @@
 .folha-config-texto small.folha-config-dica-alerta {
   color: var(--cor-erro);
 }
+
+.folha-config-interruptor {
+  margin-left: 8px;
+}
