@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { LuCircleAlert, LuTriangleAlert, LuUnplug, LuZapOff } from 'react-icons/lu'
+import { LuChevronDown, LuCircleAlert, LuTriangleAlert, LuUnplug, LuZapOff } from 'react-icons/lu'
 import { buscarHistoricoSinal, type HistoricoSinalDto } from '../../api/client'
 import FiltroSegmentado from '../../components/FiltroSegmentado'
 import Skeleton from '../../components/Skeleton'
@@ -29,7 +29,7 @@ const Y_MIN = -30
 const Y_MAX = -14
 const MAX_MARCAS = 9
 // Quedas por página na lista; "Mostrar mais" acrescenta outra página.
-const QUEDAS_POR_PAGINA = 30
+const QUEDAS_POR_PAGINA = 15
 
 const y = (v: number) => ((Y_MAX - v) / (Y_MAX - Y_MIN)) * ALTURA
 
@@ -249,10 +249,12 @@ export default function CardHistoricoSinal({ sn }: { sn: string | null | undefin
           {grafico.quedas.length > quedasVisiveis && (
             <button
               type="button"
-              className="botao botao-secundario botao-bloco onu-historico-mais"
+              className="onu-historico-mais"
               onClick={() => setQuedasVisiveis((n) => n + QUEDAS_POR_PAGINA)}
             >
-              Mostrar mais ({grafico.quedas.length - quedasVisiveis})
+              <LuChevronDown size={18} aria-hidden />
+              Mostrar mais
+              <span>{Math.min(QUEDAS_POR_PAGINA, grafico.quedas.length - quedasVisiveis)} de {grafico.quedas.length - quedasVisiveis}</span>
             </button>
           )}
         </div>

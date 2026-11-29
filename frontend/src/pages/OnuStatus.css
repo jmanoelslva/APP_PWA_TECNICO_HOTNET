@@ -770,6 +770,35 @@
   color: var(--cor-texto-secundario);
 }
 
+/* "Mostrar mais" das quedas: navegação na lista (cor de função "ir"). */
 .onu-historico-mais {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 48px;
   margin-top: 8px;
+  padding: 0 16px;
+  border: 1.5px solid color-mix(in srgb, var(--funcao-ir) 30%, transparent);
+  border-radius: 12px;
+  background: var(--funcao-ir-fundo);
+  color: var(--funcao-ir);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.onu-historico-mais span {
+  margin-left: 2px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--cor-superficie);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.onu-historico-mais:active {
+  transform: scale(0.98);
 }
