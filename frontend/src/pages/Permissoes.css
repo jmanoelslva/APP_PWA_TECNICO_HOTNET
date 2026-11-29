@@ -126,29 +126,7 @@
 }
 
 .permissoes-filtros {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
   margin-bottom: 12px;
-}
-
-.permissoes-filtro {
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--cor-borda);
-  background: var(--cor-superficie);
-  color: var(--cor-texto-secundario);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.permissoes-filtro[aria-pressed='true'] {
-  border-color: var(--cor-primaria);
-  color: var(--cor-primaria-escura);
-  background: color-mix(in srgb, var(--cor-primaria) 8%, var(--cor-superficie));
 }
 
 /* Técnico: nome em cima, dois acessos lado a lado. */
@@ -329,6 +307,8 @@
   align-items: flex-end;
   justify-content: center;
   background: rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 
 .permissoes-folha {

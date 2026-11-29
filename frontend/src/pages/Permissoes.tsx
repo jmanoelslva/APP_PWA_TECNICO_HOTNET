@@ -12,6 +12,7 @@ import {
 import Abas, { useAbaLembrada } from '../components/Abas'
 import CabecalhoTela from '../components/CabecalhoTela'
 import EstadoErro from '../components/EstadoErro'
+import FiltroSegmentado from '../components/FiltroSegmentado'
 import Skeleton from '../components/Skeleton'
 import { useToast } from '../components/Toast/useToast'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
@@ -32,10 +33,10 @@ const ABAS = [
   { chave: 'tecnicos' as const, rotulo: 'Técnicos' },
   { chave: 'alteracoes' as const, rotulo: 'Alterações' },
 ]
-const FILTROS: { valor: FiltroPermissao; rotulo: string }[] = [
-  { valor: 'todos', rotulo: 'Todos' },
-  { valor: 'com', rotulo: 'Com acesso' },
-  { valor: 'sem', rotulo: 'Sem acesso' },
+const FILTROS: { chave: FiltroPermissao; rotulo: string }[] = [
+  { chave: 'todos', rotulo: 'Todos' },
+  { chave: 'com', rotulo: 'Com acesso' },
+  { chave: 'sem', rotulo: 'Sem acesso' },
 ]
 const DESCRICAO: Record<AcessoPermissao, string> = {
   coletor: 'Atalho e acesso a /olt/',
@@ -190,18 +191,8 @@ export default function Permissoes() {
               <span className="permissoes-incluir-rotulo">Incluir</span>
             </button>
           </div>
-          <div className="permissoes-filtros" role="group" aria-label="Filtrar técnicos">
-            {FILTROS.map((f) => (
-              <button
-                key={f.valor}
-                type="button"
-                className="permissoes-filtro"
-                aria-pressed={filtro === f.valor}
-                onClick={() => setFiltro(f.valor)}
-              >
-                {f.rotulo}
-              </button>
-            ))}
+          <div className="permissoes-filtros">
+            <FiltroSegmentado opcoes={FILTROS} ativa={filtro} onEscolher={setFiltro} rotulo="Filtrar técnicos" cor={CORES.ferramentas} />
           </div>
 
           <ul className="permissoes-cartao permissoes-tecnicos">
