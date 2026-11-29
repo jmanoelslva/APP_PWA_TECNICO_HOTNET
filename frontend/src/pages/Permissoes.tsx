@@ -192,7 +192,14 @@ export default function Permissoes() {
             </button>
           </div>
           <div className="permissoes-filtros">
-            <FiltroSegmentado opcoes={FILTROS} ativa={filtro} onEscolher={setFiltro} rotulo="Filtrar técnicos" cor={CORES.ferramentas} />
+            {/* Mesmo filtro das telas de OS e Offline: contagem em destaque e nome embaixo. */}
+            <FiltroSegmentado
+              opcoes={FILTROS.map((f) => ({ ...f, quantidade: filtrarTecnicos(estado, busca, f.chave).length }))}
+              ativa={filtro}
+              onEscolher={setFiltro}
+              rotulo="Filtrar técnicos"
+              cor={CORES.ferramentas}
+            />
           </div>
 
           <ul className="permissoes-cartao permissoes-tecnicos">
