@@ -7,6 +7,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Segurança
+
+- **Coletor de OLTs só para liberados:** o atalho e o acesso a /olt/ valem só para os usuários em
+  `COLETOR_USUARIOS` no servidor (vírgulas; `*` = todos; vazio = ninguém), como na Auditoria.
+  O histórico de sinal e o diagnóstico da PON seguem para todos.
+
 ## [1.35.0] - 2026-11-29
 
 ### Adicionado

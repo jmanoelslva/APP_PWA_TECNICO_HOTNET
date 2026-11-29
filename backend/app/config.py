@@ -54,6 +54,11 @@ IPIFY_API_KEY = os.environ.get("IPIFY_API_KEY", "")
 # Vazios = sem histórico (a tela fica como sem o coletor).
 COLETOR_URL = os.environ.get("COLETOR_URL", "").rstrip("/")
 COLETOR_SERVICO_TOKEN = os.environ.get("COLETOR_SERVICO_TOKEN", "")
+# Quem abre o Coletor em /olt/ (vírgulas). "*"/"todos" = qualquer técnico; vazio = ninguém.
+# O histórico de sinal no app não depende desta lista.
+COLETOR_USUARIOS = {
+    u.strip().lower() for u in os.environ.get("COLETOR_USUARIOS", "").split(",") if u.strip()
+}
 
 # KMZ/KML do projeto da rede (ver routers/mapa.py), fora da pasta do deploy.
 MAPA_PROJETO_PATH = os.environ.get("MAPA_PROJETO_PATH", "/etc/hotnet-tecnico/projeto.kmz")

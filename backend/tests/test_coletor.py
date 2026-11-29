@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from fastapi.testclient import TestClient
 
 from app import audit, coletor
@@ -76,5 +78,28 @@ def test_sinal_no_inicio_vem_do_ultimo_iniciar(tmp_path, monkeypatch):
         r = cliente.get("/os/7/sinal-inicio", params={"op_os_pk": 1}).json()
         assert r["sinal"] == {"quando": "2026-11-28 09:12:00", "sinal_onu": -26.8, "sinal_olt": -28.1}
         assert cliente.get("/os/9/sinal-inicio", params={"op_os_pk": 1}).json()["sinal"] is None
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize("lista, usuario, esperado", [
+    (set(), "chefe", False), ({"chefe"}, "Chefe", True), ({"chefe"}, "joao", False), ({"*"}, "joao", True),
+])
+def test_me_informa_acesso_ao_coletor(monkeypatch, lista, usuario, esperado):
+    from types import SimpleNamespace
+
+    from app.deps import get_auth_context
+    from app.main import app
+    from app.routers import auth
+
+    async def sem_nome(_sessao):
+        return None
+
+    monkeypatch.setattr(auth, "COLETOR_USUARIOS", lista)
+    monkeypatch.setattr(auth, "resolver_nome", sem_nome)
+    sessao = TechnicianSession(session_id="s", username=usuario, controllr_cookie="c", created_at=0)
+    app.dependency_overrides[get_auth_context] = lambda: SimpleNamespace(session=sessao)
+    try:
+        assert TestClient(app).get("/auth/me").json()["coletor_olt"] is esperado
     finally:
         app.dependency_overrides.clear()
