@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { caminhoSvg, estatisticas, formatarDb, paraPontos, quedaBrusca, textoVolta, type Ponto } from './historicoSinal'
+import {
+  caminhoSvg,
+  estatisticas,
+  formatarDb,
+  motivoQueda,
+  paraPontos,
+  quedaBrusca,
+  textoVolta,
+  type Ponto,
+} from './historicoSinal'
 
 const MIN = 60_000
 const serie = (valores: number[], passo = 12 * MIN): Ponto[] => valores.map((v, i) => ({ t: i * passo, v }))
@@ -38,6 +47,13 @@ describe('historicoSinal', () => {
     const p = [...serie([-20, -20, -20]), { t: 5 * 60 * MIN, v: -20 }]
     const d = caminhoSvg(p, 0, 5 * 60 * MIN, 300, 100, -30, -14)
     expect(d.match(/M/g)?.length).toBe(2)
+  })
+
+  it('motivo pelos códigos, sem repetir "ONU caiu"', () => {
+    expect(motivoQueda(['dgi', 'losi'], 'ONU caiu: falta de energia (dying gasp)').tipo).toBe('energia')
+    expect(motivoQueda(['losi'], 'ONU caiu: sem sinal (LOS) — fibra/conector').titulo).toBe('Sem sinal óptico (LOS)')
+    expect(motivoQueda(['omcc'], 'ONU caiu: perda de OMCC')).toMatchObject({ tipo: 'outro', titulo: 'Perda de OMCC' })
+    expect(motivoQueda(undefined, null).titulo).toBe('Queda')
   })
 
   it('formata dB e volta', () => {

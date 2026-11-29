@@ -874,6 +874,8 @@ export interface QuedaColetorDto {
   caiu_em: string | null
   hora_estimada: boolean
   motivo: string | null
+  /** Códigos do Coletor: dgi = dying gasp; losi/lofi = sem sinal; omcc, ranging, queda = outros. */
+  codigos?: string[]
   voltou_em: string | null
   duracao_s: number | null
 }

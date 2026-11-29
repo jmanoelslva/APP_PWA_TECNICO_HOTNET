@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { LuTriangleAlert } from 'react-icons/lu'
+import { LuCircleAlert, LuTriangleAlert, LuUnplug, LuZapOff } from 'react-icons/lu'
 import { buscarHistoricoSinal, type HistoricoSinalDto } from '../../api/client'
 import FiltroSegmentado from '../../components/FiltroSegmentado'
 import Skeleton from '../../components/Skeleton'
@@ -7,6 +7,7 @@ import {
   caminhoSvg,
   estatisticas,
   formatarDb,
+  motivoQueda,
   paraPontos,
   quedaBrusca,
   textoVolta,
@@ -36,9 +37,12 @@ function rotuloEixo(t: number, periodo: Periodo): string {
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 
-function quando(t: number, agora = Date.now()): string {
+const ICONE_MOTIVO = { energia: LuZapOff, sinal: LuUnplug, outro: LuCircleAlert } as const
+
+function quando(t: number, segundos = false, agora = Date.now()): string {
   const d = new Date(t)
-  const hora = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  const dois = (n: number) => String(n).padStart(2, '0')
+  const hora = `${dois(d.getHours())}:${dois(d.getMinutes())}${segundos ? `:${dois(d.getSeconds())}` : ''}`
   const dia = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
   const dias = Math.round((dia(new Date(agora)) - dia(d)) / 86_400_000)
   if (dias === 0) return `Hoje, ${hora}`
@@ -209,18 +213,30 @@ export default function CardHistoricoSinal({ sn }: { sn: string | null | undefin
             <p className="onu-historico-vazio">A ONU não caiu no período.</p>
           ) : (
             <ul>
-              {grafico.quedas.slice(0, MAX_MARCAS).map((q, i) => (
-                <li key={`${q.caiu_em}-${i}`}>
-                  <span className="onu-historico-num" aria-hidden>
-                    {i + 1}
-                  </span>
-                  <p>
-                    <strong>{quando(q.t)}</strong>
-                    {q.hora_estimada ? ' (aprox.)' : ''} · {q.motivo || 'Queda'}
-                    <small>{textoVolta(q.duracao_s, !!q.voltou_em)}</small>
-                  </p>
-                </li>
-              ))}
+              {grafico.quedas.slice(0, MAX_MARCAS).map((q, i) => {
+                const motivo = motivoQueda(q.codigos, q.motivo)
+                const Icone = ICONE_MOTIVO[motivo.tipo]
+                return (
+                  <li key={`${q.caiu_em}-${i}`}>
+                    <span className="onu-historico-num" aria-hidden>
+                      {i + 1}
+                    </span>
+                    <div className="onu-historico-queda">
+                      <div className="onu-historico-queda-topo">
+                        <strong>
+                          {quando(q.t, true)}
+                          {q.hora_estimada ? ' (aprox.)' : ''}
+                        </strong>
+                        <span className={q.voltou_em ? undefined : 'fora'}>{textoVolta(q.duracao_s, !!q.voltou_em)}</span>
+                      </div>
+                      <p className={`onu-historico-motivo ${motivo.tipo}`}>
+                        <Icone size={16} aria-hidden /> {motivo.titulo}
+                      </p>
+                      <small>{motivo.detalhe}</small>
+                    </div>
+                  </li>
+                )
+              })}
             </ul>
           )}
           {grafico.quedas.length > MAX_MARCAS && (

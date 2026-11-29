@@ -80,6 +80,7 @@ def resumir(dados: dict[str, Any], horas: int) -> dict[str, Any]:
                 "caiu_em": q.get("caiu_em"),
                 "hora_estimada": bool(q.get("hora_estimada")),
                 "motivo": q.get("motivo"),
+                "codigos": [str(c) for c in q.get("codigos") or []],
                 "voltou_em": q.get("voltou_em"),
                 "duracao_s": q.get("duracao_s"),
             }

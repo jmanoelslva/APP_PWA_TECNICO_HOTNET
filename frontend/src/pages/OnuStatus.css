@@ -645,7 +645,9 @@
 .onu-historico-stats div {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 2px;
+  text-align: center;
 }
 
 .onu-historico-stats span {
@@ -690,16 +692,61 @@
   border-top: 1px solid var(--cor-borda-clara);
 }
 
-.onu-historico-quedas li p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.35;
+.onu-historico-queda {
+  flex: 1;
+  min-width: 0;
 }
 
-.onu-historico-quedas li small {
+.onu-historico-queda-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.onu-historico-queda-topo strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.onu-historico-queda-topo span {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cor-texto-secundario);
+}
+
+.onu-historico-queda-topo span.fora {
+  color: var(--cor-erro);
+}
+
+.onu-historico-motivo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.onu-historico-motivo svg {
+  flex-shrink: 0;
+}
+
+.onu-historico-motivo.energia svg {
+  color: var(--cor-financeiro);
+}
+
+.onu-historico-motivo.sinal svg,
+.onu-historico-motivo.outro svg {
+  color: var(--cor-erro);
+}
+
+.onu-historico-queda small {
   display: block;
   margin-top: 2px;
   font-size: 12px;
+  line-height: 1.4;
   color: var(--cor-texto-secundario);
 }
 

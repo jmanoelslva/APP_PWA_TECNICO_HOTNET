@@ -89,6 +89,29 @@ export function formatarDb(v: number): string {
   return v.toFixed(1).replace('.', ',').replace('-', '−')
 }
 
+export interface MotivoQueda {
+  tipo: 'energia' | 'sinal' | 'outro'
+  titulo: string
+  detalhe: string
+}
+
+/** Motivo pelos códigos do Coletor (o texto dele repete "ONU caiu:"). */
+export function motivoQueda(codigos: string[] | undefined, texto: string | null | undefined): MotivoQueda {
+  const c = new Set(codigos ?? [])
+  if (c.has('dgi') || /dying/i.test(texto ?? '')) {
+    return { tipo: 'energia', titulo: 'Falta de energia', detalhe: 'A ONU avisou antes de desligar: tomada, fonte ou desligada.' }
+  }
+  if (c.has('losi') || c.has('lofi') || /\bLOS\b/.test(texto ?? '')) {
+    return { tipo: 'sinal', titulo: 'Sem sinal óptico (LOS)', detalhe: 'A luz não chegou à ONU: fibra, conector ou drop.' }
+  }
+  const limpo = (texto ?? '').replace(/^ONU caiu:\s*/i, '').trim()
+  return {
+    tipo: 'outro',
+    titulo: limpo ? limpo.charAt(0).toUpperCase() + limpo.slice(1) : 'Queda',
+    detalhe: 'A OLT perdeu a comunicação com a ONU.',
+  }
+}
+
 /** "Voltou em 12 min" / "Voltou em 2 h 05 min" / "Ainda fora". */
 export function textoVolta(duracaoS: number | null, voltou: boolean): string {
   if (!voltou) return 'Ainda não voltou'
