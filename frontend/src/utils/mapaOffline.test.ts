@@ -39,6 +39,7 @@ describe('mapaOffline', () => {
 
   it('bolha cresce com a quantidade, com teto', () => {
     expect(raioBolha(1)).toBeLessThan(raioBolha(9))
-    expect(raioBolha(400)).toBe(24)
+    expect(raioBolha(1)).toBe(11)
+    expect(raioBolha(400)).toBe(15)
   })
 })

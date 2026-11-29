@@ -25,7 +25,7 @@ export default function AbaMapaOffline({ cpes, dpsPorPk }: { cpes: CpeDto[]; dps
 
   return (
     <>
-      <Suspense fallback={<Skeleton height={420} />}>
+      <Suspense fallback={<Skeleton height="50vh" />}>
         <MapaOffline
           ctos={ctos}
           clientes={clientes}

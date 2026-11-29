@@ -60,5 +60,5 @@ export function montarMapaOffline(cpes: CpeDto[], dpsPorPk: Map<number, DpDto>):
 
 /** Raio da bolha da CTO (px) pelo número de offline. */
 export function raioBolha(quantidade: number): number {
-  return Math.min(24, 11 + Math.round(Math.sqrt(Math.max(1, quantidade)) * 4))
+  return Math.min(15, 9 + Math.round(Math.sqrt(Math.max(1, quantidade)) * 2))
 }
