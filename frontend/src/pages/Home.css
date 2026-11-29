@@ -50,7 +50,6 @@
 }
 
 .home-resumo::first-letter {
-  text-transform: uppercase;
 }
 
 .home-avatar-wrapper {

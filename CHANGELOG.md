@@ -17,6 +17,13 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Alterado
 
+- **Janelas padronizadas:** todas as folhas de baixo usam a mesma base (largura, alça, desfoque, animação
+  e margem da área de gestos do iPhone).
+- **Leitura:** nenhum texto abaixo de 12 px (fora a barra de baixo e o gráfico de sinal), rótulos sem caixa
+  alta, títulos de lista vazia sem ponto final e foco do teclado em laranja em todo o app.
+- **Barra de baixo:** o marcador desliza sem o quique.
+- **Acessos do técnico:** buscados uma vez, ao entrar (antes, a cada tela).
+
 - **Configuração em /opt:** `backend.env`, `install.conf` e `projeto.kmz` passam de `/etc/hotnet-tecnico` para
   `/opt/hotnet-tecnico/config/` (fora do git). O instalador move os arquivos e apaga a pasta antiga.
   O vhost inclui o Coletor de OLTs de `/opt/coletor-olt/config/web/`.
@@ -26,6 +33,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Coletor de OLTs só para liberados:** o atalho e o acesso a /olt/ valem só para os usuários em
   `COLETOR_USUARIOS` no servidor (vírgulas; `*` = todos; vazio = ninguém), como na Auditoria.
   O histórico de sinal e o diagnóstico da PON seguem para todos.
+
+### Corrigido
+
+- **Portas da CTO:** os pontos de situação do contrato seguem o tema; o preto (cancelado) sumia no escuro.
+- **Configurações:** o avatar mostra as iniciais do nome do Controllr, igual ao Início.
+- **Busca de cliente:** campo com letra de 16 px (no iPhone, menor que isso dá zoom ao tocar).
 
 ## [1.35.0] - 2026-11-29
 

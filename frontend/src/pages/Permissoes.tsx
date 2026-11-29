@@ -350,9 +350,9 @@ function FolhaIncluir({
   }
 
   return (
-    <div className="permissoes-folha-fundo" onClick={onFechar}>
+    <div className="permissoes-folha-fundo folha-fundo" onClick={onFechar}>
       <form
-        className="permissoes-folha"
+        className="permissoes-folha folha"
         role="dialog"
         aria-modal="true"
         aria-labelledby="permissoes-incluir-titulo"

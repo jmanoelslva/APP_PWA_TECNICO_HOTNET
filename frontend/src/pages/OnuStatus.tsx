@@ -258,7 +258,7 @@ export default function OnuStatus() {
         )}
 
         {temParametroInicial && !carregando && !erro && !onu && (
-          <EstadoVazio icone={LuCable} titulo="Nenhuma ONU encontrada para esta conexão." />
+          <EstadoVazio icone={LuCable} titulo="Nenhuma ONU encontrada para esta conexão" />
         )}
 
         {!carregando && !erro && onu && (

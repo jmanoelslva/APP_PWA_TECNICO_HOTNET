@@ -977,13 +977,13 @@ function DetalheOrdemServicoConteudo() {
 
         {acaoConfirmando && (
           <div
-            className="detalhe-ordem-modal-fundo"
+            className="detalhe-ordem-modal-fundo folha-fundo"
             onClick={() => {
               setAcaoConfirmando(null)
               setObservacaoEtapa('')
             }}
           >
-            <div className="detalhe-ordem-modal" onClick={(evento) => evento.stopPropagation()}>
+            <div className="detalhe-ordem-modal folha" onClick={(evento) => evento.stopPropagation()}>
               <h2>
                 {(() => {
                   const etapa = ETAPAS.find((e) => e.chave === acaoConfirmando.etapa)

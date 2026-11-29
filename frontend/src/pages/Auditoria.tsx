@@ -335,7 +335,7 @@ export default function Auditoria() {
             <Skeleton width="40%" height={12} />
           </div>
         )}
-        {!erro && dias?.length === 0 && <EstadoVazio icone={LuFileSearch} titulo="Nenhuma ação encontrada." />}
+        {!erro && dias?.length === 0 && <EstadoVazio icone={LuFileSearch} titulo="Nenhuma ação encontrada" />}
 
         {!erro &&
           dias?.map((grupo) => (

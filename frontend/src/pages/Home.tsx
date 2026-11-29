@@ -447,6 +447,7 @@ export default function Home() {
         <FolhaConfiguracoes
           aberto={configuracoesAberta}
           usuario={tecnico?.username}
+          nome={tecnico?.nome}
           avisos={avisos}
           dicaAvisos={dicaAvisos}
           podeInstalar={podeInstalar}

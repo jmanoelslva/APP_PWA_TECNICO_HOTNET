@@ -299,37 +299,11 @@
 }
 
 /* Folha Incluir (padrão *-fundo: arrastar para baixo fecha). */
-.permissoes-folha-fundo {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.5);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
 
 .permissoes-folha {
-  width: 100%;
-  max-width: 460px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 12px 20px calc(20px + env(safe-area-inset-bottom, 0px));
-  border-radius: 20px 20px 0 0;
-  background: var(--cor-superficie);
-  animation: permissoes-subir 0.2s ease;
-}
-
-.permissoes-folha::before {
-  content: '';
-  width: 40px;
-  height: 4px;
-  align-self: center;
-  border-radius: 4px;
-  background: var(--cor-borda);
 }
 
 .permissoes-folha h2 {
@@ -363,15 +337,6 @@
   margin-top: 4px;
 }
 
-@keyframes permissoes-subir {
-  from {
-    transform: translateY(24px);
-  }
-  to {
-    transform: none;
-  }
-}
-
 @media (max-width: 360px) {
   .permissoes-acessos {
     grid-template-columns: 1fr;
@@ -379,11 +344,5 @@
 
   .permissoes-incluir-rotulo {
     display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .permissoes-folha {
-    animation: none;
   }
 }

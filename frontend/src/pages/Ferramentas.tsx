@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { IconType } from 'react-icons'
 import { LuActivity, LuCalculator, LuChevronRight, LuExternalLink, LuFileSearch, LuGauge, LuGlobe, LuHammer, LuNetwork, LuPlug, LuRadar, LuShieldCheck, LuZap } from 'react-icons/lu'
-import { acessoAuditoria, ApiError, buscarTecnicoAtual, consultarMeuIp, type MeuIpResponse } from '../api/client'
+import { acessoAuditoria, ApiError, consultarMeuIp, type MeuIpResponse } from '../api/client'
+import { useSessao } from '../auth/useSessao'
 import CabecalhoTela from '../components/CabecalhoTela'
 import { CORES } from '../utils/cores'
 import { buscarIpsPublicos } from '../utils/ipPublico'
@@ -43,14 +44,11 @@ const FERRAMENTAS: Ferramenta[] = [
 export default function Ferramentas() {
   // Auditoria e Permissões só para quem tem acesso (tela Permissões / ADMIN_USUARIOS).
   const [podeAuditoria, setPodeAuditoria] = useState(false)
-  const [admin, setAdmin] = useState(false)
+  const admin = useSessao().tecnico?.admin === true
   useEffect(() => {
     acessoAuditoria()
       .then((r) => setPodeAuditoria(r.permitido))
       .catch(() => setPodeAuditoria(false))
-    buscarTecnicoAtual()
-      .then((t) => setAdmin(t.admin === true))
-      .catch(() => setAdmin(false))
   }, [])
   const [resultadoV4, setResultadoV4] = useState<MeuIpResponse | null>(null)
   const [resultadoV6, setResultadoV6] = useState<MeuIpResponse | null>(null)

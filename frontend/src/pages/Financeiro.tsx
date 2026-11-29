@@ -222,8 +222,8 @@ function ModalObservacao({
   }
 
   return (
-    <div className="financeiro-modal-fundo" onClick={onFechar}>
-      <div className="financeiro-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="financeiro-modal-fundo folha-fundo" onClick={onFechar}>
+      <div className="financeiro-modal folha" onClick={(e) => e.stopPropagation()}>
         <h2>Adicionar observação</h2>
         <p className="financeiro-modal-subtitulo">
           Contrato {fatura.contract_number ?? fatura.contract_pk ?? '—'} — R$ {formatarMoeda(fatura.invoice_amount_document)}

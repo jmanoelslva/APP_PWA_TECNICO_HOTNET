@@ -28,7 +28,7 @@
 }
 
 .ticket-status-badge {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--cor-branco-fixo);
   border-radius: 12px;
@@ -168,8 +168,6 @@
   margin: 0 0 8px 2px;
   font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--cor-texto-terciario);
 }
 
@@ -206,10 +204,8 @@
 }
 
 .os-linha-hora small {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 .ticket-card-atrasada .os-linha-hora {

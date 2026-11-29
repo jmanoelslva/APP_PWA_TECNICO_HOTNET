@@ -109,9 +109,9 @@ export default function BarraAtendimento({ tela, dados }: { tela: TelaAtendiment
       </nav>
 
       {escolherOs && (
-        <div className="barra-atendimento-os-fundo" onClick={() => setEscolherOs(null)}>
+        <div className="barra-atendimento-os-fundo folha-fundo" onClick={() => setEscolherOs(null)}>
           <div
-            className="barra-atendimento-os"
+            className="barra-atendimento-os folha"
             role="dialog"
             aria-label="OS em aberto do cliente"
             onClick={(e) => e.stopPropagation()}

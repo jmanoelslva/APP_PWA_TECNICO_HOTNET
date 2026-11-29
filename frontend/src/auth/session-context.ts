@@ -3,6 +3,9 @@ import { createContext } from 'react'
 export interface TecnicoLogado {
   username: string
   nome?: string | null
+  /** Acesso ao Coletor de OLTs e admin (tela Permissões), do /auth/me. */
+  coletor_olt?: boolean
+  admin?: boolean
 }
 
 export interface SessionState {
