@@ -22,13 +22,13 @@ import './BarraAtendimento.css'
 
 const ITENS: { tela: TelaAtendimento; rotulo: string; Icone: IconType; cor: string }[] = [
   { tela: 'cliente', rotulo: 'Cliente', Icone: LuUser, cor: CORES.cliente },
+  { tela: 'os', rotulo: 'OS', Icone: LuWrench, cor: CORES.suporte },
   { tela: 'conexao', rotulo: 'Conexão', Icone: LuWifi, cor: CORES.conexao },
   { tela: 'onu', rotulo: 'ONU', Icone: LuCable, cor: CORES.onu },
-  { tela: 'os', rotulo: 'OS', Icone: LuWrench, cor: CORES.suporte },
   { tela: 'financeiro', rotulo: 'Financeiro', Icone: LuReceipt, cor: CORES.financeiro },
 ]
 
-/** Barra do atendimento (Cliente, Conexão, ONU, OS, Financeiro). Troca com replace: Voltar volta à origem. `dados` null
+/** Barra do atendimento (Cliente, OS, Conexão, ONU, Financeiro). Troca com replace: Voltar volta à origem. `dados` null
    enquanto carrega. */
 export default function BarraAtendimento({ tela, dados }: { tela: TelaAtendimento; dados: DadosAtendimento | null }) {
   const location = useLocation()
