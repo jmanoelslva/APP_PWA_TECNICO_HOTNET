@@ -7,6 +7,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.35.0] - 2026-11-29
+
 ### Adicionado
 
 - **Histórico do sinal (ONU › Sinal):** gráfico de 24 horas, 7 dias e 30 dias da ONU e da OLT vindo do Coletor de OLTs, com média, pior e melhor valor, quedas numeradas com o motivo e o tempo até voltar, e aviso de queda brusca que não voltou (fibra dobrada, conector, emenda). A leitura atual continua a do Controllr; sem o Coletor a tela fica como antes.
