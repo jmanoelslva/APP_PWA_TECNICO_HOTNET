@@ -28,6 +28,8 @@ const ALTURA = 150
 const Y_MIN = -30
 const Y_MAX = -14
 const MAX_MARCAS = 9
+// Quedas por página na lista; "Mostrar mais" acrescenta outra página.
+const QUEDAS_POR_PAGINA = 30
 
 const y = (v: number) => ((Y_MAX - v) / (Y_MAX - Y_MIN)) * ALTURA
 
@@ -57,6 +59,11 @@ export default function CardHistoricoSinal({ sn }: { sn: string | null | undefin
   // undefined = carregando; null = sem o Coletor para esta ONU.
   const [dados, setDados] = useState<Partial<Record<Periodo, HistoricoSinalDto | null>>>({})
   const [buscadoEm, setBuscadoEm] = useState(() => Date.now())
+  const [quedasVisiveis, setQuedasVisiveis] = useState(QUEDAS_POR_PAGINA)
+
+  useEffect(() => {
+    setQuedasVisiveis(QUEDAS_POR_PAGINA)
+  }, [sn, periodo])
 
   useEffect(() => {
     setDados({})
@@ -213,7 +220,7 @@ export default function CardHistoricoSinal({ sn }: { sn: string | null | undefin
             <p className="onu-historico-vazio">A ONU não caiu no período.</p>
           ) : (
             <ul>
-              {grafico.quedas.slice(0, MAX_MARCAS).map((q, i) => {
+              {grafico.quedas.slice(0, quedasVisiveis).map((q, i) => {
                 const motivo = motivoQueda(q.codigos, q.motivo)
                 const Icone = ICONE_MOTIVO[motivo.tipo]
                 return (
@@ -239,8 +246,14 @@ export default function CardHistoricoSinal({ sn }: { sn: string | null | undefin
               })}
             </ul>
           )}
-          {grafico.quedas.length > MAX_MARCAS && (
-            <p className="onu-historico-vazio">E mais {grafico.quedas.length - MAX_MARCAS} quedas antes.</p>
+          {grafico.quedas.length > quedasVisiveis && (
+            <button
+              type="button"
+              className="botao botao-secundario botao-bloco onu-historico-mais"
+              onClick={() => setQuedasVisiveis((n) => n + QUEDAS_POR_PAGINA)}
+            >
+              Mostrar mais ({grafico.quedas.length - quedasVisiveis})
+            </button>
           )}
         </div>
       )}

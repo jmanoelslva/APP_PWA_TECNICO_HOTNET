@@ -769,3 +769,7 @@
   font-size: 14px;
   color: var(--cor-texto-secundario);
 }
+
+.onu-historico-mais {
+  margin-top: 8px;
+}
