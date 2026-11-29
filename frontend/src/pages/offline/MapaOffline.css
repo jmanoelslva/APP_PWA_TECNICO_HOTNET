@@ -1,0 +1,36 @@
+/* Mapa dos clientes offline. */
+.mapa-offline-mapa {
+  height: 420px;
+}
+
+.mapa-cto-tela-cheia .mapa-offline-mapa {
+  height: 100%;
+}
+
+.mapa-offline-bolha span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: #d9463c;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 0 0 3px #ffffff, 0 2px 6px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+.mapa-offline-legenda-cto {
+  width: 14px !important;
+  height: 14px !important;
+  background: #d9463c;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+.mapa-offline-fora {
+  margin: 8px 2px 0;
+  font-size: 13px;
+  color: var(--cor-texto-secundario);
+}
