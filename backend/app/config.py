@@ -61,7 +61,7 @@ COLETOR_USUARIOS = {
 }
 
 # KMZ/KML do projeto da rede (ver routers/mapa.py), fora da pasta do deploy.
-MAPA_PROJETO_PATH = os.environ.get("MAPA_PROJETO_PATH", "/etc/hotnet-tecnico/projeto.kmz")
+MAPA_PROJETO_PATH = os.environ.get("MAPA_PROJETO_PATH", "/opt/hotnet-tecnico/config/projeto.kmz")
 
 # Avisos de OS nova (ver vigia_os.py). Usuário só de consulta; sem ele ou sem VAPID, avisos desligados.
 CONTROLLR_CONSULTA_USUARIO = os.environ.get("CONTROLLR_CONSULTA_USUARIO", "")
