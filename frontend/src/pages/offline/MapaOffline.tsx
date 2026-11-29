@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { LuLocateFixed, LuMaximize2, LuMinimize2 } from 'react-icons/lu'
+import { corMaisProxima, textoSobre } from '../../utils/coresFibra'
 import { raioBolha, type ClienteNoMapa, type CtoNoMapa, type PontoMapa } from '../../utils/mapaOffline'
 import '../Conexao.css'
 import './MapaOffline.css'
@@ -9,6 +10,7 @@ import './MapaOffline.css'
 // Mesmas imagens do mapa do painel do Controllr (Google satélite, sem chave).
 const URL_SATELITE = 'https://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}'
 const COR_OFFLINE = '#d9463c'
+const COR_PADRAO_CTO = '#555555'
 // Vista inicial antes de enquadrar os pontos.
 const CENTRO_PADRAO: [number, number] = [-9.6, -36.5]
 
@@ -20,7 +22,7 @@ function texto(conteudo: string): HTMLElement {
   return span
 }
 
-/** Offline no mapa: bolha com a contagem em cada CTO, bolinha no endereço do cliente e tracejado até a CTO dele. */
+/** Offline no mapa: CTO na cor da fibra com a contagem, bolinha vermelha no cliente e tracejado até a CTO dele. */
 export default function MapaOffline({
   ctos,
   clientes,
@@ -102,10 +104,12 @@ export default function MapaOffline({
 
     for (const cto of ctos) {
       const tamanho = raioBolha(cto.cpes.length) * 2
+      // Cor da fibra da CTO (ABNT mais próxima); número em preto ou branco conforme o fundo.
+      const fundo = corMaisProxima(cto.dp.cor)?.hex ?? COR_PADRAO_CTO
       L.marker([cto.lat, cto.lng], {
         icon: L.divIcon({
           className: 'mapa-offline-bolha',
-          html: `<span style="width:${tamanho}px;height:${tamanho}px">${cto.cpes.length}</span>`,
+          html: `<span style="width:${tamanho}px;height:${tamanho}px;background:${fundo};color:${textoSobre(fundo)}">${cto.cpes.length}</span>`,
           iconSize: [tamanho, tamanho],
           iconAnchor: [tamanho / 2, tamanho / 2],
         }),
@@ -194,7 +198,7 @@ export default function MapaOffline({
       </button>
       <div className="mapa-cto-legenda">
         <span>
-          <i className="mapa-offline-legenda-cto" /> CTO (offline)
+          <i className="mapa-offline-legenda-cto" /> CTO: nº de offline
         </span>
         <span>
           <i style={{ background: COR_OFFLINE }} /> Cliente

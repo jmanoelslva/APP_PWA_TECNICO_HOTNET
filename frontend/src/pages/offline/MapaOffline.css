@@ -13,20 +13,19 @@
   justify-content: center;
   box-sizing: border-box;
   border-radius: 999px;
-  background: #d9463c;
-  color: #ffffff;
   font-family: inherit;
   font-size: 13px;
   font-weight: 800;
-  box-shadow: 0 0 0 3px #ffffff, 0 2px 6px rgba(0, 0, 0, 0.35);
+  /* Anel escuro por fora: fibra branca ou amarela também aparece no satélite. */
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 3px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.35);
   cursor: pointer;
 }
 
 .mapa-offline-legenda-cto {
   width: 14px !important;
   height: 14px !important;
-  background: #d9463c;
-  box-shadow: 0 0 0 2px #ffffff;
+  background: conic-gradient(#00ff00 0 25%, #ffff00 0 50%, #0000ff 0 75%, #ff8000 0);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 3px rgba(0, 0, 0, 0.6);
 }
 
 .mapa-offline-fora {

@@ -11,8 +11,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 - **Histórico do sinal (ONU › Sinal):** gráfico de 24 horas, 7 dias e 30 dias da ONU e da OLT vindo do Coletor de OLTs, com média, pior e melhor valor, quedas numeradas com o motivo e o tempo até voltar, e aviso de queda brusca que não voltou (fibra dobrada, conector, emenda). A leitura atual continua a do Controllr; sem o Coletor a tela fica como antes.
 - **Diagnóstico com queda geral na PON:** com a ONU sem link e 3 ou mais ONUs da mesma PON caindo nos últimos 15 minutos, a Conexão avisa que o problema é na rede, mostra a PON em quadrados e oferece "Avisar o escritório" pelo WhatsApp.
-- **Clientes offline no mapa:** aba Mapa na tela Clientes offline, com os mesmos filtros da lista. Cliente com coordenada (endereço ou GPS do equipamento) em bolinha vermelha, ligado por tracejado à CTO; CTO com a contagem de offline. Tocar abre a CTO (Rota, Ver portas e os offline dela) ou o cliente (Rota e Conexão). Clientes sem localização são contados abaixo do mapa.
+- **Clientes offline no mapa:** aba Mapa na tela Clientes offline, com os mesmos filtros da lista. Cliente com coordenada (endereço ou GPS do equipamento) em bolinha vermelha, ligado por tracejado à CTO; CTO na cor da fibra com a contagem de offline. Tocar abre a CTO (Rota, Ver portas e os offline dela) ou o cliente (Rota e Conexão). Clientes sem localização são contados abaixo do mapa.
 - **Sinal antes × depois na OS:** o servidor lê o sinal no Controllr ao iniciar a OS (como já fazia ao finalizar) e a janela de finalizar compara as duas leituras.
+
+### Alterado
+
+- **Cadastro do cliente:** contratos desativados e as conexões ligadas a eles não aparecem mais (cancelados e bloqueados continuam).
 
 ## [1.34.0] - 2026-11-28
 
