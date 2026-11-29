@@ -1,6 +1,4 @@
-"""Coletor de OLTs: histórico de sinal, quedas e situação da PON de uma ONU.
-
-A leitura atual continua sendo a do Controllr; daqui só sai o que ele não guarda."""
+"""Coletor de OLTs: histórico de sinal, quedas e PON. A leitura atual é a do Controllr."""
 
 from datetime import datetime
 from typing import Any
@@ -44,8 +42,7 @@ def _instante(iso: str) -> float | None:
 
 
 def reduzir(pontos: list[dict[str, Any]], campo: str, horas: int, maximo: int = MAX_PONTOS) -> list[list[Any]]:
-    """[[iso, valor], ...] com no máximo `maximo` pontos: média por fatia de tempo, fatias vazias somem (o app
-    entende o buraco como queda ou falta de coleta)."""
+    """[[iso, valor], ...] com até `maximo` pontos: média por fatia de tempo; fatia vazia some."""
     validos = [
         (t, float(p[campo]), p["coletado_em"])
         for p in pontos

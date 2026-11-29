@@ -99,20 +99,20 @@ export interface MotivoQueda {
 export function motivoQueda(codigos: string[] | undefined, texto: string | null | undefined): MotivoQueda {
   const c = new Set(codigos ?? [])
   if (c.has('dgi') || /dying/i.test(texto ?? '')) {
-    return { tipo: 'energia', titulo: 'Falta de energia', detalhe: 'A ONU avisou antes de desligar: tomada, fonte ou desligada.' }
+    return { tipo: 'energia', titulo: 'Falta de energia', detalhe: 'Causa: energia. Verificar tomada e fonte.' }
   }
   if (c.has('losi') || c.has('lofi') || /\bLOS\b/.test(texto ?? '')) {
-    return { tipo: 'sinal', titulo: 'Sem sinal óptico (LOS)', detalhe: 'A luz não chegou à ONU: fibra, conector ou drop.' }
+    return { tipo: 'sinal', titulo: 'Sem sinal óptico (LOS)', detalhe: 'Causa: fibra. Verificar conectores e drop.' }
   }
   const limpo = (texto ?? '').replace(/^ONU caiu:\s*/i, '').trim()
   return {
     tipo: 'outro',
     titulo: limpo ? limpo.charAt(0).toUpperCase() + limpo.slice(1) : 'Queda',
-    detalhe: 'A OLT perdeu a comunicação com a ONU.',
+    detalhe: 'Causa: comunicação com a OLT. Verificar ONU e fibra.',
   }
 }
 
-/** "Voltou em 12 min" / "Voltou em 2 h 05 min" / "Ainda fora". */
+/** "Voltou em 12 min" / "Voltou em 2 h 05 min" / "Ainda não voltou". */
 export function textoVolta(duracaoS: number | null, voltou: boolean): string {
   if (!voltou) return 'Ainda não voltou'
   if (duracaoS == null) return 'Voltou'

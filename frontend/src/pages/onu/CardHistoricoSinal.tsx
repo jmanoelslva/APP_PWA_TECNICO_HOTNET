@@ -59,7 +59,7 @@ function quandoNaFrase(t: number, agora = Date.now()): string {
   return `em ${dia} às ${hora}`
 }
 
-/** Histórico do Coletor de OLTs: tendência e quedas, sem valor "atual" (a leitura atual é a do Controllr). */
+/** Histórico do Coletor: tendência e quedas, sem valor atual (o atual é o do Controllr). */
 export default function CardHistoricoSinal({ sn }: { sn: string | null | undefined }) {
   const [periodo, setPeriodo] = useState<Periodo>('7d')
   const [serie, setSerie] = useState<Serie>('onu')
@@ -112,7 +112,7 @@ export default function CardHistoricoSinal({ sn }: { sn: string | null | undefin
     }
   }, [atual, serie, periodo, buscadoEm])
 
-  // Sem o Coletor (ou ONU que ele não conhece) a tela fica como antes; até a primeira resposta, nada aparece.
+  // Sem Coletor, ONU desconhecida ou antes da primeira resposta: nada.
   if (!sn || atual === null || Object.keys(dados).length === 0) return null
 
   const cortes = CORTES[serie]
@@ -148,7 +148,7 @@ export default function CardHistoricoSinal({ sn }: { sn: string | null | undefin
             <strong>
               Sinal caiu {formatarDb(grafico.degrau.diferenca).replace('−', '')} dB {quandoNaFrase(grafico.degrau.quando)}
             </strong>
-            <p>Caiu de uma vez e não voltou. Costuma ser fibra dobrada, conector sujo ou emenda: confira da CTO até a ONU.</p>
+            <p>Causa: fibra. Verificar dobras, conectores e emendas da CTO até a ONU.</p>
           </div>
         </div>
       )}
