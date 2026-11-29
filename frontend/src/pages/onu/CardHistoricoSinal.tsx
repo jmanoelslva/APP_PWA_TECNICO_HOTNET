@@ -52,6 +52,13 @@ function quando(t: number, segundos = false, agora = Date.now()): string {
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}, ${hora}`
 }
 
+/** Para o meio da frase: "hoje às 09:10", "ontem às 09:10", "em 26/11 às 09:10". */
+function quandoNaFrase(t: number, agora = Date.now()): string {
+  const [dia, hora] = quando(t, false, agora).split(', ')
+  if (dia === 'Hoje' || dia === 'Ontem') return `${dia.toLowerCase()} às ${hora}`
+  return `em ${dia} às ${hora}`
+}
+
 /** Histórico do Coletor de OLTs: tendência e quedas, sem valor "atual" (a leitura atual é a do Controllr). */
 export default function CardHistoricoSinal({ sn }: { sn: string | null | undefined }) {
   const [periodo, setPeriodo] = useState<Periodo>('7d')
@@ -139,7 +146,7 @@ export default function CardHistoricoSinal({ sn }: { sn: string | null | undefin
           <LuTriangleAlert size={20} aria-hidden />
           <div>
             <strong>
-              Sinal caiu {formatarDb(grafico.degrau.diferenca).replace('−', '')} dB em {quando(grafico.degrau.quando)}
+              Sinal caiu {formatarDb(grafico.degrau.diferenca).replace('−', '')} dB {quandoNaFrase(grafico.degrau.quando)}
             </strong>
             <p>Caiu de uma vez e não voltou. Costuma ser fibra dobrada, conector sujo ou emenda: confira da CTO até a ONU.</p>
           </div>
