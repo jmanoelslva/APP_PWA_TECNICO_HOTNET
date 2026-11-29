@@ -7,6 +7,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Alterado
+
+- **Atualização do app:** versão nova que chega até 15 s depois de abrir ou voltar ao app recarrega na hora (sem campo em uso); com o app na tela, procura versão nova a cada 5 minutos. Não é mais preciso sair e entrar para pegar a versão nova.
+
 ## [1.35.0] - 2026-11-29
 
 ### Adicionado
