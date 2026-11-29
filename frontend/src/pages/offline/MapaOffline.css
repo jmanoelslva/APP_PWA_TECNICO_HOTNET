@@ -1,10 +1,10 @@
 /* Mapa dos clientes offline. */
-/* Mesma altura do Mapa de CTOs. */
-.mapa-offline-mapa {
+/* Mesma altura do Mapa de CTOs. Duas classes: o Conexao.css (200px) chega depois, com o chunk do mapa. */
+.mapa-cto-mapa.mapa-offline-mapa {
   height: 50vh;
 }
 
-.mapa-cto-tela-cheia .mapa-offline-mapa {
+.mapa-cto-tela-cheia .mapa-cto-mapa.mapa-offline-mapa {
   height: 100%;
 }
 
