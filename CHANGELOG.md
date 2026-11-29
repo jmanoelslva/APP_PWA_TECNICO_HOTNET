@@ -17,6 +17,11 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 ### Alterado
 
 - **Cadastro do cliente:** contratos desativados, as conexões ligadas a eles e as conexões desabilitadas não aparecem mais (cancelados e bloqueados continuam).
+- **Puxar para atualizar:** não dispara mais ao arrastar ou pinçar um mapa.
+
+### Removido
+
+- **Início:** atalho "Continuar atendimento" (a barra do atendimento já liga as telas do cliente).
 
 ## [1.34.0] - 2026-11-28
 
