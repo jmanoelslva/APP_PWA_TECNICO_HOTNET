@@ -16,7 +16,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Alterado
 
-- **Cadastro do cliente:** contratos desativados e as conexões ligadas a eles não aparecem mais (cancelados e bloqueados continuam).
+- **Cadastro do cliente:** contratos desativados, as conexões ligadas a eles e as conexões desabilitadas não aparecem mais (cancelados e bloqueados continuam).
 
 ## [1.34.0] - 2026-11-28
 
