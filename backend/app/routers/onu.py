@@ -2,11 +2,13 @@ import asyncio
 from typing import Any
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
+from .. import coletor
 from ..audit import registrar_auditoria
-from ..deps import AuthContext, get_auth_context
+from ..deps import AuthContext, get_auth_context, get_current_session
+from ..sessions import TechnicianSession
 from ..http_errors import detalhe_erro
 from ..where import corpo, where_eq
 
@@ -81,6 +83,19 @@ async def buscar_onu(
         resultados = [onu for onu in resultados if pppoe_igual(onu, username)]
 
     return {"success": True, "results": [onu.model_dump(mode="json") for onu in resultados]}
+
+
+@router.get("/historico", response_model=None)
+async def historico_onu(
+    sn: str = Query(..., min_length=4, max_length=40),
+    horas: int = Query(default=168, ge=1, le=720),
+    _sessao: TechnicianSession = Depends(get_current_session),
+) -> dict[str, Any] | Response:
+    """Histórico do Coletor de OLTs. 204 = sem coletor ou ONU desconhecida (o app esconde o cartão)."""
+    dados = await coletor.consultar_onu(sn.strip().upper(), horas)
+    if dados is None:
+        return Response(status_code=204)
+    return coletor.resumir(dados, horas)
 
 
 @router.post("/{onu_pk}/atualizar")
