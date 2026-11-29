@@ -106,10 +106,19 @@ export default function MapaOffline({
       const tamanho = raioBolha(cto.cpes.length) * 2
       // Cor da fibra da CTO (ABNT mais próxima); número em preto ou branco conforme o fundo.
       const fundo = corMaisProxima(cto.dp.cor)?.hex ?? COR_PADRAO_CTO
+      // Estilo pelo DOM: a CSP (style-src 'self') descarta style="" vindo de HTML em texto.
+      const bolha = document.createElement('span')
+      bolha.textContent = String(cto.cpes.length)
+      Object.assign(bolha.style, {
+        width: `${tamanho}px`,
+        height: `${tamanho}px`,
+        background: fundo,
+        color: textoSobre(fundo),
+      })
       L.marker([cto.lat, cto.lng], {
         icon: L.divIcon({
           className: 'mapa-offline-bolha',
-          html: `<span style="width:${tamanho}px;height:${tamanho}px;background:${fundo};color:${textoSobre(fundo)}">${cto.cpes.length}</span>`,
+          html: bolha,
           iconSize: [tamanho, tamanho],
           iconAnchor: [tamanho / 2, tamanho / 2],
         }),
