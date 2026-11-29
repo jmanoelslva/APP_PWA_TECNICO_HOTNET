@@ -22,6 +22,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Leitura:** nenhum texto abaixo de 12 px (fora a barra de baixo e o gráfico de sinal), rótulos sem caixa
   alta, títulos de lista vazia sem ponto final e foco do teclado em laranja em todo o app.
 - **Barra de baixo:** o marcador desliza sem o quique.
+- **OS atrasada:** a faixa vermelha à esquerda virou borda inteira e selo com o tempo de atraso ("Atrasada há 2 h",
+  "desde ontem"), também em Minhas OS de hoje e no detalhe da OS.
 - **Acessos do técnico:** buscados uma vez, ao entrar (antes, a cada tela).
 
 - **Configuração em /opt:** `backend.env`, `install.conf` e `projeto.kmz` passam de `/etc/hotnet-tecnico` para

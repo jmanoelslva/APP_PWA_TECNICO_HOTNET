@@ -55,7 +55,7 @@ import {
   separarTelefones,
   TEXTO_SINAL_ONU,
 } from '../utils/formatacao'
-import { linkRota, osAtrasada, quandoOs } from '../utils/minhasOs'
+import { linkRota, osAtrasada, quandoOs, tempoAtraso } from '../utils/minhasOs'
 import { comprimirImagem } from '../utils/imagem'
 import { EVENTO_FILA, ehFalhaDeRede, enfileirarAnexo, type DetalheEventoFila } from '../utils/filaAnexos'
 import { lerRascunhoFinalizacao, salvarRascunhoFinalizacao } from '../utils/rascunhoFinalizacao'
@@ -549,7 +549,7 @@ function DetalheOrdemServicoConteudo() {
                   <>
                     <dt>Agendada</dt>
                     <dd title={`Agendada para ${formatarDataHora(osAtual.op_date_sched)}`}>
-                      {atrasada && <span className="detalhe-ordem-dado-atraso">Atrasada · </span>}
+                      {atrasada && <span className="detalhe-ordem-dado-atraso">Atrasada {tempoAtraso(osAtual.op_date_sched)} · </span>}
                       {quandoOs(osAtual.op_date_sched)}
                     </dd>
                   </>
