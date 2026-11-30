@@ -385,8 +385,8 @@ function DetalheOrdemServicoConteudo() {
     if (situacao !== acaoEsperada) {
       toast(
         acaoConfirmando.desfazer
-          ? `Não dá para desfazer "${etapa.rotulo}" agora — desfaça as etapas seguintes primeiro.`
-          : `Não dá para confirmar "${etapa.rotulo}" agora — confirme as etapas anteriores primeiro.`,
+          ? `Não é possível desfazer "${etapa.rotulo}" agora — desfaça as etapas seguintes primeiro.`
+          : `Não é possível confirmar "${etapa.rotulo}" agora — confirme as etapas anteriores primeiro.`,
       )
       setAcaoConfirmando(null)
       setObservacaoEtapa('')
@@ -454,10 +454,10 @@ function DetalheOrdemServicoConteudo() {
     async function paraFila() {
       try {
         situacao('fila', await enfileirarAnexo(pk, arquivo))
-        toast('Sem sinal: o anexo ficou na fila e é enviado quando a internet voltar.')
+        toast('Sem conexão: o anexo ficou na fila e será enviado quando a conexão voltar.')
       } catch {
         situacao('erro')
-        toast('Sem sinal e não foi possível guardar o anexo. Tente de novo.')
+        toast('Sem conexão e não foi possível guardar o anexo. Tente novamente.')
       }
     }
 
@@ -996,7 +996,7 @@ function DetalheOrdemServicoConteudo() {
               <p className="detalhe-ordem-modal-texto">
                 {acaoConfirmando.etapa === 'finalizar' && !acaoConfirmando.desfazer
                   ? 'Descreva o que foi feito — obrigatório para finalizar.'
-                  : 'Descreva o que foi feito, se quiser (opcional).'}
+                  : 'Descreva o que foi feito (opcional).'}
               </p>
               <textarea
                 value={observacaoEtapa}
