@@ -1,28 +1,35 @@
 import { describe, expect, it } from 'vitest'
-import type { EstadoPermissoes } from '../api/client'
-import { efetivo, filtrarTecnicos, quandoCurto } from './permissoes'
+import type { EstadoPermissoes, TecnicoPermissao } from '../api/client'
+import { agruparAcoes, filtrarTecnicos, liberadas, quandoCurto } from './permissoes'
 
+const tudo = { coletor: false, auditoria: false, onu_remover: true, onu_associar: true, onu_reiniciar: true, cto_cadastrar: true, cto_editar: true, fin_ver: true, fin_liberar: true, os_desfazer: true, tela_offline: true, tela_mapa: true }
+const tec = (usuario: string, nome: string | null, perfil: string | null): TecnicoPermissao => ({
+  usuario, nome, perfil, admin: perfil === null, nunca_entrou: false, excecoes: {}, acoes: tudo,
+})
 const estado: EstadoPermissoes = {
-  todos: { coletor: false, auditoria: false },
-  historico: [],
-  usuarios: [
-    { usuario: 'chefe', nome: 'Chefe', admin: true, nunca_entrou: false, coletor: false, auditoria: false },
-    { usuario: 'joao', nome: 'João Campo', admin: false, nunca_entrou: false, coletor: true, auditoria: false },
-    { usuario: 'maria', nome: null, admin: false, nunca_entrou: true, coletor: false, auditoria: false },
+  acoes: [
+    { chave: 'coletor', nome: 'Coletor de OLTs', grupo: 'Acesso' },
+    { chave: 'auditoria', nome: 'Auditoria', grupo: 'Acesso' },
+    { chave: 'onu_remover', nome: 'Remover ONU', grupo: 'ONU' },
   ],
+  perfis: [{ id: 'completo', nome: 'Completo', acoes: tudo, padrao: true }],
+  usuarios: [tec('chefe', 'Chefe', null), tec('joao', 'João Campo', 'completo'), tec('maria', null, 'outro')],
+  historico: [],
 }
 
 describe('permissoes', () => {
-  it('admin e "para todos" valem como ligado', () => {
-    expect(efetivo(estado, estado.usuarios[0], 'auditoria')).toBe(true)
-    expect(efetivo(estado, estado.usuarios[2], 'coletor')).toBe(false)
-    expect(efetivo({ ...estado, todos: { coletor: true, auditoria: false } }, estado.usuarios[2], 'coletor')).toBe(true)
+  it('agrupa ações na ordem do servidor', () => {
+    expect(agruparAcoes(estado)).toEqual([
+      { grupo: 'Acesso', acoes: ['coletor', 'auditoria'] },
+      { grupo: 'ONU', acoes: ['onu_remover'] },
+    ])
   })
 
-  it('filtra por busca e por acesso', () => {
+  it('conta liberadas e filtra por busca e perfil', () => {
+    expect(liberadas(estado.perfis[0])).toBe(10)
     expect(filtrarTecnicos(estado, 'joão', 'todos').map((t) => t.usuario)).toEqual(['joao'])
-    expect(filtrarTecnicos(estado, '', 'sem').map((t) => t.usuario)).toEqual(['maria'])
-    expect(filtrarTecnicos(estado, '', 'com').map((t) => t.usuario)).toEqual(['chefe', 'joao'])
+    expect(filtrarTecnicos(estado, '', 'completo').map((t) => t.usuario)).toEqual(['joao'])
+    expect(filtrarTecnicos(estado, 'mar', 'todos').map((t) => t.usuario)).toEqual(['maria'])
   })
 
   it('data curta', () => {

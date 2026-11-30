@@ -383,7 +383,7 @@ def test_login_cookie_seguro_e_sem_lista_de_usuarios(monkeypatch):
 
     monkeypatch.setattr(auth.ControllrLogin, "login", falso_login)
     r = TestClient(app).post("/auth/login", json={"username": "joao", "password": "x"})
-    assert r.json() == {"success": True, "message": None, "tecnico": {"username": "joao", "nome": None, "coletor_olt": False, "admin": False}}
+    assert r.json() == {"success": True, "message": None, "tecnico": {"username": "joao", "nome": None, "coletor_olt": False, "admin": False, "permissoes": {}}}
     cookie = r.headers["set-cookie"].lower()
     assert "secure" in cookie and "httponly" in cookie
 

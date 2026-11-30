@@ -3,6 +3,7 @@ import type { IconType } from 'react-icons'
 import { LuCable, LuReceipt, LuUser, LuWifi, LuWrench } from 'react-icons/lu'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { listarTodasOrdensServico, type OrdemServicoDto } from '../api/client'
+import { usePermissao } from '../auth/usePermissao'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
 import { quandoOs } from '../utils/minhasOs'
 import { useToast } from './Toast/useToast'
@@ -57,7 +58,8 @@ export default function BarraAtendimento({ tela, dados }: { tela: TelaAtendiment
   const valido = !!dados && mesmoAtendimento(atendimento, dados)
   const atual = valido ? atendimento : dados ? { ...dados, em: 0 } : null
   const destinos = destinosAtendimento(atual)
-  const itens = ITENS.filter((item) => item.tela === tela || destinos[item.tela])
+  const { pode } = usePermissao()
+  const itens = ITENS.filter((item) => (item.tela === tela || destinos[item.tela]) && (item.tela !== 'financeiro' || pode('fin_ver')))
   if (!atual || itens.length < 2) return null
 
   // OS sem chamado: procura as OS abertas do cliente.

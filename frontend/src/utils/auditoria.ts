@@ -85,6 +85,7 @@ export function detalhes(alvo: Alvo, acao?: string): Detalhe[] {
     itens.push({ rotulo: 'ONU', valor: texto(alvo.onu_pk) })
   }
   if (tem(alvo.permissao_de)) itens.push({ rotulo: 'Técnico', valor: texto(alvo.permissao_de) })
+  if (tem(alvo.descricao)) itens.push({ rotulo: 'Alteração', valor: texto(alvo.descricao) })
   if (tem(alvo.cto)) itens.push({ rotulo: 'CTO', valor: texto(alvo.cto) })
   if (tem(alvo.serial)) itens.push({ rotulo: 'Serial', valor: texto(alvo.serial) })
   if (associacao) return itens

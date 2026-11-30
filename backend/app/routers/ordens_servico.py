@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from ..audit import registrar_auditoria, ultimo_evento
 from ..deps import AuthContext, get_auth_context, get_current_session
+from .permissoes import exigir
 from ..sessions import TechnicianSession
 from ..http_errors import detalhe_erro
 from ..where import OPER_EQ, OPER_GTE, OPER_LTE, corpo, where_and, where_in
@@ -268,7 +269,7 @@ class DesfazerEtapaPayload(BaseModel):
 # undo_answer/start/finish (sem doc): evento do mesmo tipo com data nula.
 @router.post("/{ticket_pk}/desfazer-resposta")
 async def desfazer_resposta_ordem_servico(
-    ticket_pk: int, payload: DesfazerEtapaPayload, request: Request, ctx: AuthContext = Depends(get_auth_context)
+    ticket_pk: int, payload: DesfazerEtapaPayload, request: Request, ctx: AuthContext = Depends(exigir("os_desfazer"))
 ) -> dict[str, Any]:
     corpo_req = corpo(None, op_os_pk=payload.op_os_pk, op_desc=payload.op_desc)
     resposta = await ctx.controllr.call_api_post("/support_ctl/os/undo_answer", corpo_req)
@@ -280,7 +281,7 @@ async def desfazer_resposta_ordem_servico(
 
 @router.post("/{ticket_pk}/desfazer-inicio")
 async def desfazer_inicio_ordem_servico(
-    ticket_pk: int, payload: DesfazerEtapaPayload, request: Request, ctx: AuthContext = Depends(get_auth_context)
+    ticket_pk: int, payload: DesfazerEtapaPayload, request: Request, ctx: AuthContext = Depends(exigir("os_desfazer"))
 ) -> dict[str, Any]:
     corpo_req = corpo(None, op_os_pk=payload.op_os_pk, op_desc=payload.op_desc)
     resposta = await ctx.controllr.call_api_post("/support_ctl/os/undo_start", corpo_req)
@@ -292,7 +293,7 @@ async def desfazer_inicio_ordem_servico(
 
 @router.post("/{ticket_pk}/desfazer-finalizacao")
 async def desfazer_finalizacao_ordem_servico(
-    ticket_pk: int, payload: DesfazerEtapaPayload, request: Request, ctx: AuthContext = Depends(get_auth_context)
+    ticket_pk: int, payload: DesfazerEtapaPayload, request: Request, ctx: AuthContext = Depends(exigir("os_desfazer"))
 ) -> dict[str, Any]:
     corpo_req = corpo(None, op_os_pk=payload.op_os_pk, op_desc=payload.op_desc)
     resposta = await ctx.controllr.call_api_post("/support_ctl/os/undo_finish", corpo_req)

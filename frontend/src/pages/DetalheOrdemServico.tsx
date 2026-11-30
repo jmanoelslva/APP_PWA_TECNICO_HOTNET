@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { LuCamera, LuCircleCheck, LuPhone, LuCopy, LuEye, LuEyeOff, LuLocateFixed, LuMap, LuMapPin, LuMessageCircle, LuNavigation, LuPaperclip, LuPencil, LuPlay } from 'react-icons/lu'
+import { usePermissao } from '../auth/usePermissao'
 import ModalEditarEndereco, { type AbaEndereco } from '../components/ModalEditarEndereco'
 import Abas, { useAbaLembrada, type Aba } from '../components/Abas'
 import LidoHa from '../components/LidoHa'
@@ -192,6 +193,7 @@ const ABAS: Aba<AbaOs>[] = [
 ]
 
 function DetalheOrdemServicoConteudo() {
+  const { bloquear } = usePermissao()
   const [aba, setAba] = useAbaLembrada('hotnet-tecnico-aba-os', ABAS)
   const { ticketPk } = useParams<{ ticketPk: string }>()
   const pk = Number(ticketPk)
@@ -942,7 +944,7 @@ function DetalheOrdemServicoConteudo() {
                               type="button"
                               className="detalhe-ordem-etapa-btn-desfazer"
                               disabled={situacao === 'bloqueada'}
-                              onClick={() => setAcaoConfirmando({ etapa: etapa.chave, desfazer: true })}
+                              onClick={() => !bloquear('os_desfazer') && setAcaoConfirmando({ etapa: etapa.chave, desfazer: true })}
                             >
                               <etapa.Icone size={16} /> Desfazer
                             </button>

@@ -32,6 +32,8 @@ class TecnicoDto(BaseModel):
     coletor_olt: bool = False
     # Abre a tela Permissões (ADMIN_USUARIOS).
     admin: bool = False
+    # Ações liberadas para este técnico (app/permissoes.py ACOES).
+    permissoes: dict[str, bool] = {}
 
 
 class LoginResponse(BaseModel):
@@ -126,5 +128,6 @@ async def me(ctx: AuthContext = Depends(get_auth_context)) -> TecnicoDto:
     usuario = ctx.session.username
     nome = await resolver_nome(ctx.session)
     permissoes.visto(usuario, nome)
-    return TecnicoDto(username=usuario, nome=nome, coletor_olt=permissoes.pode(usuario, "coletor"),
-                      admin=permissoes.eh_admin(usuario))
+    acoes = permissoes.efetivas(usuario)
+    return TecnicoDto(username=usuario, nome=nome, coletor_olt=acoes["coletor"],
+                      admin=permissoes.eh_admin(usuario), permissoes=acoes)

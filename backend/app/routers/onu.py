@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from .. import coletor
 from ..audit import registrar_auditoria
 from ..deps import AuthContext, get_auth_context, get_current_session
+from .permissoes import exigir
 from ..sessions import TechnicianSession
 from ..http_errors import detalhe_erro
 from ..where import corpo, where_eq
@@ -147,7 +148,7 @@ async def reiniciar_onu(
     frame_id: int = Query(default=1),
     olt_nome: str | None = Query(default=None, max_length=128),
     onu_serial: str | None = Query(default=None, max_length=64),
-    ctx: AuthContext = Depends(get_auth_context),
+    ctx: AuthContext = Depends(exigir("onu_reiniciar")),
 ) -> dict[str, Any]:
     resposta = await ctx.controllr.call_api_post(
         "/fiber_ctl/onu/apply_reboot",
@@ -171,7 +172,7 @@ async def remover_onu(
     frame_id: int = Query(default=1),
     olt_nome: str | None = Query(default=None, max_length=128),
     onu_serial: str | None = Query(default=None, max_length=64),
-    ctx: AuthContext = Depends(get_auth_context),
+    ctx: AuthContext = Depends(exigir("onu_remover")),
 ) -> dict[str, Any]:
     resposta = await ctx.controllr.call_api_post(
         "/fiber_ctl/onu/delete",
@@ -197,7 +198,7 @@ async def renomear_onu(
     olt_nome: str | None = Query(default=None, max_length=128),
     onu_serial: str | None = Query(default=None, max_length=64),
     nome_anterior: str | None = Query(default=None, max_length=64),
-    ctx: AuthContext = Depends(get_auth_context),
+    ctx: AuthContext = Depends(exigir("onu_reiniciar")),
 ) -> dict[str, Any]:
     # Mesmos identificadores + onu_name ("Descrição" no painel).
     resposta = await ctx.controllr.call_api_post(
@@ -256,7 +257,7 @@ class AssociarClientePayload(BaseModel):
 
 @router.post("/{onu_pk}/associar-cliente")
 async def associar_cliente_onu(
-    onu_pk: int, payload: AssociarClientePayload, request: Request, ctx: AuthContext = Depends(get_auth_context)
+    onu_pk: int, payload: AssociarClientePayload, request: Request, ctx: AuthContext = Depends(exigir("onu_associar"))
 ) -> dict[str, Any]:
     # Usa usuário/senha da CPE escolhida, conferindo o cpe_pk da linha devolvida.
     cpes_resp = await ctx.controllr.cpe_list_combo(corpo(where_eq("aaa_cpe.cpe_pk", payload.cpe_pk), limit=20))

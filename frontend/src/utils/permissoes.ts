@@ -1,23 +1,67 @@
-import type { AcessoPermissao, EstadoPermissoes, TecnicoPermissao } from '../api/client'
+import type { EstadoPermissoes, PerfilPermissao, TecnicoPermissao } from '../api/client'
 
-export const NOME_ACESSO: Record<AcessoPermissao, string> = { coletor: 'Coletor de OLTs', auditoria: 'Auditoria' }
-export const NOME_CURTO: Record<AcessoPermissao, string> = { coletor: 'Coletor', auditoria: 'Auditoria' }
+/** Mesmas chaves de backend/app/permissoes.py ACOES. */
+export type AcaoPermissao =
+  | 'coletor'
+  | 'auditoria'
+  | 'onu_remover'
+  | 'onu_associar'
+  | 'onu_reiniciar'
+  | 'cto_cadastrar'
+  | 'cto_editar'
+  | 'fin_ver'
+  | 'fin_liberar'
+  | 'os_desfazer'
+  | 'tela_offline'
+  | 'tela_mapa'
 
-export type FiltroPermissao = 'todos' | 'com' | 'sem'
-
-/** Acesso que vale de fato: admin e "para todos" ligam tudo. */
-export function efetivo(estado: EstadoPermissoes, t: TecnicoPermissao, acesso: AcessoPermissao): boolean {
-  return t.admin || estado.todos[acesso] || t[acesso]
+export const NOME_ACAO: Record<AcaoPermissao, string> = {
+  coletor: 'Coletor de OLTs',
+  auditoria: 'Auditoria',
+  onu_remover: 'Remover ONU',
+  onu_associar: 'Associar ONU a cliente',
+  onu_reiniciar: 'Reiniciar e renomear ONU',
+  cto_cadastrar: 'Cadastrar CTO',
+  cto_editar: 'Editar CTO',
+  fin_ver: 'Ver Financeiro',
+  fin_liberar: 'Liberação de confiança',
+  os_desfazer: 'Desfazer etapa da OS',
+  tela_offline: 'Clientes offline',
+  tela_mapa: 'Mapa de CTOs',
 }
 
-export function filtrarTecnicos(estado: EstadoPermissoes, busca: string, filtro: FiltroPermissao): TecnicoPermissao[] {
+export const DESCRICAO_ACAO: Partial<Record<AcaoPermissao, string>> = {
+  coletor: 'Atalho e acesso a /olt/',
+  auditoria: 'Quem fez o quê no app',
+  onu_remover: 'Tira a ONU da OLT; o cliente fica sem internet',
+  onu_associar: 'Vincular a ONU a um contrato',
+  cto_editar: 'Posição, cor e capacidade',
+  fin_ver: 'Faturas do cliente',
+  fin_liberar: 'Libera a internet de cliente em atraso',
+  os_desfazer: 'Resposta, início ou finalização',
+}
+
+/** Ações agrupadas na ordem que o servidor manda. */
+export function agruparAcoes(estado: EstadoPermissoes): { grupo: string; acoes: AcaoPermissao[] }[] {
+  const grupos: { grupo: string; acoes: AcaoPermissao[] }[] = []
+  for (const a of estado.acoes) {
+    const ultimo = grupos[grupos.length - 1]
+    if (ultimo?.grupo === a.grupo) ultimo.acoes.push(a.chave)
+    else grupos.push({ grupo: a.grupo, acoes: [a.chave] })
+  }
+  return grupos
+}
+
+export function liberadas(perfil: PerfilPermissao): number {
+  return Object.values(perfil.acoes).filter(Boolean).length
+}
+
+/** Busca por nome/usuário e filtro por perfil ("todos" = sem filtro). */
+export function filtrarTecnicos(estado: EstadoPermissoes, busca: string, perfil: string): TecnicoPermissao[] {
   const q = busca.trim().toLowerCase()
   return estado.usuarios.filter((t) => {
     if (q && !t.usuario.includes(q) && !(t.nome ?? '').toLowerCase().includes(q)) return false
-    const tem = efetivo(estado, t, 'coletor') || efetivo(estado, t, 'auditoria')
-    if (filtro === 'com') return tem
-    if (filtro === 'sem') return !tem
-    return true
+    return perfil === 'todos' || t.perfil === perfil
   })
 }
 

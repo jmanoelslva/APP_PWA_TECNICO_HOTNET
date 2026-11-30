@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import RotaProtegida from './components/RotaProtegida'
+import RotaPermitida from './components/RotaPermitida'
 import BottomNav from './components/BottomNav'
 import StatusBanners from './components/StatusBanners'
 import RestaurarRolagem from './components/RestaurarRolagem'
@@ -85,7 +86,9 @@ function App() {
             path="/offline"
             element={
               <RotaProtegida>
-                <ClientesOffline />
+                <RotaPermitida acao="tela_offline">
+                  <ClientesOffline />
+                </RotaPermitida>
               </RotaProtegida>
             }
           />
@@ -157,7 +160,9 @@ function App() {
             path="/mapa"
             element={
               <RotaProtegida>
-                <MapaCtos />
+                <RotaPermitida acao="tela_mapa">
+                  <MapaCtos />
+                </RotaPermitida>
               </RotaProtegida>
             }
           />
@@ -165,7 +170,9 @@ function App() {
             path="/financeiro"
             element={
               <RotaProtegida>
-                <Financeiro />
+                <RotaPermitida acao="fin_ver">
+                  <Financeiro />
+                </RotaPermitida>
               </RotaProtegida>
             }
           />

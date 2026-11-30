@@ -95,6 +95,9 @@
 
   /* Cartão chapado com borda fina. */
   --sombra-card: 0 0 0 1px var(--cor-borda);
+  /* Abas e filtros: trilho cinza e opção ativa com borda laranja de 2px + sombra (destaca do trilho). */
+  --cor-trilho-abas: color-mix(in srgb, var(--cor-texto) 11%, var(--cor-fundo));
+  --sombra-aba-ativa: 0 0 0 2px var(--cor-primaria), 0 2px 6px rgba(36, 54, 66, 0.18);
 
   --largura-conteudo: 100%;
 
@@ -887,4 +890,17 @@ h3,
 :where(a, button, select, summary, [role='button'], [role='switch'], [role='tab'], [tabindex]):focus-visible {
   outline: 2px solid var(--cor-primaria);
   outline-offset: 2px;
+}
+
+/* Ação bloqueada na tela Permissões: continua tocável (explica o motivo), mas apagada. */
+[aria-disabled='true'].botao,
+.acao-bloqueada {
+  opacity: 0.6;
+}
+
+/* Tela bloqueada na tela Permissões (components/RotaPermitida). */
+.tela-bloqueada {
+  max-width: var(--largura-conteudo);
+  margin: 0 auto;
+  padding: 24px 20px 48px;
 }

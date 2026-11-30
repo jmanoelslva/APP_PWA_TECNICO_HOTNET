@@ -1,6 +1,7 @@
 /** Cliente HTTP do backend próprio (nunca o Controllr direto). Sessão por cookie httpOnly TECSESSION. */
 
 import { buscarTodasPaginas } from '../utils/paginacao'
+import type { AcaoPermissao } from '../utils/permissoes'
 import { cabecalhoLocalizacao } from '../utils/localizacaoAuditoria'
 
 const API_BASE = '/api'
@@ -115,6 +116,15 @@ async function put<T>(path: string, body?: unknown): Promise<T> {
   return tratarResposta<T>(response, path)
 }
 
+async function del<T>(path: string): Promise<T> {
+  const response = await fetch(`${API_BASE}/${path}`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers: cabecalhosAcao(false),
+  })
+  return tratarResposta<T>(response, path)
+}
+
 async function postForm<T>(path: string, form: FormData): Promise<T> {
   const response = await fetch(`${API_BASE}/${path}`, { method: 'POST', credentials: 'include', headers: cabecalhosAcao(false), body: form })
   return tratarResposta<T>(response, path)
@@ -132,6 +142,8 @@ export interface TecnicoDto {
   coletor_olt?: boolean
   /** Admin (ADMIN_USUARIOS no servidor): abre Permissões. */
   admin?: boolean
+  /** Ações liberadas (tela Permissões). */
+  permissoes?: Partial<Record<AcaoPermissao, boolean>>
 }
 
 export interface LoginResponse {
@@ -1041,28 +1053,36 @@ export interface EventoAuditoria {
   local?: { lat: number; lng: number; precisao_m: number; idade_s: number } | null
 }
 
-export type AcessoPermissao = 'coletor' | 'auditoria'
+export interface PerfilPermissao {
+  id: string
+  nome: string
+  acoes: Record<AcaoPermissao, boolean>
+  /** Perfil de quem entra no app pela primeira vez. */
+  padrao: boolean
+}
 
 export interface TecnicoPermissao {
   usuario: string
   nome: string | null
   admin: boolean
   nunca_entrou: boolean
-  coletor: boolean
-  auditoria: boolean
+  /** null no admin. */
+  perfil: string | null
+  /** Ações diferentes do perfil, só deste técnico. */
+  excecoes: Partial<Record<AcaoPermissao, boolean>>
+  /** O que vale de fato (perfil + exceções; admin = tudo). */
+  acoes: Record<AcaoPermissao, boolean>
 }
 
 export interface AlteracaoPermissao {
   quando: string
   por: string
-  acesso: AcessoPermissao
-  /** null = todos os técnicos. */
-  alvo: string | null
-  ligado: boolean
+  texto: string
 }
 
 export interface EstadoPermissoes {
-  todos: Record<AcessoPermissao, boolean>
+  acoes: { chave: AcaoPermissao; nome: string; grupo: string }[]
+  perfis: PerfilPermissao[]
   usuarios: TecnicoPermissao[]
   historico: AlteracaoPermissao[]
 }
@@ -1071,13 +1091,36 @@ export function lerPermissoes(): Promise<EstadoPermissoes> {
   return get<EstadoPermissoes>('permissoes')
 }
 
-/** usuario null = todos os técnicos. */
-export function alterarPermissao(acesso: AcessoPermissao, ligado: boolean, usuario: string | null): Promise<EstadoPermissoes> {
-  return put<EstadoPermissoes>('permissoes', { acesso, ligado, usuario })
+export function incluirTecnico(usuario: string, perfil: string | null): Promise<EstadoPermissoes> {
+  return post<EstadoPermissoes>('permissoes/tecnicos', { usuario, perfil })
 }
 
-export function incluirTecnico(usuario: string, coletor: boolean, auditoria: boolean): Promise<EstadoPermissoes> {
-  return post<EstadoPermissoes>('permissoes', { usuario, coletor, auditoria })
+export function trocarPerfilTecnico(usuario: string, perfil: string): Promise<EstadoPermissoes> {
+  return put<EstadoPermissoes>('permissoes/tecnicos/perfil', { usuario, perfil })
+}
+
+/** ligado null = volta ao perfil. */
+export function definirExcecao(usuario: string, acao: AcaoPermissao, ligado: boolean | null): Promise<EstadoPermissoes> {
+  return put<EstadoPermissoes>('permissoes/tecnicos/excecao', { usuario, acao, ligado })
+}
+
+export function limparExcecoes(usuario: string): Promise<EstadoPermissoes> {
+  return del<EstadoPermissoes>(`permissoes/tecnicos/${encodeURIComponent(usuario)}/excecoes`)
+}
+
+export function criarPerfil(nome: string, acoes: Record<AcaoPermissao, boolean>): Promise<EstadoPermissoes> {
+  return post<EstadoPermissoes>('permissoes/perfis', { nome, acoes })
+}
+
+export function alterarPerfil(
+  id: string,
+  mudanca: { acao: AcaoPermissao; ligado: boolean } | { padrao: true },
+): Promise<EstadoPermissoes> {
+  return put<EstadoPermissoes>(`permissoes/perfis/${encodeURIComponent(id)}`, mudanca)
+}
+
+export function excluirPerfil(id: string): Promise<EstadoPermissoes> {
+  return del<EstadoPermissoes>(`permissoes/perfis/${encodeURIComponent(id)}`)
 }
 
 export function acessoAuditoria(): Promise<{ permitido: boolean }> {
