@@ -27,6 +27,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   alta, títulos de lista vazia sem ponto final e foco do teclado em laranja em todo o app.
 - **Barra de baixo:** o marcador desliza sem o quique.
 - **Barra do atendimento:** nova ordem Cliente, OS, Conexão, ONU, Financeiro.
+- **Interruptor:** 40×24, o mesmo tamanho do Coletor de OLTs.
 - **Filtros:** mesmo desenho das abas (trilho cinza, opção ativa com borda laranja) e opção ativa com
   mais contraste nos dois.
 - **OS atrasada:** a faixa vermelha à esquerda virou borda inteira e selo com o tempo de atraso ("Atrasada há 2 h",
