@@ -14,7 +14,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   nenhum cabo traz a causa e o que verificar. ONU offline mostra a última leitura. Liberado a todo técnico
   (um comando na OLT); sem o Coletor ou com fabricante sem suporte, o cartão não aparece.
 - **ONU, aba Equipamento:** última subida, última falta de energia e tempo online lidos na OLT pelo Coletor;
-  motivo e hora da última queda usam o Coletor quando o Controllr não informa.
+  motivo e hora da última queda usam o Coletor quando o Controllr não informa. Tempo online em dias, horas,
+  minutos e segundos. Distância do Coletor quando o Controllr não informa.
 
 ### Alterado
 

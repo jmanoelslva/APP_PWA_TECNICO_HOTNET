@@ -18,9 +18,9 @@ describe('ONU', () => {
   })
 
   it('tempo online', () => {
-    expect(formatarDuracao(3 * 86400 + 4 * 3600 + 59)).toBe('3 d 4 h')
-    expect(formatarDuracao(4 * 3600 + 12 * 60)).toBe('4 h 12 min')
-    expect(formatarDuracao(30)).toBe('0 min')
+    expect(formatarDuracao(3 * 86400 + 4 * 3600 + 59)).toBe('3 d 4 h 59 s')
+    expect(formatarDuracao(4 * 3600 + 12 * 60 + 8)).toBe('4 h 12 min 8 s')
+    expect(formatarDuracao(0)).toBe('0 s')
     expect(formatarDuracao(null)).toBeNull()
   })
 })

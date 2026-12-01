@@ -919,6 +919,7 @@ export interface HistoricoSinalDto {
     last_up: string | null
     last_dying_gasp: string | null
     online_seg: number | null
+    distancia_m: number | null
   }
   /** [ISO UTC, dBm] */
   onu: [string, number][]

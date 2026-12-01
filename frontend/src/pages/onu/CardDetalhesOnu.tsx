@@ -127,7 +127,13 @@ export default function CardDetalhesOnu({
         {/* onu_distance vem em km, não metros (exemplo "0.931" da doc
             oficial só faz sentido como km para alcance de GPON). */}
         <span>Distância</span>
-        <strong>{onu.distance != null ? `${onu.distance} km` : '—'}</strong>
+        <strong>
+          {onu.distance != null
+            ? `${onu.distance} km`
+            : ident?.distancia_m != null
+              ? `${(ident.distancia_m / 1000).toFixed(3)} km`
+              : '—'}
+        </strong>
       </div>
       <div className="onu-linha">
         <span>Temperatura</span>
