@@ -45,6 +45,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Auditoria:** cliente, PPPoE, OLT, nome e senhas anteriores passam a ser lidos no Controllr antes da ação, nunca
   aceitos do app. Etapa de OS de outro chamado e serial de ONU em outra posição são recusados antes de agir.
 - **QR do Wi-Fi:** nome e senha com acento codificados em UTF-8 (necessário com o qrcode-generator 2).
+- **Lista de quedas:** "Offline agora" só na queda mais recente e só com a ONU fora; nas outras, "Volta não registrada".
 - **Auditoria sem cliente:** reiniciar, remover, renomear e atualizar ONU passam a registrar cliente e
   PPPoE (lidos no Controllr pelo serial antes da ação; na remoção, antes de a ONU sumir). Responder,
   iniciar e finalizar OS registram o cliente do chamado. Registros antigos de OS mostram o cliente na
