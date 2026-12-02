@@ -12,7 +12,7 @@ navegador nunca acessa o Controllr direto.
 - **Conexão:** diagnóstico "Por que está sem internet?", PPPoE, sessão online, Wi-Fi do roteador (com nome da rede, QR Code e envio pelo WhatsApp), acesso ao roteador, CTO e porta, histórico e quedas.
 - **ONU:** sinal da ONU e da OLT, portas LAN, histórico do sinal e quedas (Coletor de OLTs e as guardadas pela OLT), subida, falta de energia e tempo online, credenciais com QR Code do Wi-Fi, renomear, reiniciar, remover e vincular a um cliente.
 - **OS:** etapas (responder, iniciar e finalizar), "Antes de finalizar", mensagens prontas para o cliente e anexos com fila sem internet.
-- **Mapa de CTOs:** CTOs mais próximas, portas livres, rota e cadastro ou edição de CTO pelo GPS.
+- **Mapa de CTOs:** CTOs mais próximas, portas livres, rota e cadastro, edição ou exclusão de CTO (com permissão).
 - **Outras telas:** Clientes offline (lista e mapa), Financeiro (conforme a permissão no Controllr), chamados de suporte, Ferramentas (Meu IP e potência óptica) e Auditoria.
 - **Avisos de OS nova** no celular (Web Push).
 
