@@ -54,7 +54,15 @@ async def ciclo_de_vida(_app: FastAPI) -> AsyncIterator[None]:
                 await tarefa
 
 
-app = FastAPI(title="HOTNET Técnico API", version=APP_VERSION, lifespan=ciclo_de_vida)
+# Sem /docs, /redoc e /openapi.json: o app não usa e o mapa das rotas não fica público.
+app = FastAPI(
+    title="HOTNET Técnico API",
+    version=APP_VERSION,
+    lifespan=ciclo_de_vida,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
 
 app.add_middleware(
     CORSMiddleware,

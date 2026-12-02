@@ -7,6 +7,13 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Segurança
+
+- **Mapa da API fechado:** o backend não publica mais `/docs`, `/redoc` e `/openapi.json`. O app não usa essas
+  páginas.
+- **Varreduras recebem 404:** pedidos a arquivos sensíveis (`.env`, `.git`, `.php`, `wp-*` e afins) não caem mais no
+  index.html com 200; o vhost responde 404. `/.well-known` segue liberado para o certificado.
+
 ## [1.38.0] - 2026-12-02
 
 ### Adicionado

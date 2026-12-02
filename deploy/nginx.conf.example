@@ -52,6 +52,12 @@ server {
     # igual — não remova esta linha, o instalador do técnico a mantém.
     include /opt/coletor-olt/config/web/nginx-*.conf;
 
+    # Varredura de arquivos sensíveis (.env, .git, .php, wp-*): 404 em vez do
+    # index.html do SPA, para o robô não tomar o 200 como arquivo encontrado.
+    location ~ "^/(?!\.well-known/)\.|\.(php\d?|aspx?|jsp|cgi|env|bak|old|orig|save|swp|sql|ini|log|sh|ya?ml|toml|pem|key)$|^/(wp-|wordpress|cgi-bin|phpmyadmin|pma|xampp|vendor|server-status|actuator)" {
+        return 404;
+    }
+
     # SPA: qualquer rota que não bata em um arquivo real cai no
     # index.html (o roteamento de fato acontece no react-router-dom, no
     # navegador) — sem isso, recarregar a página numa rota interna (ex:
