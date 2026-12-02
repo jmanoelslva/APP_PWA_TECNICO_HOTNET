@@ -349,9 +349,9 @@ export default function OnuStatus() {
           <ModalRegistrarCliente
             onu={onu}
             onFechar={() => setRegistrandoCliente(false)}
-            onAssociado={(clientPk, clientNome) => {
+            onAssociado={(clientPk, clientNome, cpePk) => {
               setRegistrandoCliente(false)
-              setOnu((atual) => (atual ? { ...atual, client_pk: clientPk, client_name: clientNome } : atual))
+              setOnu((atual) => (atual ? { ...atual, client_pk: clientPk, client_name: clientNome, cpe_pk: cpePk } : atual))
               toast('ONU associada ao cliente com sucesso.', 'sucesso')
             }}
           />

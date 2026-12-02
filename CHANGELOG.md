@@ -7,6 +7,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Corrigido
+
+- **Conexão após associar ONU:** o atalho "Conexão" da barra do atendimento abria com o erro "Informe client_pk,
+  contract_pk, cpe_pk, username ou dp_pk". A ONU sem vínculo vem com conexão 0, e a tela não atualizava esse valor
+  depois de associar. Agora usa a conexão escolhida, e pk 0 não gera atalho.
+
 ## [1.39.0] - 2026-12-02
 
 ### Adicionado
