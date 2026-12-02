@@ -7,6 +7,13 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Excluir CTO:** botão na edição da CTO (Mapa de CTOs), com deslizar para confirmar. Só exclui CTO sem conexão
+  gravada nas portas; com conexão, pede para liberar as portas antes. Registra na Auditoria ("Excluiu CTO").
+- **Permissão "Excluir CTO":** nova ação na tela Permissões, começa bloqueada em todos os perfis. Sem ela, o botão
+  não aparece e o servidor recusa.
+
 ### Segurança
 
 - **Mapa da API fechado:** o backend não publica mais `/docs`, `/redoc` e `/openapi.json`. O app não usa essas
