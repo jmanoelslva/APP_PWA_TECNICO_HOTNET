@@ -141,8 +141,12 @@ def _cpes(monkeypatch, linhas):
         aplicados.append(body)
         return SimpleNamespace(success=True, results=[], errors=None)
 
+    async def sem_onu(self, body=None, **k):
+        return SimpleNamespace(success=True, results=[])
+
     monkeypatch.setattr(AsyncControllr, "cpe_list_combo", falso_combo)
     monkeypatch.setattr(AsyncControllr, "call_api_post", falso_post)
+    monkeypatch.setattr(AsyncControllr, "onu_list", sem_onu)
     return aplicados
 
 
@@ -176,8 +180,17 @@ def test_associar_grava_auditoria_com_antes_e_depois(cliente, monkeypatch, tmp_p
         {"cpe_pk": 20, "client_pk": 10, "client_complete_name": "Maria da Silva",
          "cpe_username": "maria.silva", "cpe_password": "segredo"},
     ])
-    contexto = {"olt_nome": "OLT-CENTRO", "cliente_anterior": "José Souza", "pppoe_anterior": "jose.souza"}
-    assert cliente.post("/onu/77/associar-cliente", json={**PAYLOAD, "auditoria": contexto}).status_code == 200
+    from app.brbyteapi.controllr import AsyncControllr
+
+    async def onu_list(self, body=None, **k):
+        antes = {"sn": "ZTEG1", "olt_pk": 1, "pon": 2, "id": 3, "olt_name": "OLT-CENTRO",
+                 "client_name": "José Souza", "wancfg_pppoe_username": "jose.souza"}
+        return SimpleNamespace(success=True, results=[SimpleNamespace(model_dump=lambda mode=None: antes)])
+
+    monkeypatch.setattr(AsyncControllr, "onu_list", onu_list)
+    # Contexto mandado pelo app é ignorado: vale o lido no Controllr.
+    falso = {"olt_nome": "FALSA", "cliente_anterior": "Outro", "pppoe_anterior": "outro"}
+    assert cliente.post("/onu/77/associar-cliente", json={**PAYLOAD, "auditoria": falso}).status_code == 200
 
     assert "OLT-CENTRO" not in aplicados[0]  # o contexto não vai para o Controllr
     (ev,), _ = audit.consultar()

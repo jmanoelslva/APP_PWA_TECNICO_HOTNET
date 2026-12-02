@@ -22,6 +22,9 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Alterado
 
+- **Dependências:** vite-plugin-pwa 2, vitest 5, TypeScript 7, jsdom 31, jest-dom 8, qrcode-generator 2 e
+  @types/node 26; backend com mínimos fastapi 0.165, uvicorn 0.55, cryptography 51 e pywebpush 2.5 (pip-audit limpo).
+
 - **Auditoria:** "Atualizou dados da ONU" deixa de ser registrado (só consulta, sem impacto).
 
 - **ONU, aba Sinal:** um só "Atualizar agora", dentro do cartão Sinal óptico: lê pelo Controllr e pelo
@@ -39,6 +42,9 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Fila de anexos sem internet:** cada técnico só envia os próprios anexos; antes, outro técnico que entrasse no
   mesmo celular enviava os anexos do anterior com a própria sessão. Rascunhos da finalização somem ao sair pelo botão.
 - **Dependências:** cross-spawn crítico (ferramenta de build) corrigido; atualizações menores do npm.
+- **Auditoria:** cliente, PPPoE, OLT, nome e senhas anteriores passam a ser lidos no Controllr antes da ação, nunca
+  aceitos do app. Etapa de OS de outro chamado e serial de ONU em outra posição são recusados antes de agir.
+- **QR do Wi-Fi:** nome e senha com acento codificados em UTF-8 (necessário com o qrcode-generator 2).
 - **Auditoria sem cliente:** reiniciar, remover, renomear e atualizar ONU passam a registrar cliente e
   PPPoE (lidos no Controllr pelo serial antes da ação; na remoção, antes de a ONU sumir). Responder,
   iniciar e finalizar OS registram o cliente do chamado. Registros antigos de OS mostram o cliente na

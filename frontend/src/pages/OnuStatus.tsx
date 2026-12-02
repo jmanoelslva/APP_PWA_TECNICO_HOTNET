@@ -124,7 +124,6 @@ export default function OnuStatus() {
       port_id: onu.pon,
       onu_id: onu.id,
       frame_id: onu.frame ?? 1,
-      olt_nome: onu.olt_name,
       onu_serial: onu.sn,
     }
   }
@@ -170,7 +169,7 @@ export default function OnuStatus() {
     }
     setSalvandoNome(true)
     try {
-      await renomearOnu(onu.pk, { ...ospo, onu_name: nome, nome_anterior: onu.name })
+      await renomearOnu(onu.pk, { ...ospo, onu_name: nome })
       setOnu((atual) => (atual ? { ...atual, name: nome } : atual))
       setRenomeando(null)
       toast('ONU renomeada.', 'sucesso')
