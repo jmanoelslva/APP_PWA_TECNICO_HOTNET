@@ -7,6 +7,20 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Mudado
+
+- **Registrar cliente na ONU:** novo layout. Topo em uma linha (fechar, título e "1 de 3 · Cliente"), ONU em uma
+  linha e passos em traços finos. Na busca, a folha ocupa a tela e só a lista rola, em grupos (Conexões e Clientes,
+  com contagem). O atalho do PPPoE da ONU ficou menor, e o botão Cancelar saiu (o "X" fecha).
+- **Teclado:** "Buscar" no teclado fecha o teclado para mostrar a lista inteira; com o campo em foco, um aviso
+  mostra quantos resultados há.
+
+### Corrigido
+
+- **Folhas atrás do teclado:** no Android, as janelas que sobem de baixo (Registrar cliente, CTO, Financeiro,
+  Cliente, OS, Permissões, ações da ONU) e a tela Editar endereço ficavam em parte atrás do teclado. Agora ocupam só
+  a área acima dele e rolam por dentro.
+
 ## [1.39.1] - 2026-12-02
 
 ### Corrigido
