@@ -13,6 +13,18 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   páginas.
 - **Varreduras recebem 404:** pedidos a arquivos sensíveis (`.env`, `.git`, `.php`, `wp-*` e afins) não caem mais no
   index.html com 200; o vhost responde 404. `/.well-known` segue liberado para o certificado.
+- **Avisos de OS:** um aparelho não toma mais o endereço de notificação de outro técnico (chaves diferentes = 409).
+- **Parâmetros com tamanho máximo:** busca, datas, serial, PPPoE e IP recusam textos longos (422).
+- **Exemplo do nginx:** `/assets/` e `/api/` repetem os cabeçalhos de segurança, que o `add_header` local anulava.
+
+### Corrigido
+
+- **Conexão com o Controllr:** uma só conexão HTTP reaproveitada pelo backend, sem cookie guardado entre técnicos.
+- **Meu IP:** tempo esgotado na consulta de geolocalização responde 502, não erro interno.
+- **Sessões gravadas:** uma entrada malformada é descartada e não impede o serviço de subir.
+- **Resumo do dia:** lê todas as páginas de OS do dia (até 1000), não só as 200 primeiras.
+- **Memória:** limite de chaves no bloqueio de login e no cache da auditoria.
+- **Avisos de OS:** aviso que falhou em todos os aparelhos volta no ciclo seguinte, em vez de ser dado como visto.
 
 ## [1.38.0] - 2026-12-02
 
