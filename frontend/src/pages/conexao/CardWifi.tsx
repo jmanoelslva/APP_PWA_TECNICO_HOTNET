@@ -8,8 +8,8 @@ import { OPCOES_CRIPTOGRAFIA_WIFI } from '../../utils/formatacao'
 import { juntarWifi, mensagemWifi, separarWifi } from '../../utils/wifiQr'
 import CartaoConexao from './CartaoConexao'
 
-/** Wi-Fi do roteador: criptografia (0 Nenhum, 1 WEP, 2 WPA, 3 EAP) e campo único "SSID | SENHA" gravado na senha
- *  do Wi-Fi do Controllr, com QR Code e envio pelo WhatsApp. Nenhum = só o SSID. */
+/** Wi-Fi do roteador: nome da rede, criptografia (0 Nenhum, 1 WEP, 2 WPA, 3 EAP) e senha, gravados juntos na senha
+ *  do Wi-Fi do Controllr como "SSID | SENHA"; QR Code e envio pelo WhatsApp. Nenhum = só o SSID. */
 export default function CardWifi({
   cpe,
   onAtualizado,
@@ -20,7 +20,9 @@ export default function CardWifi({
   const { toast } = useToast()
   // Sem valor, assume Nenhum.
   const [wifiTipo, setWifiTipo] = useState(cpe.wifi_encryption_type != null ? String(cpe.wifi_encryption_type) : '0')
-  const [wifiSenha, setWifiSenha] = useState(cpe.wifi_encryption_password ?? '')
+  const inicial = separarWifi(cpe.wifi_encryption_password)
+  const [nomeRede, setNomeRede] = useState(inicial.rede)
+  const [wifiSenha, setWifiSenha] = useState(inicial.senha)
   const [mostrarSenha, setMostrarSenha] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [qrAberto, setQrAberto] = useState(false)
@@ -34,14 +36,15 @@ export default function CardWifi({
     if (!cpe.pk) return
     setSalvando(true)
     try {
-      const { rede, senha } = separarWifi(wifiSenha)
-      const senhaParaEnviar = juntarWifi(rede, semCriptografia ? '' : senha)
+      const senha = semCriptografia ? '' : wifiSenha.trim()
+      const senhaParaEnviar = juntarWifi(nomeRede, senha)
       const tipo = wifiTipo.trim() ? Number(wifiTipo.trim()) : undefined
       await atualizarWifiCpe(cpe.pk, {
         wifi_encryption_type: tipo,
         wifi_encryption_password: senhaParaEnviar,
       })
-      setWifiSenha(senhaParaEnviar)
+      setNomeRede(nomeRede.trim())
+      setWifiSenha(senha)
       onAtualizado({ wifi_encryption_type: tipo, wifi_encryption_password: senhaParaEnviar })
       toast('Wi-Fi do CPE atualizado.', 'sucesso')
     } catch (excecao) {
@@ -53,6 +56,21 @@ export default function CardWifi({
 
   return (
     <CartaoConexao titulo="Wi-Fi do roteador">
+      <div className="conexao-campo">
+        <label htmlFor="wifi-nome-rede">Nome da rede (SSID)</label>
+        <input
+          id="wifi-nome-rede"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          className="conexao-input"
+          maxLength={32}
+          value={nomeRede}
+          // "|" separa nome e senha no Controllr.
+          onChange={(e) => setNomeRede(e.target.value.replace(/\|/g, ''))}
+          placeholder="ex.: CASA_MARIA_5G"
+        />
+      </div>
       <div className="conexao-campo">
         <span>Tipo de criptografia</span>
         <select
@@ -68,21 +86,23 @@ export default function CardWifi({
         </select>
       </div>
       <div className="conexao-campo">
-        <label htmlFor="wifi-rede-senha">Rede e senha (SSID | SENHA)</label>
+        <label htmlFor="wifi-senha">Senha do Wi-Fi</label>
         <div className="conexao-campo-valor">
           <input
-            id="wifi-rede-senha"
+            id="wifi-senha"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
             className="conexao-input"
             type={mostrarSenha ? 'text' : 'password'}
-            value={wifiSenha}
+            value={semCriptografia ? '' : wifiSenha}
             onChange={(e) => setWifiSenha(e.target.value)}
-            placeholder={semCriptografia ? 'ex.: CASA_MARIA_5G' : 'ex.: CASA_MARIA_5G | senha123'}
+            disabled={semCriptografia}
+            placeholder={semCriptografia ? 'Sem criptografia — sem senha' : 'Não informado'}
           />
           <button
             onClick={() => setMostrarSenha((v) => !v)}
+            disabled={semCriptografia}
             aria-label={mostrarSenha ? 'Ocultar senha do Wi-Fi' : 'Mostrar senha do Wi-Fi'}
           >
             {mostrarSenha ? <LuEyeOff size={16} /> : <LuEye size={16} />}
