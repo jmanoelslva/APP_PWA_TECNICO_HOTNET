@@ -69,11 +69,6 @@ PERMISSOES_PATH = os.environ.get(
     os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "config", "permissoes.json"),
 )
 
-# Nome da rede Wi-Fi do roteador por conexão (o Controllr não tem esse campo); ver wifi_nomes.py.
-WIFI_NOMES_PATH = os.environ.get(
-    "WIFI_NOMES_PATH",
-    os.path.join(os.path.dirname(PERMISSOES_PATH), "wifi_nomes.json"),
-)
 
 # KMZ/KML do projeto da rede (ver routers/mapa.py), fora da pasta do deploy.
 MAPA_PROJETO_PATH = os.environ.get("MAPA_PROJETO_PATH", "/opt/hotnet-tecnico/config/projeto.kmz")

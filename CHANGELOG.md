@@ -7,6 +7,16 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Mudado
+
+- **Wi-Fi do roteador:** o campo "Nome da rede" saiu. Rede e senha ficam em um único campo, no formato `SSID | SENHA`,
+  gravado na senha do Wi-Fi do Controllr. O QR Code e o envio pelo WhatsApp separam os dois pelo "|".
+- **Sinal óptico:** sem o TX da OLT no Controllr, mostra o TX da porta PON lido pelo Coletor de OLTs.
+
+### Removido
+
+- **Nome da rede no servidor do app:** o arquivo `wifi_nomes.json` deixou de ser lido e gravado.
+
 ## [1.40.0] - 2026-12-02
 
 ### Mudado
