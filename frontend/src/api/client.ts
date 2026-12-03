@@ -614,7 +614,13 @@ export interface BuscaOnuResponse {
 /** 0 dBm não é leitura real: vira "sem leitura". */
 export function normalizarSinalOnu(onu: OnuDto): OnuDto {
   const semZero = (rx: number | undefined) => (rx === 0 ? undefined : rx)
-  return { ...onu, omddm_rx_power: semZero(onu.omddm_rx_power), olt_omddm_rx_power: semZero(onu.olt_omddm_rx_power) }
+  return {
+    ...onu,
+    omddm_rx_power: semZero(onu.omddm_rx_power),
+    olt_omddm_rx_power: semZero(onu.olt_omddm_rx_power),
+    // Controllr manda 0.0 quando não lê o TX da OLT; aí vale o do Coletor.
+    olt_omddm_tx_power: semZero(onu.olt_omddm_tx_power),
+  }
 }
 
 export async function buscarOnu(

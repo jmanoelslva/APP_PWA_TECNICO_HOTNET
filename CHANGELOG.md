@@ -11,7 +11,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 - **Wi-Fi do roteador:** nome da rede (SSID) e senha seguem em campos separados, mas são gravados juntos na senha do
   Wi-Fi do Controllr, no formato `SSID | SENHA`. O QR Code e o envio pelo WhatsApp separam os dois pelo "|".
-- **Sinal óptico:** sem o TX da OLT no Controllr, mostra o TX da porta PON lido pelo Coletor de OLTs.
+- **Sinal óptico:** sem o TX da OLT no Controllr (que manda 0,0 quando não lê), mostra o TX da porta PON lido pelo
+  Coletor de OLTs.
 
 ### Removido
 
