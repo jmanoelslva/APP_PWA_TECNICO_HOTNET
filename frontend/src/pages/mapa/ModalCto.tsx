@@ -53,6 +53,8 @@ export default function ModalCto({
   const [setorPk, setSetorPk] = useState('')
   const [hub, setHub] = useState('')
   const [numero, setNumero] = useState('')
+  // Setor sem sigla reconhecida pelo servidor: o técnico digita.
+  const [siglaDigitada, setSiglaDigitada] = useState('')
   const [descricao, setDescricao] = useState(dp?.descricao ?? '')
   const { pode } = usePermissao()
   const [confirmarExclusao, setConfirmarExclusao] = useState(false)
@@ -62,7 +64,7 @@ export default function ModalCto({
     if (!nova) return
     listarSetoresDp()
       .then((r) => {
-        setSetores(r.results.filter((s) => s.sigla))
+        setSetores(r.results)
         if (r.formato_nome) setFormatoNome(r.formato_nome)
       })
       .catch(() => setSetores([]))
@@ -91,9 +93,11 @@ export default function ModalCto({
   const setor = setores?.find((s) => String(s.pk) === setorPk) ?? null
   const hubN = Number(hub)
   const numeroN = Number(numero)
+  const pedirSigla = !!setor && !setor.sigla
+  const sigla = setor?.sigla ?? (/^[A-Z0-9]{2,6}$/.test(siglaDigitada) ? siglaDigitada : null)
   const nomeNovo =
-    setor?.sigla && Number.isInteger(hubN) && hubN >= 1 && Number.isInteger(numeroN) && numeroN >= 1
-      ? formatoNome.replace('{sigla}', setor.sigla).replace('{hub}', String(hubN)).replace('{numero}', String(numeroN))
+    sigla && Number.isInteger(hubN) && hubN >= 1 && Number.isInteger(numeroN) && numeroN >= 1
+      ? formatoNome.replace('{sigla}', sigla).replace('{hub}', String(hubN)).replace('{numero}', String(numeroN))
       : null
   const nomeRepetido = !!nomeNovo && existentes.some((n) => n.toUpperCase() === nomeNovo)
 
@@ -122,6 +126,7 @@ export default function ModalCto({
           lng: (posicao as Posicao).lng,
           precisao_m: (posicao as Posicao).precisao,
           ...(descricaoLimpa ? { descricao: descricaoLimpa } : {}),
+          ...(pedirSigla && sigla ? { sigla } : {}),
         })
         toast(`${r.nome} cadastrada.`, 'sucesso')
       } else {
@@ -179,6 +184,22 @@ export default function ModalCto({
                 ))}
               </select>
             </label>
+            {pedirSigla && (
+              <label className="modal-cto-campo">
+                <span>Sigla do setor</span>
+                <input
+                  className="campo"
+                  autoCapitalize="characters"
+                  placeholder="Ex.: VSJ"
+                  value={siglaDigitada}
+                  onChange={(e) =>
+                    setSiglaDigitada(
+                      e.target.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6),
+                    )
+                  }
+                />
+              </label>
+            )}
             <div className="modal-cto-par">
               <label className="modal-cto-campo">
                 <span>Hub</span>
@@ -190,7 +211,7 @@ export default function ModalCto({
               </label>
             </div>
             <p className={`modal-cto-nome${nomeRepetido ? ' modal-cto-alerta' : ''}`}>
-              {nomeNovo ? (nomeRepetido ? `${nomeNovo} já existe.` : `Nome: ${nomeNovo}`) : 'Escolha o setor e informe o hub e o número.'}
+              {nomeNovo ? (nomeRepetido ? `${nomeNovo} já existe.` : `Nome: ${nomeNovo}`) : pedirSigla ? 'Informe a sigla (2 a 6 letras ou números), o hub e o número.' : 'Escolha o setor e informe o hub e o número.'}
             </p>
           </>
         )}

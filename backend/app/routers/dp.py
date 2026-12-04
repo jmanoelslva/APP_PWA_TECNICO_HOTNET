@@ -1,4 +1,6 @@
 import re
+import unicodedata
+from collections import Counter
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -143,6 +145,8 @@ class NovaDp(BaseModel):
     lng: float = Field(ge=-180, le=180)
     precisao_m: float | None = Field(default=None, ge=0, le=100_000)
     descricao: str | None = Field(default=None, max_length=200)
+    # Só para setor sem sigla reconhecida (o técnico digita).
+    sigla: str | None = Field(default=None, max_length=10)
 
 
 def _descricao_para_gravar(texto: str | None) -> str:
@@ -151,14 +155,24 @@ def _descricao_para_gravar(texto: str | None) -> str:
 
 @router.get("/setores")
 async def listar_setores(ctx: AuthContext = Depends(get_auth_context)) -> dict[str, Any]:
-    """Setores de distribuição (ds) ativos, para o cadastro de CTO nova."""
+    """Setores de distribuição (ds) ativos, para o cadastro de CTO nova.
+
+    Todos os setores vão para o app. A sigla vem de SIGLAS_SETOR, do nome do setor
+    ("FTTH-VSJ" → "VSJ") ou das CTOs já cadastradas nele ("VSJ-CTO-1.3" → "VSJ");
+    sem nenhuma delas, fica None e o técnico digita.
+    """
     resposta = await ctx.controllr.call_api_post("/controllrctl/ds/list", corpo(where_eq("ds_status", 1), limit=200, sort="ds_name", dir="ASC"))
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível listar os setores.", resposta))
+    pelas_ctos = await _siglas_pelas_ctos(ctx)
     return {
         "success": True,
         "results": [
-            {"pk": d.get("ds_pk"), "nome": d.get("ds_name") or f"Setor {d.get('ds_pk')}", "sigla": sigla_do_setor(d.get("ds_name"))}
+            {
+                "pk": d.get("ds_pk"),
+                "nome": d.get("ds_name") or f"Setor {d.get('ds_pk')}",
+                "sigla": sigla_do_setor(d.get("ds_name")) or pelas_ctos.get(_inteiro(d.get("ds_pk"))),
+            }
             for d in resposta.results
             if d.get("ds_pk") is not None
         ],
@@ -169,14 +183,43 @@ async def listar_setores(ctx: AuthContext = Depends(get_auth_context)) -> dict[s
     }
 
 
+_PREFIXO_CTO = re.compile(r"^([A-Z0-9]{2,6})-CTO-", re.IGNORECASE)
+
+
+async def _siglas_pelas_ctos(ctx: AuthContext) -> dict[int, str]:
+    """Sigla mais usada nos nomes das CTOs de cada setor. Falha vira {}."""
+    try:
+        resposta = await ctx.controllr.dp_list(corpo(None, limit=5000))
+    except Exception:
+        return {}
+    if not getattr(resposta, "success", False):
+        return {}
+    contagem: dict[int, Counter[str]] = {}
+    for dp in resposta.results:
+        ds_pk = _inteiro(dp.get("ds_pk"))
+        achou = _PREFIXO_CTO.match(str(dp.get("dp_name") or "").strip())
+        if ds_pk is not None and achou:
+            contagem.setdefault(ds_pk, Counter())[achou.group(1).upper()] += 1
+    return {ds_pk: c.most_common(1)[0][0] for ds_pk, c in contagem.items()}
+
+
+def _sem_acento(texto: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", texto) if not unicodedata.combining(c))
+
+
+def sigla_valida(texto: Any) -> str | None:
+    """2 a 6 letras/números, sem acento, em maiúsculas; None se não servir."""
+    parte = _sem_acento(str(texto or "").strip()).upper()
+    return parte if re.fullmatch(r"[A-Z0-9]{2,6}", parte) else None
+
+
 def sigla_do_setor(nome: Any) -> str | None:
     """"FTTH-VSJ" → "VSJ" (ou a de SIGLAS_SETOR); None sem padrão."""
     if not nome:
         return None
     if str(nome).strip() in SIGLAS_SETOR:
         return SIGLAS_SETOR[str(nome).strip()]
-    parte = str(nome).strip().split("-")[-1].strip().upper()
-    return parte if re.fullmatch(r"[A-Z0-9]{2,6}", parte) else None
+    return sigla_valida(str(nome).strip().split("-")[-1])
 
 
 def nomes_da_cto(sigla: str, hub: int, numero: int) -> dict[str, str]:
@@ -256,9 +299,11 @@ async def criar_dp(payload: NovaDp, request: Request, ctx: AuthContext = Depends
     setor = next((s for s in setores if s["pk"] == payload.setor_pk), None)
     if not setor:
         raise HTTPException(status_code=400, detail="Setor não encontrado.")
-    if not setor["sigla"]:
-        raise HTTPException(status_code=400, detail=f"O setor {setor['nome']} não tem sigla no nome (ex.: FTTH-VSJ).")
-    nomes = nomes_da_cto(setor["sigla"], payload.hub, payload.numero)
+    # Sigla reconhecida pelo servidor manda; a digitada só vale para setor sem sigla.
+    sigla = setor["sigla"] or sigla_valida(payload.sigla)
+    if not sigla:
+        raise HTTPException(status_code=400, detail=f"Informe a sigla do setor {setor['nome']} (2 a 6 letras ou números, ex.: VSJ).")
+    nomes = nomes_da_cto(sigla, payload.hub, payload.numero)
 
     # Nome repetido (inclusive CTO desativada) não entra.
     existentes = await ctx.controllr.dp_list(corpo(where_eq("dp_name", nomes["dp_name"]), limit=5))

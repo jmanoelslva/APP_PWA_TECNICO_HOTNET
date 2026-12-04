@@ -482,7 +482,7 @@ export function listarDps(): Promise<{ success: boolean; results: DpDto[] }> {
 export interface SetorDpDto {
   pk: number
   nome: string
-  // "FTTH-VSJ" → "VSJ"; null quando o nome não segue o padrão.
+  // "FTTH-VSJ" → "VSJ" (ou pelas CTOs do setor); null: o técnico digita.
   sigla: string | null
 }
 
@@ -520,6 +520,8 @@ export function criarDp(dados: {
   lng: number
   precisao_m?: number
   descricao?: string
+  // Só para setor sem sigla reconhecida.
+  sigla?: string
 }): Promise<{ success: boolean; nome: string }> {
   return post('dp/criar', dados)
 }

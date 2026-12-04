@@ -65,6 +65,7 @@ def falso_controllr(monkeypatch, *, update_ok=True, status=200, existentes=()):
 def test_nomes_no_padrao_da_rede():
     assert sigla_do_setor("FTTH-VSJ") == "VSJ"
     assert sigla_do_setor("UTP/Wireless") is None
+    assert sigla_do_setor("FTTH-SAPÉ") == "SAPE"
     assert nomes_da_cto("VSJ", 1, 3) == {"dp_name": "VSJ-CTO-1.3", "dp_id": "VSJ-H01-03", "dp_code": "VSJ-H01", "dp_num": "3"}
 
 
@@ -171,3 +172,43 @@ def test_excluir_sem_acl_no_controllr(cliente, monkeypatch):
     controllr_exclusao(monkeypatch, delete_ok=False, status=403)
     r = cliente.post("/dp/802/excluir")
     assert r.status_code == 403 and "excluir CTO" in r.json()["detail"]
+
+
+def test_setores_todos_listados_com_sigla_pelo_nome_ou_pelas_ctos(cliente, monkeypatch):
+    from app.brbyteapi.controllr import AsyncControllr
+
+    falso_controllr(monkeypatch)
+
+    async def call_api_post(self, caminho, body):
+        return SimpleNamespace(success=True, results=[
+            {"ds_pk": 16, "ds_name": "FTTH-VSJ"},
+            {"ds_pk": 20, "ds_name": "FTTH São José"},
+            {"ds_pk": 21, "ds_name": "Vila Nova"},
+        ])
+
+    async def dp_list(self, body, model_return=False):
+        return SimpleNamespace(success=True, results=[
+            {"dp_pk": 1, "dp_name": "SJO-CTO-1.1", "ds_pk": 20},
+            {"dp_pk": 2, "dp_name": "SJO-CTO-1.2", "ds_pk": 20},
+            {"dp_pk": 3, "dp_name": "CAIXA 7", "ds_pk": 21},
+        ])
+
+    monkeypatch.setattr(AsyncControllr, "call_api_post", call_api_post)
+    monkeypatch.setattr(AsyncControllr, "dp_list", dp_list)
+    r = cliente.get("/dp/setores").json()["results"]
+    assert [(s["pk"], s["sigla"]) for s in r] == [(16, "VSJ"), (20, "SJO"), (21, None)]
+
+
+def test_criar_em_setor_sem_sigla_usa_a_digitada(cliente, monkeypatch):
+    from app.brbyteapi.controllr import AsyncControllr
+
+    enviados = falso_controllr(monkeypatch)
+
+    async def call_api_post(self, caminho, body):
+        return SimpleNamespace(success=True, results=[{"ds_pk": 21, "ds_name": "Vila Nova"}])
+
+    monkeypatch.setattr(AsyncControllr, "call_api_post", call_api_post)
+    base = {"setor_pk": 21, "hub": 1, "numero": 2, "limite": 8, "cor": "#FF0000", "lat": -9.6, "lng": -36.6}
+    assert cliente.post("/dp/criar", json=base).status_code == 400
+    r = cliente.post("/dp/criar", json={**base, "sigla": "vnv"})
+    assert r.status_code == 200 and r.json()["nome"] == "VNV-CTO-1.2" and enviados["create"]["ds_pk"] == "21"
