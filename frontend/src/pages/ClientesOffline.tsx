@@ -278,6 +278,7 @@ export default function ClientesOffline() {
               enterKeyHint="search"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
+              aria-label="Buscar cliente offline"
               placeholder="Nome, usuário, contrato ou CTO"
             />
           </div>

@@ -8,7 +8,7 @@ import LidoHa from '../components/LidoHa'
 import SeloQuedas from '../components/SeloQuedas'
 import ProntoParaFechar from '../components/ProntoParaFechar'
 import SinalAntesDepois from '../components/SinalAntesDepois'
-import { verificarFechamento, type ItemFechamento } from '../utils/fechamentoOs'
+import { ehRetirada, pendenciasFechamento, verificarFechamento, type ItemFechamento } from '../utils/fechamentoOs'
 import PullToRefresh from '../components/PullToRefresh'
 import { FaWhatsapp } from 'react-icons/fa'
 import AcoesContato from '../components/AcoesContato'
@@ -134,6 +134,14 @@ const ETAPAS: ConfigEtapa[] = [
   },
 ]
 
+// Texto da janela de cada etapa: o que ela registra e exemplo de observação.
+const TEXTO_ETAPA: Record<Etapa, { instrucao: string; exemplo: string }> = {
+  responder: { instrucao: 'Confirma ao escritório que você recebeu a OS. Observação opcional.', exemplo: 'ex.: Atendimento previsto para a tarde.' },
+  iniciar: { instrucao: 'Registra o início do atendimento no local. Observação opcional.', exemplo: 'ex.: Cliente presente, iniciando a verificação.' },
+  finalizar: { instrucao: 'Descreva o que foi feito: obrigatório para finalizar.', exemplo: 'ex.: Trocado cabo de rede, sinal normalizado.' },
+}
+const TEXTO_DESFAZER = { instrucao: 'Motivo (opcional).', exemplo: 'ex.: Marcada por engano.' }
+
 /** Evento mais recente (maior op_pk) do tipo, ou undefined. */
 function ultimoEvento(eventos: OperacaoDto[], osRaizPk: number, opType: number): OperacaoDto | undefined {
   return eventos
@@ -195,8 +203,9 @@ const ABAS: Aba<AbaOs>[] = [
 
 function DetalheOrdemServicoConteudo() {
   const { bloquear } = usePermissao()
-  const [aba, setAba] = useAbaLembrada('hotnet-tecnico-aba-os', ABAS)
   const { ticketPk } = useParams<{ ticketPk: string }>()
+  // Outra OS abre no Resumo.
+  const [aba, setAba] = useAbaLembrada('hotnet-tecnico-aba-os', ABAS, ticketPk)
   const pk = Number(ticketPk)
   const location = useLocation()
   const { toast } = useToast()
@@ -503,6 +512,21 @@ function DetalheOrdemServicoConteudo() {
   const rota = osAtual ? linkRota(endereco, osAtual) : null
   const telefonesOs = separarTelefones(telefone).filter((n) => linkLigar(n))
   const protocolo = ticket?.ticket_protocol ?? osAtual?.ticket_protocol
+  // Retirada de equipamento não tem o que conferir na rede.
+  const itensFechamento =
+    osAtual && !encerrada && !ehRetirada(osAtual.task_name)
+      ? verificarFechamento({
+          cpe,
+          onu: onuOs,
+          carregandoOnu,
+          online: cpe ? cpeOnline : false,
+          clientPk: osAtual.client_pk,
+          endereco,
+        })
+      : []
+  const pendencias = pendenciasFechamento(itensFechamento)
+  const finalizando = acaoConfirmando?.etapa === 'finalizar' && !acaoConfirmando.desfazer
+  const textoEtapa = acaoConfirmando ? (acaoConfirmando.desfazer ? TEXTO_DESFAZER : TEXTO_ETAPA[acaoConfirmando.etapa]) : null
 
   return (
     <PullToRefresh aoAtualizar={carregar}>
@@ -816,18 +840,8 @@ function DetalheOrdemServicoConteudo() {
 
             {aba === 'checklist' && (
               <>
-                {!encerrada && (
-                  <ProntoParaFechar
-                    itens={verificarFechamento({
-                      cpe,
-                      onu: onuOs,
-                      carregandoOnu,
-                      online: cpe ? cpeOnline : false,
-                      clientPk: osAtual.client_pk,
-                      endereco,
-                    })}
-                    acao={(item: ItemFechamento) => acaoFechamento(item)}
-                  />
+                {itensFechamento.length > 0 && (
+                  <ProntoParaFechar itens={itensFechamento} acao={(item: ItemFechamento) => acaoFechamento(item)} />
                 )}
 
                 <div className="detalhe-ordem-card">
@@ -988,6 +1002,8 @@ function DetalheOrdemServicoConteudo() {
           <div
             className="detalhe-ordem-modal-fundo folha-fundo"
             onClick={() => {
+              // Com texto digitado, tocar fora não fecha (o texto se perderia).
+              if (observacaoEtapa.trim()) return
               setAcaoConfirmando(null)
               setObservacaoEtapa('')
             }}
@@ -1000,11 +1016,32 @@ function DetalheOrdemServicoConteudo() {
                   return acaoConfirmando.desfazer ? `${etapa.rotuloDesfazer}?` : `${etapa.rotuloMarcar}?`
                 })()}
               </h2>
-              <p className="detalhe-ordem-modal-texto">
-                {acaoConfirmando.etapa === 'finalizar' && !acaoConfirmando.desfazer
-                  ? 'Descreva o que foi feito — obrigatório para finalizar.'
-                  : 'Descreva o que foi feito (opcional).'}
-              </p>
+              <p className="detalhe-ordem-modal-texto">{textoEtapa?.instrucao}</p>
+              {finalizando && pendencias.length > 0 && (
+                <div className="detalhe-ordem-pendencias" role="status">
+                  <strong>
+                    {pendencias.length === 1 ? '1 item' : `${pendencias.length} itens`} de "Antes de finalizar" sem conferir
+                  </strong>
+                  <ul>
+                    {pendencias.map((item) => (
+                      <li key={item.chave}>
+                        {item.rotulo}: {item.detalhe}
+                      </li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    className="botao botao-secundario botao-largo"
+                    onClick={() => {
+                      // O texto fica no rascunho da finalização.
+                      setAcaoConfirmando(null)
+                      setAba('checklist')
+                    }}
+                  >
+                    Ver no Checklist
+                  </button>
+                </div>
+              )}
               <textarea
                 value={observacaoEtapa}
                 onChange={(e) => {
@@ -1013,7 +1050,7 @@ function DetalheOrdemServicoConteudo() {
                     salvarRascunhoFinalizacao(osAtual.op_pk, e.target.value)
                   }
                 }}
-                placeholder="ex.: Trocado cabo de rede, sinal normalizado."
+                placeholder={textoEtapa?.exemplo}
                 rows={3}
               />
               {acaoConfirmando.etapa === 'finalizar' && !acaoConfirmando.desfazer && observacaoEtapa.trim() && (

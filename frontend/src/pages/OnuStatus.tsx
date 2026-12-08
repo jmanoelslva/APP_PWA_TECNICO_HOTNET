@@ -41,7 +41,7 @@ export default function OnuStatus() {
   // PPPoE é o jeito confiável de achar a ONU (cpe_pk é ambíguo); tem prioridade.
   const temParametroInicial = !!usernameParam || !!serialParam || !!cpePkParam
   const { toast } = useToast()
-  const [aba, setAba] = useAbaLembrada('hotnet-tecnico-aba-onu', ABAS)
+  const [aba, setAba] = useAbaLembrada('hotnet-tecnico-aba-onu', ABAS, usernameParam ?? serialParam ?? cpePkParam)
 
   function buscarInicial() {
     if (usernameParam) return buscarOnu({ username: usernameParam })

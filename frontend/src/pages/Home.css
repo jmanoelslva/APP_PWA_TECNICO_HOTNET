@@ -228,6 +228,12 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
 
+/* Concluídas: só informa (sem lista); sem cara de botão. */
+.home-numeros .home-numero-info {
+  background: color-mix(in srgb, var(--cor-superficie) 82%, transparent);
+  box-shadow: none;
+}
+
 .home-numeros .home-numero strong {
   color: var(--cor-primaria-escura);
 }

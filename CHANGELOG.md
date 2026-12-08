@@ -11,8 +11,17 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 - **Senha do Wi-Fi com "|":** sem o nome da rede, a senha com "|" era lida como nome e senha separados; agora volta
   inteira. Espaços no início e no fim da senha são mantidos.
+- **Janela de etapa da OS:** tocar fora ou arrastar não fecha mais a janela com texto digitado (o texto se perdia).
 
 ### Alterado
+
+- **Finalizar a OS:** a janela mostra os itens de "Antes de finalizar" ainda sem conferir, com atalho para o
+  Checklist.
+- **Retirada de equipamento:** OS de desinstalação ou recolhimento não cobra ONU, sinal, PPPoE, CTO nem localização.
+- **Abas lembradas por registro:** outra OS, cliente, conexão ou ONU abre na primeira aba.
+- **Textos:** cada etapa da OS explica o que registra ("Respondida" confirma ao escritório o recebimento da OS);
+  "Offline desde hoje" em Clientes offline; "CTO" no lugar de "Splitter (DP)" na ONU; "Concluídas" no Início sem
+  aparência de botão.
 
 - **Dependências:** fastapi 0.165.2, uvicorn 0.56, cryptography 51.0.1, vite 8.4.2 e oxlint 1.97; teto do
   opentelemetry-api retirado (o erro 500 foi corrigido no fastapi e no opentelemetry). Removidos pacotes sem uso
