@@ -7,6 +7,19 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Corrigido
+
+- **Senha do Wi-Fi com "|":** sem o nome da rede, a senha com "|" era lida como nome e senha separados; agora volta
+  inteira. Espaços no início e no fim da senha são mantidos.
+
+### Alterado
+
+- **Dependências:** fastapi 0.165.2, uvicorn 0.56, cryptography 51.0.1, vite 8.4.2 e oxlint 1.97; teto do
+  opentelemetry-api retirado (o erro 500 foi corrigido no fastapi e no opentelemetry). Removidos pacotes sem uso
+  (@testing-library/user-event e sharp).
+- **Interface:** cores fixas trocadas pelas do tema, títulos das janelas em 17 px e arredondamento igual em campos de
+  busca, listas e cartões.
+
 ## [1.41.0] - 2026-12-07
 
 ### Alterado

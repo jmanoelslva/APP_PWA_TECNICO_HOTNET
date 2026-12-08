@@ -370,8 +370,8 @@
   padding: 0;
   border: 2px solid rgba(0, 0, 0, 0.2);
   border-radius: 4px;
-  background: #ffffff;
-  color: #1a73e8;
+  background: var(--cor-branco-fixo);
+  color: var(--cor-primaria);
   cursor: pointer;
 }
 
@@ -444,7 +444,7 @@
   padding: 2px 6px;
   font-size: 12px;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--cor-branco-fixo);
   background: rgba(0, 0, 0, 0.7);
   border: none;
   box-shadow: none;
@@ -549,13 +549,13 @@
 .portas-cto-grade button.propria {
   border-color: var(--cor-conexao);
   background: var(--cor-conexao);
-  color: #fff;
+  color: var(--cor-branco-fixo);
 }
 
 .portas-cto-grade button.repetida {
   border-color: var(--cor-erro);
   background: var(--cor-erro);
-  color: #fff;
+  color: var(--cor-branco-fixo);
 }
 
 /* Livre que já teve cliente (contrato cancelado/desativado). */
@@ -718,7 +718,7 @@
 .botao-perigo-cheio {
   border-color: var(--cor-erro);
   background: var(--cor-erro);
-  color: #ffffff;
+  color: var(--cor-branco-fixo);
 }
 
 .portas-cto-aviso {
