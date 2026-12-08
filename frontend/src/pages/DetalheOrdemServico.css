@@ -222,6 +222,11 @@
   flex-direction: column;
 }
 
+/* Com o teclado aberto a janela fica baixa: ela rola, nada encolhe (a caixa de texto sumia). */
+.detalhe-ordem-modal > * {
+  flex-shrink: 0;
+}
+
 .detalhe-ordem-modal h2 {
   margin: 0 0 8px;
   font-size: 17px;
@@ -235,6 +240,7 @@
 }
 
 .detalhe-ordem-modal textarea {
+  min-height: 96px;
   border: 1px solid var(--cor-borda);
   border-radius: 8px;
   padding: 10px 12px;

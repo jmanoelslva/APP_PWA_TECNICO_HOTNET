@@ -193,11 +193,11 @@ function enderecoResumo(endereco: { address?: string; address_number?: string; a
 
 type AbaOs = 'resumo' | 'conexao' | 'checklist' | 'historico'
 
-// Topo e botão do rodapé fora das abas. Acesso = PPPoE e sinal; Fechamento = "Antes de finalizar" + anexos.
+// Topo e botão do rodapé fora das abas. Acesso = PPPoE e sinal; Finalizar = "Antes de finalizar" + anexos.
 const ABAS: Aba<AbaOs>[] = [
   { chave: 'resumo', rotulo: 'Resumo' },
   { chave: 'conexao', rotulo: 'Acesso' },
-  { chave: 'checklist', rotulo: 'Fechamento' },
+  { chave: 'checklist', rotulo: 'Finalizar' },
   { chave: 'historico', rotulo: 'Histórico' },
 ]
 
@@ -1027,7 +1027,7 @@ function DetalheOrdemServicoConteudo() {
                       setAba('checklist')
                     }}
                   >
-                    Ver no Fechamento
+                    Ver na aba Finalizar
                   </button>
                 </div>
               )}
