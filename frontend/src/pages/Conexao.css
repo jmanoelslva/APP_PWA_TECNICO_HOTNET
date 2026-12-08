@@ -371,7 +371,8 @@
   border: 2px solid rgba(0, 0, 0, 0.2);
   border-radius: 4px;
   background: var(--cor-branco-fixo);
-  color: var(--cor-primaria);
+  /* Azul do ponto "Você" (MapaCto/MapaOffline). */
+  color: #1a73e8;
   cursor: pointer;
 }
 
