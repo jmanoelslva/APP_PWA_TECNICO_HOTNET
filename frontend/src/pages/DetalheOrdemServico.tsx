@@ -193,11 +193,11 @@ function enderecoResumo(endereco: { address?: string; address_number?: string; a
 
 type AbaOs = 'resumo' | 'conexao' | 'checklist' | 'historico'
 
-// Topo e botão do rodapé fora das abas. Checklist = "Antes de finalizar" + anexos.
+// Topo e botão do rodapé fora das abas. Acesso = PPPoE e sinal; Fechamento = "Antes de finalizar" + anexos.
 const ABAS: Aba<AbaOs>[] = [
   { chave: 'resumo', rotulo: 'Resumo' },
-  { chave: 'conexao', rotulo: 'Conexão' },
-  { chave: 'checklist', rotulo: 'Checklist' },
+  { chave: 'conexao', rotulo: 'Acesso' },
+  { chave: 'checklist', rotulo: 'Fechamento' },
   { chave: 'historico', rotulo: 'Histórico' },
 ]
 
@@ -768,6 +768,29 @@ function DetalheOrdemServicoConteudo() {
                     </div>
                   )}
                 </div>
+
+                {/* Nome e Ligar/WhatsApp ficam no cabeçalho; aqui o que falta para o atendimento. */}
+                <div className="detalhe-ordem-card">
+                  <h2>Cliente e contrato</h2>
+                  {telefone && (
+                    <div className="detalhe-ordem-linha-campo">
+                      <span>Contato</span>
+                      <strong>{separarTelefones(telefone).map(formatarTelefone).join(', ') || telefone}</strong>
+                    </div>
+                  )}
+                  <div className="detalhe-ordem-linha-campo">
+                    <span>Contrato</span>
+                    <strong>{contrato?.contract_number ?? osAtual.contract_number ?? '—'}</strong>
+                  </div>
+                  <div className="detalhe-ordem-linha-campo">
+                    <span>Vencimento</span>
+                    <strong>{contrato?.contract_pay_day ? `Dia ${contrato.contract_pay_day}` : '—'}</strong>
+                  </div>
+                  <div className="detalhe-ordem-linha-campo">
+                    <span>Status</span>
+                    <strong>{contrato?.contract_status != null ? formatarStatusContrato(contrato.contract_status) : '—'}</strong>
+                  </div>
+                </div>
               </>
             )}
 
@@ -895,40 +918,6 @@ function DetalheOrdemServicoConteudo() {
             {aba === 'historico' && (
               <>
                 <div className="detalhe-ordem-card">
-                  <h2>Cliente</h2>
-                  <div className="detalhe-ordem-linha-campo">
-                    <span>Nome</span>
-                    {/* Abrir o cliente: barra do atendimento, no topo. */}
-                    <strong>{osAtual.client_complete_name ?? '—'}</strong>
-                  </div>
-                  {telefone && (
-                    <>
-                      <div className="detalhe-ordem-linha-campo">
-                        <span>Contato</span>
-                        <strong>{separarTelefones(telefone).map(formatarTelefone).join(', ') || telefone}</strong>
-                      </div>
-                      {/* Ligar/WhatsApp de cada número ficam no cabeçalho da OS. */}
-                    </>
-                  )}
-                </div>
-
-                <div className="detalhe-ordem-card">
-                  <h2>Contrato</h2>
-                  <div className="detalhe-ordem-linha-campo">
-                    <span>Número</span>
-                    <strong>{contrato?.contract_number ?? osAtual.contract_number ?? '—'}</strong>
-                  </div>
-                  <div className="detalhe-ordem-linha-campo">
-                    <span>Vencimento</span>
-                    <strong>{contrato?.contract_pay_day ? `Dia ${contrato.contract_pay_day}` : '—'}</strong>
-                  </div>
-                  <div className="detalhe-ordem-linha-campo">
-                    <span>Status</span>
-                    <strong>{contrato?.contract_status != null ? formatarStatusContrato(contrato.contract_status) : '—'}</strong>
-                  </div>
-                </div>
-
-                <div className="detalhe-ordem-card">
                   <h2>Histórico das etapas</h2>
                   <div className="detalhe-ordem-etapa-item">
                     <div className="detalhe-ordem-etapa-item-texto">
@@ -1038,7 +1027,7 @@ function DetalheOrdemServicoConteudo() {
                       setAba('checklist')
                     }}
                   >
-                    Ver no Checklist
+                    Ver no Fechamento
                   </button>
                 </div>
               )}

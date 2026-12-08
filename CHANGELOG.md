@@ -15,8 +15,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Alterado
 
+- **Abas da OS:** Resumo, Acesso (antes Conexão), Fechamento (antes Checklist) e Histórico (só as etapas); contato e
+  contrato no Resumo, em "Cliente e contrato".
 - **Finalizar a OS:** a janela mostra os itens de "Antes de finalizar" ainda sem conferir, com atalho para o
-  Checklist.
+  Fechamento.
 - **Retirada de equipamento:** OS de desinstalação ou recolhimento não cobra ONU, sinal, PPPoE, CTO nem localização.
 - **Abas lembradas por registro:** outra OS, cliente, conexão ou ONU abre na primeira aba.
 - **Textos:** cada etapa da OS explica o que registra ("Respondida" confirma ao escritório o recebimento da OS);
