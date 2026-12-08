@@ -369,7 +369,11 @@ function DetalheOrdemServicoConteudo() {
     if (!cpe?.pk) return null
     const abaConexao = item.chave === 'cto' ? 'cto' : 'resumo'
     return (
-      <Link to={`/conexao?cpe_pk=${cpe.pk}&aba=${abaConexao}`} className="pronto-fechar-acao acao-rede" viewTransition>
+      <Link
+        to={`/conexao?cpe_pk=${cpe.pk}&aba=${abaConexao}${item.chave === 'cto' ? `&voltar_os=${pk}` : ''}`}
+        className="pronto-fechar-acao acao-rede"
+        viewTransition
+      >
         {item.chave === 'cto' ? 'CTO' : 'Conexão'}
       </Link>
     )

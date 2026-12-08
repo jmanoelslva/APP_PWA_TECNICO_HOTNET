@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { LuLocateFixed, LuSave, LuX } from 'react-icons/lu'
 import { ApiError, atualizarDetalhesCpe, type CpeDto, type DpDto } from '../../api/client'
 import { useToast } from '../../components/Toast/useToast'
@@ -43,6 +43,10 @@ export default function CardCto({
 
   // ?dp=&porta= (do Mapa de CTOs) preenche o formulário; o técnico salva.
   const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const location = useLocation()
+  // ?voltar_os= (atalho do "Antes de finalizar"): depois de salvar, volta para a OS.
+  const voltarOs = Number(params.get('voltar_os')) || null
   const dpDaUrl = params.get('dp')
   const portaDaUrl = params.get('porta')
   const aplicouDaUrl = useRef(false)
@@ -182,6 +186,11 @@ export default function CardCto({
       const dpEscolhida = dps.find((dp) => String(dp.pk) === dpPk.trim())
       onAtualizado({ dp_pk: novoDpPk, dp_port: novaPorta, dp_name: dpEscolhida?.name ?? cpe.dp_name })
       toast('CTO atualizada.', 'sucesso')
+      if (voltarOs) {
+        // Veio da OS: volta pelo histórico; aberto direto (sem histórico), abre a OS.
+        if (location.key !== 'default') navigate(-1)
+        else navigate(`/os/${voltarOs}?aba=checklist`, { replace: true })
+      }
     } catch (excecao) {
       // O Controllr recusa porta de outro CPE habilitado com "duplicate".
       const mensagem = excecao instanceof ApiError ? excecao.message : ''
