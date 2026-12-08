@@ -282,8 +282,13 @@ function DetalheOrdemServicoConteudo() {
         listarOrdensServico({ ticketPk: pk, minhas: false, abertas: false, limit: 5 }),
       ])
       if (respTicket) setTicket(respTicket.ticket)
-      const aberta = respOs.results.find((os) => !os.op_date_close && !os.op_date_cancel)
-      const os = aberta ?? respOs.results[0] ?? null
+      // Em andamento primeiro: finalizada e ainda não fechada não passa na frente da OS nova do chamado.
+      const naoFechada = (o: OrdemServicoDto) => !o.op_date_close && !o.op_date_cancel
+      const os =
+        respOs.results.find((o) => naoFechada(o) && o.etapa !== 'finalizada') ??
+        respOs.results.find(naoFechada) ??
+        respOs.results[0] ??
+        null
       setOsAtual(os)
       recarregarEventos()
 
@@ -361,7 +366,11 @@ function DetalheOrdemServicoConteudo() {
       // Sinal → aba Sinal; ONU (registrar cliente) → aba Equipamento.
       const abaOnu = item.chave === 'sinal' ? 'sinal' : 'equipamento'
       return (
-        <Link to={`/onu?${busca ? `${busca}&` : ''}aba=${abaOnu}`} className="pronto-fechar-acao acao-rede" viewTransition>
+        <Link
+          to={`/onu?${busca ? `${busca}&` : ''}aba=${abaOnu}${item.chave === 'onu' ? `&voltar_os=${pk}` : ''}`}
+          className="pronto-fechar-acao acao-rede"
+          viewTransition
+        >
           {item.chave === 'sinal' ? 'Sinal' : 'ONU'}
         </Link>
       )

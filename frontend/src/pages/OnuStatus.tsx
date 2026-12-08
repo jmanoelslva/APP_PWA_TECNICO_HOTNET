@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useVoltarParaOs } from '../hooks/useVoltarParaOs'
 import { LuCable, LuLock, LuPower, LuRefreshCw, LuTrash2 } from 'react-icons/lu'
 import { usePermissao } from '../auth/usePermissao'
 import { ApiError, atualizarInfoOnu, buscarOnu, reiniciarOnu, removerOnu, renomearOnu, type OnuDto } from '../api/client'
@@ -35,6 +36,7 @@ const ABAS: Aba<AbaOnu>[] = [
 /** ONU: sinal, status e ações; cartões e modais em pages/onu/. */
 export default function OnuStatus() {
   const [params, setParams] = useSearchParams()
+  const voltarParaOs = useVoltarParaOs()
   const cpePkParam = params.get('cpe_pk')
   const usernameParam = params.get('username')
   const serialParam = params.get('serial')
@@ -353,6 +355,7 @@ export default function OnuStatus() {
               setRegistrandoCliente(false)
               setOnu((atual) => (atual ? { ...atual, client_pk: clientPk, client_name: clientNome, cpe_pk: cpePk } : atual))
               toast('ONU associada ao cliente com sucesso.', 'sucesso')
+              voltarParaOs?.()
             }}
           />
         )}
