@@ -7,6 +7,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.42.0] - 2026-12-08
+
 ### Corrigido
 
 - **Senha do Wi-Fi com "|":** sem o nome da rede, a senha com "|" era lida como nome e senha separados; agora volta
@@ -1366,7 +1368,8 @@ aplicativo.
   inferior.
 - Link de Contrato na tela de ONU.
 
-[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.41.0...HEAD
+[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.42.0...HEAD
+[1.42.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.41.0...v1.42.0
 [1.41.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.40.0...v1.41.0
 [1.40.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.39.1...v1.40.0
 [1.39.1]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.39.0...v1.39.1
