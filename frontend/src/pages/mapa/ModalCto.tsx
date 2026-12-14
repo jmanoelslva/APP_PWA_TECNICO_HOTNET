@@ -107,6 +107,14 @@ export default function ModalCto({
   const podeSalvar = nova
     ? !!nomeNovo && !nomeRepetido && !!cor && !!posicao && !lendo
     : !lendo && (mudouCor || mudouCapacidade || mudouDescricao || !!posicao)
+  const faltaParaSalvar = !nova || podeSalvar || salvando
+    ? null
+    : [
+        !nomeNovo && 'setor, sigla, hub e número',
+        nomeRepetido && 'nome que ainda não exista',
+        !cor && 'cor',
+        !posicao && !lendo && 'posição pelo GPS',
+      ].filter(Boolean).join(', ')
 
   async function salvar() {
     if (!podeSalvar) return
@@ -291,6 +299,8 @@ export default function ModalCto({
         >
           {salvando ? 'Salvando…' : nova ? 'Cadastrar CTO' : 'Salvar'}
         </button>
+        {faltaParaSalvar && <p className="modal-cto-nota modal-cto-alerta">Falta informar: {faltaParaSalvar}.</p>}
+        {nova && lendo && !podeSalvar && <p className="modal-cto-nota">Aguarde a leitura do GPS terminar.</p>}
 
         {/* Sem permissão o botão nem aparece: excluir começa bloqueado para todos. */}
         {!nova && pode('cto_excluir') &&
