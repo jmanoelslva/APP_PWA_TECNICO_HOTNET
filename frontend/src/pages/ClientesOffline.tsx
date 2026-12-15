@@ -26,7 +26,8 @@ import {
 import { ORDEM_MOTIVOS, ROTULO_CURTO_MOTIVO, ROTULO_MOTIVO, motivoOffline, type MotivoOffline, type TipoMotivo } from '../utils/motivoOffline'
 import AbaMapaOffline from './offline/AbaMapaOffline'
 import FolhaFiltro from './offline/FolhaFiltro'
-import SeloMotivo, { ICONE_MOTIVO } from './offline/SeloMotivo'
+import SeloMotivo from './offline/SeloMotivo'
+import { ICONE_MOTIVO } from './offline/iconesMotivo'
 import './ClientesOffline.css'
 
 // Páginas grandes: a tela agrupa a lista inteira.

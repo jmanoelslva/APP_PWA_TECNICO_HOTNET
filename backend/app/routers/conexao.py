@@ -179,7 +179,7 @@ async def sessao_online_cpe(cpe_pk: int, ctx: AuthContext = Depends(get_auth_con
     return {"success": True, "results": resposta.results}
 
 
-# session_history/list (sem doc): cpe_pk, username opcional e faixa de session_date_close; sem período, IS NOT NULL.
+# session_history/list (sem doc): cpe_pk, username e faixa de session_date_close; sem período, IS NOT NULL.
 @router.get("/{cpe_pk}/historico-sessoes")
 async def historico_sessoes_cpe(
     cpe_pk: int,

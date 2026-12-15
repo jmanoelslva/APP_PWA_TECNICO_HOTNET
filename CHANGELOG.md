@@ -24,6 +24,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Alterado
 
+- **Causas de queda com o mesmo nome e orientação em todo o app:** diagnóstico da conexão, histórico de quedas da ONU e
+  Clientes Offline usam "Sem energia (DGI)", "Sem sinal (LOS)" e "Falha de gerência (OMCC)", com o mesmo texto
+  "Causa: … Verificar …" e os mesmos ícones.
+- **Tela de erro:** ícone do app no lugar do emoji.
 - **Cadastrar CTO:** a janela informa o que falta preencher enquanto o botão está desativado.
 - **Endereço da OS:** mostra o complemento, sem precisar abrir o Editar.
 - **Financeiro:** atrasadas primeiro, depois a vencer e pagas; filtro com contagem (Todas, Atrasadas, A vencer, Pagas),

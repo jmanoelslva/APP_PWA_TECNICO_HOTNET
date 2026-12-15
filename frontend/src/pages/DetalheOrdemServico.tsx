@@ -86,8 +86,7 @@ const TEXTO_SITUACAO_ANEXO: Record<AnexoEnviado['situacao'], string> = {
   fila: 'Na fila: sai quando o sinal voltar',
 }
 
-// Etapas da OS: responder, iniciar e finalizar (com desfazer), sempre em ordem. Fechar é só do escritório. Cada ação
-// cria um evento em /support_ctl/op/list; a etapa vale pelo evento mais recente de cada tipo.
+// Etapas em ordem (com desfazer); fechar é do escritório. Vale o evento mais recente de cada tipo em /support_ctl/op/list.
 type Etapa = 'responder' | 'iniciar' | 'finalizar'
 
 interface ConfigEtapa {

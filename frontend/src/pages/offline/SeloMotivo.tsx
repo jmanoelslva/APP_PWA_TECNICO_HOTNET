@@ -1,20 +1,6 @@
-import type { IconType } from 'react-icons'
-import { LuCable, LuCircleCheck, LuCircleHelp, LuCpu, LuLock, LuNetwork, LuPlugZap, LuRouter, LuUnplug } from 'react-icons/lu'
-import type { Situacao, TipoSituacao } from '../../utils/situacaoAgora'
+import type { Situacao } from '../../utils/situacaoAgora'
+import { ICONE_MOTIVO } from './iconesMotivo'
 import './SeloMotivo.css'
-
-export const ICONE_MOTIVO: Record<TipoSituacao, IconType> = {
-  pon: LuNetwork,
-  energia: LuPlugZap,
-  sinal: LuCable,
-  omcc: LuCpu,
-  pppoe: LuRouter,
-  sem_onu: LuUnplug,
-  outro: LuCircleHelp,
-  bloqueado: LuLock,
-  conectado: LuCircleCheck,
-  sinal_ruim: LuCable,
-}
 
 /** Motivo provável do offline; `passo` mostra o que verificar. */
 export default function SeloMotivo({ motivo, passo = false }: { motivo: Situacao; passo?: boolean }) {

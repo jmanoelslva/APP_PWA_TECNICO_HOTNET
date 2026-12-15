@@ -24,7 +24,7 @@ export const ROTULO_MOTIVO: Record<TipoMotivo, string> = {
   pon: 'Queda na PON',
   energia: 'Sem energia (DGI)',
   sinal: 'Sem sinal (LOS)',
-  omcc: 'Falha OMCC',
+  omcc: 'Falha de gerência (OMCC)',
   pppoe: 'ONU online, sem PPPoE',
   sem_onu: 'Sem ONU vinculada',
   outro: 'ONU offline',
