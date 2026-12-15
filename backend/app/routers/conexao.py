@@ -1,12 +1,15 @@
+import asyncio
 from typing import Any
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 
+from .. import coletor
 from .. import contexto_auditoria as contexto
 from ..audit import registrar_auditoria
 from ..deps import AuthContext, get_auth_context
+from .onu import _corpo_busca_wizard, pppoe_igual
 from .permissoes import exigir
 from ..http_errors import detalhe_erro
 from ..where import OPER_EQ, OPER_GTE, OPER_ILIKE, OPER_IN, OPER_IS_NOT, OPER_LTE, corpo, where_and, where_eq
@@ -35,6 +38,77 @@ async def listar_cpe_offline(
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível listar os clientes offline.", resposta))
     return {"success": True, "results": [cpe.model_dump(mode="json") for cpe in resposta.results], "total": resposta.total}
+
+
+class PedidoMotivos(BaseModel):
+    usernames: list[str]
+
+
+# Consultas simultâneas ao Controllr e ao Coletor por pedido.
+_MOTIVOS_PARALELO = 6
+_MOTIVOS_MAX = 500
+
+
+async def _motivo_offline(ctx: AuthContext, username: str) -> dict[str, Any]:
+    """ONU do PPPoE no Controllr (estado, sinal, última queda) e, se houver, a leitura do Coletor."""
+    resposta = await ctx.controllr.onu_list(
+        _corpo_busca_wizard("onu_wancfg_pppoe_username", username, sort="onu_pk"),
+        model_return=True,
+        model_extended=True,
+    )
+    if not resposta.success:
+        return {"username": username, "erro": True}
+    onu = next((o for o in resposta.results if pppoe_igual(o, username)), None)
+    if onu is None:
+        return {"username": username, "onu": None}
+    dados = onu.model_dump(mode="json")
+    sn = dados.get("sn")
+    leitura = await coletor.consultar_onu(str(sn).strip().upper(), 1) if sn else None
+    onu_coletor = (leitura or {}).get("onu") or {}
+    pon = (leitura or {}).get("pon") or {}
+    return {
+        "username": username,
+        "onu": {
+            "state": dados.get("state"),
+            "rx": dados.get("omddm_rx_power"),
+            "last_down_reason": dados.get("last_down_reason"),
+            "last_down_time": dados.get("last_down_time"),
+        },
+        "coletor": (
+            {
+                "online": onu_coletor.get("run_state") == "online",
+                "causa": onu_coletor.get("last_down_cause"),
+                "em": onu_coletor.get("last_down"),
+                "pon": {
+                    "porta": pon.get("porta"),
+                    "total": pon.get("total"),
+                    "online": pon.get("online"),
+                    "caidas15min": pon.get("caidas_15min"),
+                },
+            }
+            if leitura
+            else None
+        ),
+    }
+
+
+@router.post("/offline/motivos")
+async def motivos_offline(
+    pedido: PedidoMotivos,
+    ctx: AuthContext = Depends(exigir("tela_offline")),
+) -> dict[str, Any]:
+    """Por que cada PPPoE offline está sem sessão: estado da ONU (Controllr) e última queda (Coletor)."""
+    usernames = list(dict.fromkeys(u.strip() for u in pedido.usernames if u and u.strip()))[:_MOTIVOS_MAX]
+    limite = asyncio.Semaphore(_MOTIVOS_PARALELO)
+
+    async def um(username: str) -> dict[str, Any]:
+        async with limite:
+            try:
+                return await _motivo_offline(ctx, username)
+            except Exception:  # noqa: BLE001 — um PPPoE com falha não derruba os outros.
+                return {"username": username, "erro": True}
+
+    return {"success": True, "results": await asyncio.gather(*(um(u) for u in usernames))}
 
 
 @router.get("/busca")

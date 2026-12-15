@@ -9,6 +9,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Adicionado
 
+- **Motivo do cliente offline:** a lista e o mapa de Clientes Offline mostram por que cada cliente está fora (queda na
+  PON, sem energia/DGI, sem sinal/LOS, falha OMCC, ONU online sem PPPoE, sem ONU vinculada), com o passo a verificar.
+  Os dados vêm do Controllr e do Coletor de OLTs. Os filtros por motivo e por CTO ficam em dois botões que abrem
+  janelas de escolha; o botão CTO indica quantas CTOs têm mais de um cliente offline.
 - **Posição da CTO sem GPS:** no cadastro e na edição, a posição pode ser marcada com toque no mapa de satélite ou
   informada em coordenadas (aceita o formato e o link do Google Maps). A auditoria registra a origem, e o ponto a mais
   de 5 km da CTO mais próxima ganha aviso.
