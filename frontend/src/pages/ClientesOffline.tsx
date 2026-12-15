@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { LuBox, LuCable, LuChevronDown, LuListFilter, LuMap, LuPhone, LuSearch, LuSearchX, LuUser, LuWifi, LuWifiOff } from 'react-icons/lu'
 import { ApiError, listarCpeOffline, listarDps, motivosOffline, type CpeDto, type DpDto, type MotivoOfflineDto } from '../api/client'
 import Abas, { useAbaLembrada, type Aba } from '../components/Abas'
@@ -81,7 +81,12 @@ export default function ClientesOffline() {
   // Motivo por PPPoE; chega depois da lista, em lotes.
   const [motivos, setMotivos] = useState<Map<string, MotivoOfflineDto>>(new Map())
   const [lendoMotivos, setLendoMotivos] = useState(false)
-  const [motivoFiltro, setMotivoFiltro] = useState<TipoMotivo | null>(null)
+  // Vindo do aviso de queda na PON do Início: já filtrado.
+  const [parametros] = useSearchParams()
+  const [motivoFiltro, setMotivoFiltro] = useState<TipoMotivo | null>(() => {
+    const pedido = parametros.get('motivo') as TipoMotivo | null
+    return pedido && ORDEM_MOTIVOS.includes(pedido) ? pedido : null
+  })
   const [folhaFiltro, setFolhaFiltro] = useState<'motivo' | 'cto' | null>(null)
 
   useEffect(() => {

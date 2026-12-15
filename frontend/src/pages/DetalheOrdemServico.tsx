@@ -8,6 +8,8 @@ import LidoHa from '../components/LidoHa'
 import SeloQuedas from '../components/SeloQuedas'
 import ProntoParaFechar from '../components/ProntoParaFechar'
 import SinalAntesDepois from '../components/SinalAntesDepois'
+import SeloMotivo from './offline/SeloMotivo'
+import { situacaoAgora } from '../utils/situacaoAgora'
 import { ehRetirada, pendenciasFechamento, verificarFechamento, type ItemFechamento } from '../utils/fechamentoOs'
 import PullToRefresh from '../components/PullToRefresh'
 import { FaWhatsapp } from 'react-icons/fa'
@@ -35,9 +37,11 @@ import {
   iniciarOrdemServico,
   listarMensagensTicket,
   listarOrdensServico,
+  motivosOffline,
   responderOrdemServico,
   type ContratoDto,
   type CpeDto,
+  type MotivoOfflineDto,
   type EnderecoDto,
   type OnuDto,
   type OperacaoDto,
@@ -246,6 +250,8 @@ function DetalheOrdemServicoConteudo() {
   const [onuOs, setOnuOs] = useState<OnuDto | null>(null)
   // Sessão PPPoE aberta agora (quadro "Antes de finalizar"); null = consultando.
   const [cpeOnline, setCpeOnline] = useState<boolean | null>(null)
+  // Offline: causa lida na ONU/OLT (mesma consulta do Clientes Offline).
+  const [motivoOs, setMotivoOs] = useState<MotivoOfflineDto | undefined>(undefined)
   const [carregandoOnu, setCarregandoOnu] = useState(false)
   const [onuLidaEm, setOnuLidaEm] = useState<number | null>(null)
   const [eventos, setEventos] = useState<OperacaoDto[]>([])
@@ -331,9 +337,18 @@ function DetalheOrdemServicoConteudo() {
             const cpeDaOs = resposta.results[0] ?? null
             setCpe(cpeDaOs)
             setCpeOnline(null)
+            setMotivoOs(undefined)
             if (cpeDaOs?.pk) {
               buscarSessaoOnlineCpe(cpeDaOs.pk)
-                .then((sessao) => setCpeOnline(sessao.results.length > 0))
+                .then((sessao) => {
+                  const online = sessao.results.length > 0
+                  setCpeOnline(online)
+                  if (!online && cpeDaOs.username) {
+                    motivosOffline([cpeDaOs.username])
+                      .then((resposta) => setMotivoOs(resposta.results[0]))
+                      .catch(() => {})
+                  }
+                })
                 .catch(() => setCpeOnline(false))
             }
             if (!cpeDaOs?.username) return
@@ -534,6 +549,9 @@ function DetalheOrdemServicoConteudo() {
   // Próxima etapa pendente vira o botão do rodapé.
   const concluidas = osAtual?.op_pk ? ETAPAS.map((e) => etapaConcluida(eventos, osAtual, e)) : []
   const encerrada = !!(osAtual?.op_date_close || osAtual?.op_date_cancel)
+  const situacao = cpe
+    ? situacaoAgora({ contratoStatus: contrato?.contract_status, online: cpeOnline, rx: onuOs?.omddm_rx_power, motivo: motivoOs })
+    : null
   const proximaEtapa =
     osAtual?.op_pk && !encerrada ? ETAPAS.find((_, indice) => situacaoEtapa(concluidas, indice) === 'confirmar') : undefined
   // Iniciada nesta tela não conta como atraso.
@@ -605,6 +623,7 @@ function DetalheOrdemServicoConteudo() {
                 <span className="detalhe-ordem-etapa-badge">{estagioResumo(eventos, osAtual)}</span>
               </div>
               {osAtual.client_complete_name && <span className="detalhe-ordem-subtitulo">{osAtual.client_complete_name}</span>}
+              {!encerrada && situacao && <SeloMotivo motivo={situacao} passo />}
               {/* Dados da OS em lista rótulo/valor, uma linha cada (sem quebra). */}
               <dl className="detalhe-ordem-dados">
                 {osAtual.op_date_sched && (

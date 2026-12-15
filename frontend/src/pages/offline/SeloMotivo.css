@@ -31,7 +31,9 @@
 }
 
 .motivo-pon,
-.motivo-sinal {
+.motivo-sinal,
+.motivo-sinal_ruim,
+.motivo-bloqueado {
   --motivo-cor: var(--cor-erro);
 }
 
@@ -41,6 +43,10 @@
 
 .motivo-omcc {
   --motivo-cor: #7c3aed;
+}
+
+.motivo-conectado {
+  --motivo-cor: var(--cor-sucesso);
 }
 
 .motivo-pppoe {

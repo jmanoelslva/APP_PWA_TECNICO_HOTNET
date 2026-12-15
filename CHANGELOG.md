@@ -13,6 +13,11 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   PON, sem energia/DGI, sem sinal/LOS, falha OMCC, ONU online sem PPPoE, sem ONU vinculada), com o passo a verificar.
   Os dados vêm do Controllr e do Coletor de OLTs. Os filtros por motivo e por CTO ficam em dois botões que abrem
   janelas de escolha; o botão CTO indica quantas CTOs têm mais de um cliente offline.
+- **Situação do cliente na OS:** o topo da OS mostra como está o cliente naquele momento e o que verificar: contrato
+  bloqueado (pendência financeira), conectado, conectado com sinal crítico ou o motivo do offline (o mesmo do Clientes
+  Offline). Some com a OS encerrada.
+- **Queda na PON no Início:** quando 3 ou mais ONUs da mesma porta caem em 15 min, o atalho Clientes offline avisa em
+  vermelho e abre a lista já filtrada. Só são consultados os clientes que caíram na última hora.
 - **Posição da CTO sem GPS:** no cadastro e na edição, a posição pode ser marcada com toque no mapa de satélite ou
   informada em coordenadas (aceita o formato e o link do Google Maps). A auditoria registra a origem, e o ponto a mais
   de 5 km da CTO mais próxima ganha aviso.

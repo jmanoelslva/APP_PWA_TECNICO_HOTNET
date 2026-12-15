@@ -470,7 +470,7 @@ export interface MotivoOfflineDto {
     online: boolean
     causa?: string | null
     em?: string | null
-    pon?: { porta?: number | null; total?: number | null; online?: number | null; caidas15min?: number | null }
+    pon?: { olt?: string | null; porta?: number | string | null; total?: number | null; online?: number | null; caidas15min?: number | null }
   } | null
 }
 

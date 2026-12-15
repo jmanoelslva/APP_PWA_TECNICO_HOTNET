@@ -1,4 +1,5 @@
 import asyncio
+import time
 from typing import Any
 from urllib.parse import urlencode
 
@@ -47,6 +48,9 @@ class PedidoMotivos(BaseModel):
 # Consultas simultâneas ao Controllr e ao Coletor por pedido.
 _MOTIVOS_PARALELO = 6
 _MOTIVOS_MAX = 500
+# Início, Clientes Offline e OS pedem os mesmos PPPoE em seguida: 60 s de cache.
+_MOTIVOS_TTL = 60.0
+_motivos_cache: dict[str, tuple[float, dict[str, Any]]] = {}
 
 
 async def _motivo_offline(ctx: AuthContext, username: str) -> dict[str, Any]:
@@ -80,6 +84,7 @@ async def _motivo_offline(ctx: AuthContext, username: str) -> dict[str, Any]:
                 "causa": onu_coletor.get("last_down_cause"),
                 "em": onu_coletor.get("last_down"),
                 "pon": {
+                    "olt": ((leitura or {}).get("olt") or {}).get("nome"),
                     "porta": pon.get("porta"),
                     "total": pon.get("total"),
                     "online": pon.get("online"),
@@ -95,7 +100,8 @@ async def _motivo_offline(ctx: AuthContext, username: str) -> dict[str, Any]:
 @router.post("/offline/motivos")
 async def motivos_offline(
     pedido: PedidoMotivos,
-    ctx: AuthContext = Depends(exigir("tela_offline")),
+    # Também lido pela OS (situação da ONU), sem exigir a tela de offline.
+    ctx: AuthContext = Depends(get_auth_context),
 ) -> dict[str, Any]:
     """Por que cada PPPoE offline está sem sessão: estado da ONU (Controllr) e última queda (Coletor)."""
     usernames = list(dict.fromkeys(u.strip() for u in pedido.usernames if u and u.strip()))[:_MOTIVOS_MAX]
@@ -103,12 +109,22 @@ async def motivos_offline(
 
     async def um(username: str) -> dict[str, Any]:
         async with limite:
+            guardado = _motivos_cache.get(username)
+            if guardado and time.monotonic() - guardado[0] < _MOTIVOS_TTL:
+                return guardado[1]
             try:
-                return await _motivo_offline(ctx, username)
+                resultado = await _motivo_offline(ctx, username)
+                if not resultado.get("erro"):
+                    _motivos_cache[username] = (time.monotonic(), resultado)
+                return resultado
             except Exception:  # noqa: BLE001 — um PPPoE com falha não derruba os outros.
                 return {"username": username, "erro": True}
 
-    return {"success": True, "results": await asyncio.gather(*(um(u) for u in usernames))}
+    resultados = await asyncio.gather(*(um(u) for u in usernames))
+    agora = time.monotonic()
+    for chave in [k for k, (t, _) in _motivos_cache.items() if agora - t >= _MOTIVOS_TTL]:
+        _motivos_cache.pop(chave, None)
+    return {"success": True, "results": resultados}
 
 
 @router.get("/busca")
