@@ -94,6 +94,33 @@ def test_login_certo_grava_sessao_e_cookie(cliente_login):
     assert sid and sessions.get_session(sid).controllr_cookie == "BRBOSCookie=abc"
 
 
+def test_login_nativo_confere_senha_e_solta_o_controllr(cliente_login, monkeypatch):
+    cliente, resultado = cliente_login
+    encerradas = []
+
+    async def encerrar(usuario, cookie):
+        encerradas.append(cookie)
+
+    monkeypatch.setattr(auth, "encerrar_sessao_controllr", encerrar)
+    resultado["valor"] = ControllrLoginResult(success=True, cookie_header="BRBOSCookie=abc")
+    r = cliente.post("/auth/login", json={"username": "joao", "password": "y", "nativo": True})
+    assert r.json()["success"] is True and encerradas == ["BRBOSCookie=abc"]
+    sid = r.cookies.get(auth.SESSION_COOKIE_NAME)
+    assert sessions.get_session(sid).controllr_cookie == ""
+
+
+def test_sessao_nativa_nao_confere_no_controllr(monkeypatch):
+    monkeypatch.setattr(sessions, "_sessions", {})
+    monkeypatch.setattr(sessions, "_fernet", None)
+    nativa = sessions.create_session("joao", "")
+
+    async def nao_chamar(cookie):
+        raise AssertionError("não deve consultar o Controllr")
+
+    monkeypatch.setattr(deps, "_controllr_sessao_viva", nao_chamar)
+    assert asyncio.run(deps.get_current_session(nativa.session_id)) is nativa
+
+
 @pytest.fixture
 def sessao(monkeypatch):
     monkeypatch.setattr(sessions, "_sessions", {})

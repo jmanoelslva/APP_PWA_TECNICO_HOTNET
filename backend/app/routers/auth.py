@@ -22,6 +22,8 @@ logger = logging.getLogger(__name__)
 class LoginRequest(BaseModel):
     username: str
     password: str
+    # App nativo: fala com o Controllr direto do celular; aqui só confere a senha.
+    nativo: bool = False
 
 
 class TecnicoDto(BaseModel):
@@ -91,9 +93,14 @@ async def login(payload: LoginRequest, request: Request, response: Response) -> 
         logger.error("Login de %s sem cookie de sessão do Controllr", payload.username)
         return LoginResponse(success=False, message="Não foi possível iniciar a sessão. Tente novamente.")
 
+    cookie_controllr = resultado_login.cookie_header
+    if payload.nativo:
+        # Sessão do servidor no Controllr encerrada na hora; a sessão local fica sem cookie.
+        await encerrar_sessao_controllr(payload.username, cookie_controllr)
+        cookie_controllr = ""
     sessao = create_session(
         username=payload.username,
-        controllr_cookie=resultado_login.cookie_header,
+        controllr_cookie=cookie_controllr,
     )
     registrar_auditoria(request, sessao, "auth.login")
     response.set_cookie(
@@ -115,7 +122,7 @@ async def logout(
     tecsession: str | None = Cookie(default=None, alias=SESSION_COOKIE_NAME),
 ) -> dict[str, bool]:
     sessao = get_session(tecsession)
-    if sessao is not None:
+    if sessao is not None and sessao.controllr_cookie:
         await encerrar_sessao_controllr(sessao.username, sessao.controllr_cookie)
 
     delete_session(tecsession)
