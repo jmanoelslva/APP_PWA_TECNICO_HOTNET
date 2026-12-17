@@ -119,8 +119,8 @@ async def listar(
     session = ctx.session
     if not _pode(session):
         raise HTTPException(status_code=403, detail="Seu usuário não tem acesso à auditoria.")
-    for nome, valor in (("de", de), ("ate", ate)):
-        if valor and not _DATA.match(valor):
+    for nome, data in (("de", de), ("ate", ate)):
+        if data and not _DATA.match(data):
             raise HTTPException(status_code=400, detail=f"Data inválida em '{nome}': use AAAA-MM-DD.")
     if campo and campo not in CAMPOS_FILTRO:
         raise HTTPException(status_code=400, detail="Campo de filtro inválido.")

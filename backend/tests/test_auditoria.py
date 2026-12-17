@@ -582,3 +582,19 @@ def test_acao_recusada_entra_na_auditoria(pasta, monkeypatch):
     assert len(eventos) == 1
     alvo = eventos[0]["alvo"]
     assert (alvo["rota"], alvo["status"], alvo["ticket_pk"]) == ("os/7/finalizar", 400, 7) and alvo["erro"]
+
+
+def test_rota_aplica_filtro_exato_e_problema(pasta, monkeypatch):
+    import asyncio
+    from app.routers import auditoria as rota
+
+    monkeypatch.setattr(rota, "_pode", lambda s: True)
+    audit.registrar_auditoria(req(), sessao(), "os.iniciar", {"ticket_pk": 2348})
+    audit.registrar_auditoria(req(), sessao(), "auth.login", {})
+    ctx = SimpleNamespace(session=sessao(), controllr=None)
+    r = asyncio.run(rota.listar(tecnico=None, acao=None, de="2026-01-01", ate=None, limite=10, busca=None,
+                                campo="ticket_pk", valor="2348", problema=None, ctx=ctx))
+    assert [e["acao"] for e in r["eventos"]] == ["os.iniciar"]
+    r = asyncio.run(rota.listar(tecnico=None, acao=None, de=None, ate=None, limite=10, busca=None,
+                                campo=None, valor=None, problema="sem_local", ctx=ctx))
+    assert [e["acao"] for e in r["eventos"]] == ["os.iniciar"]
