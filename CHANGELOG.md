@@ -16,6 +16,9 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Todas as OS do cliente (só admin):** aba "OS" na tela do cliente com as OS abertas, encerradas e canceladas, mais novas primeiro; tocar abre a OS.
 - **Filtros de problema e agrupamento:** sem localização, longe do cliente, finalizada com sinal crítico ou offline; "Agrupar por chamado" junta as etapas num cartão com deslocamento e duração.
 
+- Conexão: o X no campo da CTO tira a CTO da conexão (antes só dava para limpar a porta).
+- Auditoria: tocar no cliente, no chamado, no serial ou no PPPoE abre a tela correspondente; a CTO continua filtrando.
+
 ### Corrigido
 
 - **Sinal na finalização:** o servidor lê a ONU pelo PPPoE da conexão da OS, inclusive a ONU ativada depois de abrir a OS; ONU sem leitura não aparece mais como 0 dBm.

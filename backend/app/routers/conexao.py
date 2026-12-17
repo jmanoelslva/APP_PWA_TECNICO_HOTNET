@@ -309,7 +309,8 @@ async def atualizar_detalhes_cpe(
         # Relê para ter o nome da CTO nova; sem resposta, fica o que foi enviado.
         depois = await contexto.cpe(ctx, cpe_pk) or {}
         enviado = {
-            "dp_name": depois.get("dp_name") or payload.dp_pk,
+            # dp_pk 0 tira a CTO da conexão.
+            "dp_name": "" if payload.dp_pk == 0 else depois.get("dp_name") or payload.dp_pk,
             "cpe_dp_port": payload.cpe_dp_port,
             "cpe_obs": payload.cpe_obs,
         }

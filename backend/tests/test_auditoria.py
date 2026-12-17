@@ -256,6 +256,34 @@ def test_cto_e_observacao_da_conexao_entram_na_auditoria(pasta, monkeypatch):
     assert obs["alvo"]["alteracoes"] == [{"rotulo": "Observação", "antes": "poste 12", "depois": "(vazia)"}]
 
 
+def test_tirar_cto_registra_cto_vazia(pasta, monkeypatch):
+    from app.brbyteapi.controllr import AsyncControllr
+    from app.deps import get_current_session
+    from app.main import app
+
+    linhas = iter([{"cpe_pk": 9, "dp_name": "CTO-01", "cpe_dp_port": 0, "cpe_username": "maria.silva"}, {"cpe_pk": 9}])
+    enviados = []
+
+    async def falso_post(self, caminho, body):
+        return SimpleNamespace(success=True, results=[next(linhas)])
+
+    async def falso_update(self, body):
+        enviados.append(body)
+        return SimpleNamespace(success=True, results=[])
+
+    monkeypatch.setattr(AsyncControllr, "call_api_post", falso_post)
+    monkeypatch.setattr(AsyncControllr, "cpe_update", falso_update)
+    app.dependency_overrides[get_current_session] = lambda: sessao("joao")
+    try:
+        assert TestClient(app).put("/cpe/9/detalhes", json={"dp_pk": 0}).status_code == 200
+    finally:
+        app.dependency_overrides.clear()
+
+    assert "dp_pk=0" in enviados[0]
+    (ev,), _ = audit.consultar()
+    assert ev["alvo"]["alteracoes"] == [{"rotulo": "CTO", "antes": "CTO-01", "depois": "(vazia)"}]
+
+
 def test_salvar_de_novo_sem_mudanca_nao_duplica_registro(pasta, monkeypatch):
     from app.brbyteapi.controllr import AsyncControllr
     from app.deps import get_current_session
