@@ -695,3 +695,37 @@ def test_os_do_cliente_so_admin_e_campo_que_filtra(monkeypatch):
     finally:
         app.dependency_overrides.clear()
     assert r.status_code == 200 and [o["op_pk"] for o in r.json()["results"]] == [1, 2]
+
+
+def test_auditoria_completa_client_pk_pela_conexao_ou_pppoe(pasta, monkeypatch):
+    from app.brbyteapi.controllr import AsyncControllr
+    from app.deps import get_current_session
+    from app.main import app
+    from app.routers import auditoria as rota
+
+    rota._conexoes.clear()
+    monkeypatch.setattr(config, "AUDITORIA_USUARIOS", {"chefe"})
+    linhas = {
+        ("cpe_pk", 9): {"cpe_pk": 9, "client_pk": 5, "client_complete_name": "MARIA DA SILVA"},
+        ("cpe_username", "joao"): {"cpe_username": "joao", "client_pk": 6, "client_complete_name": "João Souza"},
+        ("cpe_username", "outro"): {"cpe_username": "outro", "client_pk": 7, "client_complete_name": "Dono Novo"},
+    }
+
+    async def falso_post(self, caminho, body):
+        assert caminho == "/aaa_ctl/cpe/list"
+        for (campo, valor), linha in linhas.items():
+            if campo in body and str(valor) in body:
+                return SimpleNamespace(success=True, results=[linha])
+        return SimpleNamespace(success=True, results=[])
+
+    monkeypatch.setattr(AsyncControllr, "call_api_post", falso_post)
+    audit.registrar_auditoria(req(), sessao(), "onu.reiniciar", {"cliente": "Dono Antigo", "pppoe": "outro"})
+    audit.registrar_auditoria(req(), sessao(), "onu.reiniciar", {"cliente": "JOAO SOUZA", "pppoe": "joao"})
+    audit.registrar_auditoria(req(), sessao(), "cpe.editar_cto", {"cpe_pk": 9, "cliente": "Maria da Silva", "pppoe": "maria"})
+    app.dependency_overrides[get_current_session] = lambda: sessao("chefe")
+    try:
+        evs = TestClient(app).get("/auditoria").json()["eventos"]
+    finally:
+        app.dependency_overrides.clear()
+    # Nome diferente (conexão mudou de dono) não ganha link.
+    assert [e["alvo"].get("client_pk") for e in evs] == [5, 6, None]
