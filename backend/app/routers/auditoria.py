@@ -1,5 +1,6 @@
 """Consulta do log de auditoria (ver audit.py) — só para quem tem a permissão (app/permissoes.py)."""
 
+import json
 import asyncio
 import logging
 import re
@@ -153,7 +154,7 @@ async def listar(
 # Ações que o app nativo registra (ele fala com o Controllr direto; o servidor só guarda o evento).
 ACOES_NATIVO = {
     "os.responder", "os.iniciar", "os.finalizar", "os.desfazer_resposta", "os.desfazer_inicio",
-    "os.desfazer_finalizacao", "cpe.editar_acesso_roteador", "cpe.editar_cto", "cpe.editar_wifi",
+    "os.desfazer_finalizacao", "cpe.editar_acesso_roteador", "cpe.editar_cto", "cpe.editar_observacao", "cpe.editar_wifi",
     "cto.criar", "cto.editar", "cto.excluir", "endereco.editar", "financeiro.liberacao",
     "onu.associar_cliente", "onu.reiniciar", "onu.remover", "onu.renomear", "telefone.criar", "telefone.editar",
 }
@@ -161,14 +162,14 @@ ACOES_NATIVO = {
 
 class EventoNativo(BaseModel):
     acao: str
-    alvo: dict[str, str | int | float | bool | None] = {}
+    alvo: dict[str, Any] = {}
 
 
 @router.post("/registrar")
 async def registrar(evento: EventoNativo, request: Request,
                     session: TechnicianSession = Depends(get_current_session)) -> dict[str, bool]:
     """Evento do app nativo; IP e localização vêm da própria requisição, como no PWA."""
-    if evento.acao not in ACOES_NATIVO or len(evento.alvo) > 30:
+    if evento.acao not in ACOES_NATIVO or len(evento.alvo) > 30 or len(json.dumps(evento.alvo, default=str)) > 8000:
         raise HTTPException(status_code=400, detail="Evento de auditoria inválido.")
     alvo = {k[:40]: (v[:300] if isinstance(v, str) else v) for k, v in evento.alvo.items()}
     registrar_auditoria(request, session, evento.acao, alvo)

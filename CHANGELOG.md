@@ -7,11 +7,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.44.0] - 2026-12-16
+
 ### Adicionado
 
 - **Permissões numa janela só:** após o login, localização e avisos de OS são pedidos juntos, só os que faltam.
 - **Assinatura sem digitar:** "Assinar contrato agora" abre a página de assinatura com o documento e o código já conferidos.
 - **Copiar código do contrato:** botão de copiar ao lado do código de assinatura em Cliente › Contratos.
+- **Login e auditoria do app nativo:** o servidor confere a senha do app nativo sem manter sessão própria no Controllr e recebe a auditoria das ações feitas por ele (ação conhecida, alvo com até 30 campos e 8000 caracteres).
 
 ### Corrigido
 
@@ -1426,7 +1429,8 @@ aplicativo.
   inferior.
 - Link de Contrato na tela de ONU.
 
-[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.42.0...HEAD
+[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.44.0...HEAD
+[1.44.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.43.0...v1.44.0
 [1.43.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.42.0...v1.43.0
 [1.42.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.41.0...v1.42.0
 [1.41.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.40.0...v1.41.0
