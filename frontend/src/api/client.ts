@@ -89,8 +89,15 @@ async function get<T>(path: string, params?: Record<string, string | number | bo
 }
 
 // Cabeçalhos das ações (envios): localização do técnico para a auditoria.
+// Versão e modo do app para a auditoria (o aparelho sai do User-Agent).
+function cabecalhoApp(): string {
+  const instalado = typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches
+  return `${__APP_VERSION__};${instalado ? 'instalado' : 'navegador'}`
+}
+
 async function cabecalhosAcao(path: string, json: boolean): Promise<Record<string, string>> {
   const cabecalhos: Record<string, string> = json ? { 'Content-Type': 'application/json' } : {}
+  cabecalhos['X-App'] = cabecalhoApp()
   const local = await cabecalhoLocalizacaoAcao(path)
   if (local) cabecalhos['X-Localizacao'] = local
   else if (ehAcaoDeCampo(path)) cabecalhos['X-Localizacao-Motivo'] = motivoSemLocal()
@@ -881,12 +888,13 @@ export function iniciarOrdemServico(
 
 export function finalizarOrdemServico(
   ticketPk: number,
-  parametros: { opOsPk: number; opDesc?: string; onuSerial?: string },
+  parametros: { opOsPk: number; opDesc?: string; onuSerial?: string; pendencias?: string[] },
 ): Promise<{ success: boolean; results: unknown }> {
   return post(`os/${ticketPk}/finalizar`, {
     op_os_pk: parametros.opOsPk,
     op_desc: parametros.opDesc,
     onu_serial: parametros.onuSerial || undefined,
+    pendencias: parametros.pendencias?.length ? parametros.pendencias.slice(0, 10) : undefined,
   })
 }
 
@@ -1122,7 +1130,15 @@ export interface EventoAuditoria {
   // Localização do técnico na ação (só ações de campo).
   local?: { lat: number; lng: number; precisao_m: number; idade_s: number } | null
   local_motivo?: string
+  // Distância do técnico até o endereço do cliente (início/fim da OS).
+  distancia_cliente_m?: number
+  app?: string
+  app_modo?: 'instalado' | 'navegador'
+  aparelho?: string
 }
+
+export type CampoFiltroAuditoria = 'ticket_pk' | 'client_pk' | 'cliente' | 'serial' | 'pppoe' | 'cto'
+export type ProblemaAuditoria = 'sem_local' | 'longe' | 'sinal_ruim' | 'offline'
 
 export interface PerfilPermissao {
   id: string
@@ -1206,6 +1222,10 @@ export function listarAuditoria(filtro: {
   limite?: number
   // Cliente, PPPoE, serial ou número do chamado/OS.
   busca?: string
+  // Toque num cartão: igualdade exata num campo.
+  campo?: CampoFiltroAuditoria
+  valor?: string
+  problema?: ProblemaAuditoria
 }): Promise<{ eventos: EventoAuditoria[]; mais: boolean }> {
   return get<{ eventos: EventoAuditoria[]; mais: boolean }>('auditoria', filtro)
 }
