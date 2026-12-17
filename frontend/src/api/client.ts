@@ -873,6 +873,11 @@ export function listarTodasOrdensServico(
   }, 200)
 }
 
+/** Todas as OS do cliente, mais novas primeiro (só admin; 403 para os demais). */
+export function listarOsDoCliente(clientPk: number): Promise<{ success: boolean; results: OrdemServicoDto[]; mais: boolean }> {
+  return get(`os/cliente/${clientPk}`)
+}
+
 export function listarOrdensServico(
   opcoes: { minhas?: boolean; abertas?: boolean; ticketPk?: number; start?: number; limit?: number },
 ): Promise<ListarOrdensServicoResponse> {

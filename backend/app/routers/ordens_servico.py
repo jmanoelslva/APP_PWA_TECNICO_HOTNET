@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from .. import contexto_auditoria as contexto
-from .. import limites_sinal
+from .. import limites_sinal, permissoes
 from ..audit import registrar_auditoria, ultimo_evento
 from ..deps import AuthContext, get_auth_context, get_current_session
 from .permissoes import exigir
@@ -76,6 +76,42 @@ async def listar_ordens_servico(
         await _marcar_etapas(ctx, resultados)
 
     return {"success": True, "results": resultados, "total": total, "total_controllr": total_controllr}
+
+
+# Campo do cliente no where de os/list: o nome puro pode ser ambíguo (CONTROLLR_API_NOTES.md §1); vale o primeiro que
+# devolver OS do próprio cliente.
+_CAMPOS_CLIENTE_OS = ("support_ticket.client_pk", "support_op.client_pk", "client_pk")
+_LIMITE_OS_CLIENTE = 200
+
+
+@router.get("/cliente/{client_pk}")
+async def ordens_do_cliente(client_pk: int, ctx: AuthContext = Depends(get_auth_context)) -> dict[str, Any]:
+    """Todas as OS do cliente (abertas, encerradas e canceladas), mais novas primeiro. Só o admin."""
+    if not permissoes.eh_admin(ctx.session.username):
+        raise HTTPException(status_code=403, detail="Só o admin vê todas as OS do cliente.")
+    vazio = False
+    for campo in _CAMPOS_CLIENTE_OS:
+        where = where_and(
+            {"field": campo, "oper": OPER_EQ, "value": client_pk},
+            {"field": "op_deleted", "oper": _OPER_IGUAL_OU_NULO, "value": False},
+        )
+        try:
+            resposta = await ctx.controllr.call_api_post(
+                "/support_ctl/os/list", corpo(where, start=0, limit=_LIMITE_OS_CLIENTE, sort="op_date_sched", dir="DESC"))
+        except Exception:  # noqa: BLE001 — campo recusado: tenta o próximo
+            continue
+        if not resposta.success:
+            continue
+        # Campo ignorado devolve OS de outros clientes: só vale se todas forem deste.
+        if not resposta.results:
+            vazio = True
+            continue
+        if all(str(o.get("client_pk")) == str(client_pk) for o in resposta.results):
+            return {"success": True, "results": resposta.results, "total": len(resposta.results),
+                    "mais": resposta.total > _LIMITE_OS_CLIENTE}
+    if vazio:
+        return {"success": True, "results": [], "total": 0, "mais": False}
+    raise HTTPException(status_code=400, detail="Não foi possível listar as OS do cliente.")
 
 
 async def _marcar_etapas(ctx: AuthContext, ordens: list[dict[str, Any]]) -> bool:

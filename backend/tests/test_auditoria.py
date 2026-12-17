@@ -639,3 +639,31 @@ def test_filtro_sinal_critico_usa_limite_gravado(pasta):
     audit.registrar_auditoria(req(), sessao(), "os.finalizar", {"ticket_pk": 1, "sinal_onu": -26.0, "sinal_critico_dbm": -27.0})
     audit.registrar_auditoria(req(), sessao(), "os.finalizar", {"ticket_pk": 2, "sinal_onu": -26.0})
     assert [e["alvo"]["ticket_pk"] for e in audit.consultar(problema="sinal_ruim")[0]] == [2]
+
+
+def test_os_do_cliente_so_admin_e_campo_que_filtra(monkeypatch):
+    from app import config
+    from app.brbyteapi.controllr import AsyncControllr
+    from app.deps import get_current_session
+    from app.main import app
+
+    chamados = []
+
+    async def falso_post(self, caminho, body):
+        campo = "support_ticket.client_pk" if "support_ticket.client_pk" in body else "outro"
+        chamados.append(campo)
+        if campo == "support_ticket.client_pk":
+            return SimpleNamespace(success=True, total=2, results=[{"client_pk": 5, "op_pk": 1}, {"client_pk": 5, "op_pk": 2}])
+        return SimpleNamespace(success=True, total=1, results=[{"client_pk": 9}])
+
+    monkeypatch.setattr(AsyncControllr, "call_api_post", falso_post)
+    monkeypatch.setattr(config, "ADMIN_USUARIOS", {"chefe"})
+    c = TestClient(app)
+    try:
+        app.dependency_overrides[get_current_session] = lambda: sessao("joao")
+        assert c.get("/os/cliente/5").status_code == 403
+        app.dependency_overrides[get_current_session] = lambda: sessao("chefe")
+        r = c.get("/os/cliente/5")
+    finally:
+        app.dependency_overrides.clear()
+    assert r.status_code == 200 and [o["op_pk"] for o in r.json()["results"]] == [1, 2]
