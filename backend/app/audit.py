@@ -230,7 +230,7 @@ def _valores(valor: Any) -> list[str]:
 CAMPOS_FILTRO = {"ticket_pk", "client_pk", "cliente", "serial", "pppoe", "cto"}
 # Distância do cliente acima da qual a ação aparece em "Longe do cliente".
 LONGE_DO_CLIENTE_M = 500
-# Filtro "Finalizada com sinal crítico": ONU abaixo deste valor.
+# Filtro "Finalizada com sinal crítico": ONU abaixo do limite gravado na finalização; registro sem ele, este.
 SINAL_CRITICO_DBM = -25
 PROBLEMAS = {"sem_local", "longe", "sinal_ruim", "offline"}
 
@@ -244,7 +244,9 @@ def tem_problema(ev: dict[str, Any], problema: str) -> bool:
         return (ev.get("distancia_cliente_m") or 0) > LONGE_DO_CLIENTE_M
     if problema == "sinal_ruim":
         sinal = alvo.get("sinal_onu")
-        return finalizou and isinstance(sinal, (int, float)) and sinal < SINAL_CRITICO_DBM
+        limite = alvo.get("sinal_critico_dbm")
+        limite = limite if isinstance(limite, (int, float)) else SINAL_CRITICO_DBM
+        return finalizou and isinstance(sinal, (int, float)) and sinal < limite
     if problema == "offline":
         return finalizou and alvo.get("conexao_online") is False
     return True

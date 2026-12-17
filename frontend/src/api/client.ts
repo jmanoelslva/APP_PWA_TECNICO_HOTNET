@@ -172,6 +172,8 @@ export interface TecnicoDto {
   coletor_olt?: boolean
   /** Admin (ADMIN_USUARIOS no servidor): abre Permissões. */
   admin?: boolean
+  /** Abaixo disto o sinal da ONU é crítico (Coletor, plano no Controllr ou −25). */
+  sinal_critico_onu?: number
   /** Ações liberadas (tela Permissões). */
   permissoes?: Partial<Record<AcaoPermissao, boolean>>
 }

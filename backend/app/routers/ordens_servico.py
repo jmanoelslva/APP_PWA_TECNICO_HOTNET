@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from .. import contexto_auditoria as contexto
+from .. import limites_sinal
 from ..audit import registrar_auditoria, ultimo_evento
 from ..deps import AuthContext, get_auth_context, get_current_session
 from .permissoes import exigir
@@ -260,6 +261,9 @@ async def _contexto_etapa(
         extra["pppoe"] = cpe["cpe_username"]
     if online is not None:
         extra["conexao_online"] = online
+    if finalizar:
+        # Limite da época: o filtro "sinal crítico" da auditoria compara com ele.
+        extra["sinal_critico_dbm"], _ = await limites_sinal.critico(ctx, (cpe or {}).get("plan_pk"))
     ref = contexto.coordenada((endereco or {}).get("address_latitude"), (endereco or {}).get("address_longitude"))
     return extra, ref
 

@@ -327,7 +327,7 @@ def test_etapas_da_os_liberacao_e_login_entram_na_auditoria(pasta, monkeypatch):
 
     lib, desfez, fim, entrou = audit.consultar()[0]
     assert (entrou["tecnico"], entrou["acao"], entrou["alvo"]) == ("maria", "auth.login", {})
-    assert fim["acao"] == "os.finalizar" and fim["alvo"] == {"ticket_pk": 7, "op_os_pk": 70, "motivo": "Troca de conector"}
+    assert fim["acao"] == "os.finalizar" and fim["alvo"] == {"ticket_pk": 7, "op_os_pk": 70, "motivo": "Troca de conector", "sinal_critico_dbm": -25.0}
     assert desfez["acao"] == "os.desfazer_finalizacao"
     assert lib["acao"] == "financeiro.liberacao" and lib["alvo"] == {
         "client_pk": 5, "cliente": "Maria da Silva", "fatura": 99, "liberacao": "3 dia(s)", "observacao": "Promessa de pagamento"}
@@ -387,7 +387,7 @@ def test_login_cookie_seguro_e_sem_lista_de_usuarios(monkeypatch):
 
     monkeypatch.setattr(auth.ControllrLogin, "login", falso_login)
     r = TestClient(app).post("/auth/login", json={"username": "joao", "password": "x"})
-    assert r.json() == {"success": True, "message": None, "tecnico": {"username": "joao", "nome": None, "coletor_olt": False, "admin": False, "permissoes": {}}}
+    assert r.json() == {"success": True, "message": None, "tecnico": {"username": "joao", "nome": None, "coletor_olt": False, "admin": False, "permissoes": {}, "sinal_critico_onu": -25.0}}
     cookie = r.headers["set-cookie"].lower()
     assert "secure" in cookie and "httponly" in cookie
 
@@ -455,7 +455,7 @@ def test_finalizar_registra_sinal_lido_pelo_servidor(pasta, monkeypatch):
 
     (fim,), _ = audit.consultar()
     assert fim["alvo"] == {"ticket_pk": 7, "op_os_pk": 70, "motivo": "Ok", "serial": "ZTEG1234ABCD",
-                           "sinal_onu": -21.5, "sinal_olt": -24.1}
+                           "sinal_onu": -21.5, "sinal_olt": -24.1, "sinal_critico_dbm": -25.0}
 
 
 def test_busca_por_cliente_ou_chamado(pasta):
@@ -608,3 +608,34 @@ def test_aparelho_pelas_client_hints(pasta):
     audit.registrar_auditoria(req({"User-Agent": ua, "X-Aparelho": "<script>;14"}), sessao(), "auth.login")
     eventos, _ = audit.consultar()
     assert sorted(e["aparelho"] for e in eventos) == ["Android 10 · Chrome 131", "SM-A135M · Android 14 · Chrome 131"]
+
+
+def test_limite_critico_coletor_plano_ou_padrao(monkeypatch):
+    import asyncio
+    from app import limites_sinal as lim
+
+    async def sem_coletor():
+        return None
+
+    async def plano_list(body):
+        return SimpleNamespace(success=True, results=[{"plan_pk": 7, "plan_rx_min": -27}, {"plan_pk": 8, "plan_rx_min": 0}])
+
+    ctx = SimpleNamespace(controllr=SimpleNamespace(plan_list=plano_list))
+    monkeypatch.setattr(lim, "_planos", {})
+    monkeypatch.setattr(lim, "do_coletor", sem_coletor)
+    assert asyncio.run(lim.critico(ctx, 7)) == (-27.0, "controllr")
+    # Plano sem limite (0) e sem plano: padrão.
+    assert asyncio.run(lim.critico(ctx, 8)) == (-25.0, "padrao")
+    assert asyncio.run(lim.critico()) == (-25.0, "padrao")
+
+    async def coletor_28():
+        return -28.0
+
+    monkeypatch.setattr(lim, "do_coletor", coletor_28)
+    assert asyncio.run(lim.critico(ctx, 7)) == (-28.0, "coletor")
+
+
+def test_filtro_sinal_critico_usa_limite_gravado(pasta):
+    audit.registrar_auditoria(req(), sessao(), "os.finalizar", {"ticket_pk": 1, "sinal_onu": -26.0, "sinal_critico_dbm": -27.0})
+    audit.registrar_auditoria(req(), sessao(), "os.finalizar", {"ticket_pk": 2, "sinal_onu": -26.0})
+    assert [e["alvo"]["ticket_pk"] for e in audit.consultar(problema="sinal_ruim")[0]] == [2]
