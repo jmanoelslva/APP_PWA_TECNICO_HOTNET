@@ -548,6 +548,8 @@ def test_filtros_de_problema(pasta):
     audit.registrar_auditoria(perto, sessao(), "os.finalizar", {"ticket_pk": 3, "sinal_onu": -26.1, "conexao_online": False},
                               referencia=(-9.6659, -35.7353))
     audit.registrar_auditoria(req(), sessao(), "auth.login", {})
+    # -25 em ponto não é crítico; só abaixo.
+    audit.registrar_auditoria(perto, sessao(), "os.finalizar", {"ticket_pk": 4, "sinal_onu": -25.0})
     def tickets(problema):
         return sorted(e["alvo"].get("ticket_pk") for e in audit.consultar(problema=problema)[0])
     assert tickets("sem_local") == [1]

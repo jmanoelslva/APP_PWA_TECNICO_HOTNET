@@ -230,8 +230,8 @@ def _valores(valor: Any) -> list[str]:
 CAMPOS_FILTRO = {"ticket_pk", "client_pk", "cliente", "serial", "pppoe", "cto"}
 # Distância do cliente acima da qual a ação aparece em "Longe do cliente".
 LONGE_DO_CLIENTE_M = 500
-# Sinal crítico da ONU (utils/formatacao.nivelSinalOnu no app).
-SINAL_CRITICO_DBM = -24
+# Filtro "Finalizada com sinal crítico": ONU abaixo deste valor.
+SINAL_CRITICO_DBM = -25
 PROBLEMAS = {"sem_local", "longe", "sinal_ruim", "offline"}
 
 
