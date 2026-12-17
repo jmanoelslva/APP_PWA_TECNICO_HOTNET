@@ -464,22 +464,3 @@ def test_busca_por_cliente_ou_chamado(pasta):
     assert [e["acao"] for e in audit.consultar(busca="maria")[0]] == ["os.iniciar"]
     assert [e["acao"] for e in audit.consultar(busca="#123")[0]] == ["os.iniciar"]
     assert [e["acao"] for e in audit.consultar(busca="JOAO@")[0]] == ["onu.reiniciar"]
-
-
-def test_evento_do_app_nativo(pasta):
-    from app.deps import get_current_session
-    from app.main import app
-
-    c = TestClient(app)
-    try:
-        app.dependency_overrides[get_current_session] = lambda: sessao("joao")
-        ok = c.post("/auditoria/registrar", json={"acao": "os.iniciar", "alvo": {"ticket_pk": 5}},
-                    headers={"X-Real-IP": "2804:abc::9", "X-Localizacao": "-10.1;-37.0;12;3"})
-        assert ok.json() == {"success": True}
-        assert c.post("/auditoria/registrar", json={"acao": "permissao.alterar"}).status_code == 400
-    finally:
-        app.dependency_overrides.clear()
-    eventos = [json.loads(l) for arq in pasta.rglob("*.jsonl") for l in arq.read_text(encoding="utf-8").splitlines()]
-    ev = next(e for e in eventos if e["acao"] == "os.iniciar")
-    assert ev["tecnico"] == "joao" and ev["ip"] == "2804:abc::9" and ev["local"]["lat"] == -10.1
-

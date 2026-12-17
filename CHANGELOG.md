@@ -7,6 +7,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Removido
+
+- **Login e auditoria do app nativo:** retirados com o fim do app nativo.
+
 ## [1.44.0] - 2026-12-16
 
 ### Adicionado

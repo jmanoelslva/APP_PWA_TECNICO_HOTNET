@@ -65,8 +65,7 @@ async def get_current_session(
 
     # Checa no máximo a cada CONTROLLR_LIVENESS_CHECK_SECONDS.
     agora = time.time()
-    # Sessão do app nativo não tem cookie do Controllr: não há o que checar.
-    if session.controllr_cookie and (agora - session.controllr_checked_at) > CONTROLLR_LIVENESS_CHECK_SECONDS:
+    if (agora - session.controllr_checked_at) > CONTROLLR_LIVENESS_CHECK_SECONDS:
         if not await _controllr_sessao_viva(session.controllr_cookie):
             await encerrar_sessao_controllr(session.username, session.controllr_cookie)
             delete_session(tecsession)

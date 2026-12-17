@@ -1,21 +1,18 @@
 """Consulta do log de auditoria (ver audit.py) — só para quem tem a permissão (app/permissoes.py)."""
 
-import json
 import asyncio
 import logging
 import re
 import time
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from .. import contexto_auditoria as contexto
-from ..audit import consultar, registrar_auditoria
+from ..audit import consultar
 from .. import permissoes
 from ..deps import AuthContext, get_auth_context, get_current_session
 from ..sessions import TechnicianSession
-from pydantic import BaseModel
-
 from ..where import corpo, where_eq
 
 logger = logging.getLogger(__name__)
@@ -149,28 +146,3 @@ async def listar(
     for alvo in sem_cliente:
         alvo.update(clientes.get(alvo["ticket_pk"], {}))
     return {"eventos": eventos, "mais": mais}
-
-
-# Ações que o app nativo registra (ele fala com o Controllr direto; o servidor só guarda o evento).
-ACOES_NATIVO = {
-    "os.responder", "os.iniciar", "os.finalizar", "os.desfazer_resposta", "os.desfazer_inicio",
-    "os.desfazer_finalizacao", "cpe.editar_acesso_roteador", "cpe.editar_cto", "cpe.editar_observacao", "cpe.editar_wifi",
-    "cto.criar", "cto.editar", "cto.excluir", "endereco.editar", "financeiro.liberacao",
-    "onu.associar_cliente", "onu.reiniciar", "onu.remover", "onu.renomear", "telefone.criar", "telefone.editar",
-}
-
-
-class EventoNativo(BaseModel):
-    acao: str
-    alvo: dict[str, Any] = {}
-
-
-@router.post("/registrar")
-async def registrar(evento: EventoNativo, request: Request,
-                    session: TechnicianSession = Depends(get_current_session)) -> dict[str, bool]:
-    """Evento do app nativo; IP e localização vêm da própria requisição, como no PWA."""
-    if evento.acao not in ACOES_NATIVO or len(evento.alvo) > 30 or len(json.dumps(evento.alvo, default=str)) > 8000:
-        raise HTTPException(status_code=400, detail="Evento de auditoria inválido.")
-    alvo = {k[:40]: (v[:300] if isinstance(v, str) else v) for k, v in evento.alvo.items()}
-    registrar_auditoria(request, session, evento.acao, alvo)
-    return {"success": True}
