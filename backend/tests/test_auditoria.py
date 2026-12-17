@@ -729,3 +729,15 @@ def test_auditoria_completa_client_pk_pela_conexao_ou_pppoe(pasta, monkeypatch):
         app.dependency_overrides.clear()
     # Nome diferente (conexão mudou de dono) não ganha link.
     assert [e["alvo"].get("client_pk") for e in evs] == [5, 6, None]
+
+
+def test_falha_no_contexto_da_os_nao_derruba_a_finalizacao(monkeypatch):
+    import asyncio
+    from app.routers import ordens_servico as rota
+
+    async def quebra(*_a, **_k):
+        raise RuntimeError("inesperado")
+
+    monkeypatch.setattr(rota, "_ler_contexto_etapa", quebra)
+    payload = rota.AcaoOSPayload(op_os_pk=1, onu_serial=" zteg1 ")
+    assert asyncio.run(rota._contexto_etapa(None, {}, payload, True)) == ({"serial": "ZTEG1"}, None)
