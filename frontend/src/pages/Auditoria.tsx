@@ -526,7 +526,7 @@ export default function Auditoria() {
               onChange={(e) => mudarFiltro({ problema: e.target.value as ProblemaAuditoria | '' })}
               aria-label="Problema"
             >
-              <option value="">Todos os registros</option>
+              <option value="">Todos</option>
               {PROBLEMAS.map((o) => (
                 <option key={o.valor} value={o.valor}>
                   {o.rotulo}
