@@ -224,7 +224,7 @@ async def historico_sessoes_cpe(
 def _alvo_cpe(cpe_pk: int, antes: dict[str, Any] | None, **campos: Any) -> dict[str, Any]:
     """Cliente e PPPoE lidos no Controllr antes de salvar; senhas gravadas por decisão do provedor."""
     a = antes or {}
-    alvo = {"cpe_pk": cpe_pk, "cliente": a.get("client_complete_name"), "pppoe": a.get("cpe_username"), **campos}
+    alvo = {"cpe_pk": cpe_pk, "client_pk": a.get("client_pk"), "cliente": a.get("client_complete_name"), "pppoe": a.get("cpe_username"), **campos}
     return {k: v for k, v in alvo.items() if v not in (None, "")}
 
 
@@ -323,6 +323,7 @@ async def atualizar_detalhes_cpe(
             registrar_auditoria(request, ctx.session, "cpe.editar_cto" if muda_cto else "cpe.editar_observacao", {
                 k: v for k, v in {
                     "cpe_pk": cpe_pk,
+                    "client_pk": base.get("client_pk"),
                     "cliente": base.get("client_complete_name"),
                     "pppoe": base.get("cpe_username"),
                     "alteracoes": lista,
