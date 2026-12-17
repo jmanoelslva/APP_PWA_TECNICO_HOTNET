@@ -111,10 +111,30 @@ def ler_app(request: Request) -> dict[str, str]:
         info["app"] = versao.strip()
         if modo.strip() in ("instalado", "navegador"):
             info["app_modo"] = modo.strip()
-    aparelho = resumo_aparelho(request.headers.get("user-agent") or "")
+    ua = request.headers.get("user-agent") or ""
+    # Modelo e versão reais do Android (Client Hints, cabeçalho X-Aparelho); o User-Agent diz sempre "Android 10".
+    modelo, _, versao = (request.headers.get("x-aparelho") or "").partition(";")
+    modelo, versao = modelo.strip(), versao.strip()
+    if (modelo or versao) and _MODELO.match(modelo or "x") and (not versao or versao.isdigit()):
+        aparelho = " · ".join(p for p in (modelo, f"Android {versao}" if versao else None, navegador_do_ua(ua)) if p)
+    else:
+        aparelho = resumo_aparelho(ua)
     if aparelho:
         info["aparelho"] = aparelho
     return info
+
+
+_MODELO = re.compile(r"^[\w .()\-]{1,40}$")
+_NAVEGADORES = ((r"SamsungBrowser/(\d+)", "Samsung Internet"), (r"Edg[A-Z]?/(\d+)", "Edge"), (r"OPR/(\d+)", "Opera"),
+                (r"Firefox/(\d+)", "Firefox"), (r"FxiOS/(\d+)", "Firefox"), (r"CriOS/(\d+)", "Chrome"),
+                (r"Chrome/(\d+)", "Chrome"), (r"Version/(\d+).*Safari", "Safari"))
+
+
+def navegador_do_ua(ua: str) -> str | None:
+    for padrao, nome in _NAVEGADORES:
+        if m := re.search(padrao, ua):
+            return f"{nome} {m.group(1)}"
+    return None
 
 
 def resumo_aparelho(ua: str) -> str | None:
@@ -132,13 +152,7 @@ def resumo_aparelho(ua: str) -> str | None:
         sistema = "Mac"
     elif "Linux" in ua:
         sistema = "Linux"
-    navegador = None
-    for padrao, nome in ((r"SamsungBrowser/(\d+)", "Samsung Internet"), (r"Edg[A-Z]?/(\d+)", "Edge"),
-                         (r"OPR/(\d+)", "Opera"), (r"Firefox/(\d+)", "Firefox"), (r"FxiOS/(\d+)", "Firefox"),
-                         (r"CriOS/(\d+)", "Chrome"), (r"Chrome/(\d+)", "Chrome"), (r"Version/(\d+).*Safari", "Safari")):
-        if m := re.search(padrao, ua):
-            navegador = f"{nome} {m.group(1)}"
-            break
+    navegador = navegador_do_ua(ua)
     partes = [p for p in (sistema, navegador) if p]
     return " · ".join(partes)[:60] if partes else None
 

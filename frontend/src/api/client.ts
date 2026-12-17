@@ -95,9 +95,31 @@ function cabecalhoApp(): string {
   return `${__APP_VERSION__};${instalado ? 'instalado' : 'navegador'}`
 }
 
+// No Android o Chrome congela o User-Agent em "Android 10; K": modelo e versão reais vêm das Client Hints.
+interface DicasUa {
+  platform?: string
+  getHighEntropyValues?: (dicas: string[]) => Promise<{ model?: string; platformVersion?: string }>
+}
+let aparelho: string | null = null
+const lendoAparelho: Promise<void> = (async () => {
+  const dados = (typeof navigator !== 'undefined' ? (navigator as Navigator & { userAgentData?: DicasUa }).userAgentData : undefined)
+  if (dados?.platform !== 'Android' || !dados.getHighEntropyValues) return
+  try {
+    const { model, platformVersion } = await dados.getHighEntropyValues(['model', 'platformVersion'])
+    // Só ASCII: cabeçalho com outro caractere faria o fetch falhar.
+    const modelo = (model ?? '').replace(/[^\w .()-]/g, '').trim().slice(0, 40)
+    const versao = (platformVersion ?? '').split('.')[0].replace(/\D/g, '')
+    aparelho = modelo || versao ? `${modelo};${versao}` : null
+  } catch {
+    aparelho = null
+  }
+})()
+
 async function cabecalhosAcao(path: string, json: boolean): Promise<Record<string, string>> {
   const cabecalhos: Record<string, string> = json ? { 'Content-Type': 'application/json' } : {}
   cabecalhos['X-App'] = cabecalhoApp()
+  await lendoAparelho
+  if (aparelho) cabecalhos['X-Aparelho'] = aparelho
   const local = await cabecalhoLocalizacaoAcao(path)
   if (local) cabecalhos['X-Localizacao'] = local
   else if (ehAcaoDeCampo(path)) cabecalhos['X-Localizacao-Motivo'] = motivoSemLocal()

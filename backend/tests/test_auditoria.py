@@ -598,3 +598,11 @@ def test_rota_aplica_filtro_exato_e_problema(pasta, monkeypatch):
     r = asyncio.run(rota.listar(tecnico=None, acao=None, de=None, ate=None, limite=10, busca=None,
                                 campo=None, valor=None, problema="sem_local", ctx=ctx))
     assert [e["acao"] for e in r["eventos"]] == ["os.iniciar"]
+
+
+def test_aparelho_pelas_client_hints(pasta):
+    ua = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36"
+    audit.registrar_auditoria(req({"User-Agent": ua, "X-Aparelho": "SM-A135M;14"}), sessao(), "auth.login")
+    audit.registrar_auditoria(req({"User-Agent": ua, "X-Aparelho": "<script>;14"}), sessao(), "auth.login")
+    eventos, _ = audit.consultar()
+    assert sorted(e["aparelho"] for e in eventos) == ["Android 10 · Chrome 131", "SM-A135M · Android 14 · Chrome 131"]
