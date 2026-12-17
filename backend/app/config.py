@@ -70,6 +70,13 @@ PERMISSOES_PATH = os.environ.get(
 )
 
 
+# Firmwares para download (tela Ferramentas › Firmwares), fora do git.
+FIRMWARES_DIR = os.environ.get(
+    "FIRMWARES_DIR",
+    os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "firmwares"),
+)
+FIRMWARE_MAX_MB = int(os.environ.get("FIRMWARE_MAX_MB", "1024"))
+
 # KMZ/KML do projeto da rede (ver routers/mapa.py), fora da pasta do deploy.
 MAPA_PROJETO_PATH = os.environ.get("MAPA_PROJETO_PATH", "/opt/hotnet-tecnico/config/projeto.kmz")
 

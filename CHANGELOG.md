@@ -7,6 +7,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Firmwares:** Ferramentas › Firmwares lista os arquivos por pasta (fabricante e modelo), com busca por fabricante, modelo ou versão; o técnico baixa pelo app. O admin envia arquivos (com progresso), cria pastas, renomeia e exclui. Permissão própria em Permissões; envios, exclusões e downloads ficam na Auditoria.
+
 ## [1.45.0] - 2026-12-16
 
 ### Adicionado

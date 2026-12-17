@@ -1,5 +1,6 @@
 import type { CampoFiltroAuditoria, EventoAuditoria } from '../api/client'
 import { formatarDbm, OPCOES_CRIPTOGRAFIA_WIFI } from './formatacao'
+import { formatarTamanho } from './firmwares'
 
 /** Como cada evento aparece: o que mudou separado de onde. */
 
@@ -138,6 +139,9 @@ export function detalhes(alvo: Alvo, acao?: string): Detalhe[] {
   } else if (tem(alvo.onu_pk)) {
     itens.push({ rotulo: 'ONU', valor: texto(alvo.onu_pk) })
   }
+  if (tem(alvo.arquivo)) itens.push({ rotulo: 'Arquivo', valor: texto(alvo.arquivo) })
+  if (tem(alvo.anterior)) itens.push({ rotulo: 'Antes', valor: texto(alvo.anterior) })
+  if (typeof alvo.tamanho === 'number') itens.push({ rotulo: 'Tamanho', valor: formatarTamanho(alvo.tamanho) })
   if (tem(alvo.permissao_de)) itens.push({ rotulo: 'Técnico', valor: texto(alvo.permissao_de) })
   if (tem(alvo.descricao)) itens.push({ rotulo: 'Alteração', valor: texto(alvo.descricao) })
   if (acao === 'falha') {
