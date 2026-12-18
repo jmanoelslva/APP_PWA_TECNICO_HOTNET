@@ -141,6 +141,14 @@ def test_editar_hub_e_numero_renomeia_com_a_sigla_atual(cliente, monkeypatch):
     assert cliente.post("/dp/802/editar", json={"hub": 2}).status_code == 400
 
 
+def test_editar_sigla(cliente, monkeypatch):
+    enviados = falso_controllr(monkeypatch)
+    assert cliente.post("/dp/802/editar", json={"sigla": "pja", "hub": 1, "numero": 3}).status_code == 200
+    assert enviados["update"]["dp_name"] == "PJA-CTO-1.3"
+    assert cliente.post("/dp/802/editar", json={"sigla": "P", "hub": 1, "numero": 3}).status_code == 400
+    assert cliente.post("/dp/802/editar", json={"sigla": "PJA"}).status_code == 400
+
+
 def test_editar_para_nome_de_outra_cto_recusa(cliente, monkeypatch):
     falso_controllr(monkeypatch, existentes=[{"dp_pk": 900, "dp_name": "VSJ-CTO-2.7"}])
     assert cliente.post("/dp/802/editar", json={"hub": 2, "numero": 7}).status_code == 409
