@@ -15,7 +15,7 @@ CONTROLLR_LIVENESS_CHECK_SECONDS = int(os.environ.get("CONTROLLR_LIVENESS_CHECK_
 # Sessão sem uso por mais que isto é encerrada; até lá o lease do Controllr (10 min) é renovado pelo backend.
 SESSAO_INATIVIDADE_MINUTOS = int(os.environ.get("SESSAO_INATIVIDADE_MINUTOS", "30"))
 # Intervalo da renovação; precisa ficar abaixo do lease do Controllr.
-CONTROLLR_RENOVACAO_SEGUNDOS = int(os.environ.get("CONTROLLR_RENOVACAO_SEGUNDOS", "240"))
+CONTROLLR_RENOVACAO_SEGUNDOS = int(os.environ.get("CONTROLLR_RENOVACAO_SEGUNDOS", "300"))
 
 SESSION_COOKIE_NAME = "TECSESSION"
 
