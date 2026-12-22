@@ -1,6 +1,5 @@
 """Log do sistema Controllr ([ACL] Logs do painel), geral ou de um cliente. Só o admin (ADMIN_USUARIOS)."""
 
-import re
 from datetime import date
 from typing import Any, Literal
 from urllib.parse import parse_qsl
@@ -14,11 +13,6 @@ from ..log_codigos import NOMES
 from ..where import OPER_EQ, OPER_GTE, OPER_ILIKE, OPER_LTE, corpo, where_and
 
 router = APIRouter(prefix="/log-controllr", tags=["log-controllr"])
-
-MASCARA = "••••••"
-_CHAVE_SENSIVEL = re.compile(r"pass|senha|secret|token|psk|pwd|api_?key", re.I)
-# Senha dentro de JSON enviado num campo do corpo.
-_JSON_SENSIVEL = re.compile(r'("[^"]*(?:pass|senha|secret|token|psk|pwd|api_?key)[^"]*"\s*:\s*)("(?:\\.|[^"\\])*"|[^,}\]]+)', re.I)
 
 # Começo da URL gravada no log.
 AREAS: dict[str, tuple[str, ...]] = {
@@ -41,26 +35,19 @@ def _admin(ctx: AuthContext = Depends(get_auth_context)) -> AuthContext:
 
 
 def campos_do_corpo(texto: Any) -> list[dict[str, str]]:
-    """Corpo da requisição em campos, sem os vazios e com senhas mascaradas."""
+    """Corpo da requisição em campos, sem os vazios. Senhas aparecem como gravadas (decisão do admin, 22/12/2026)."""
     bruto = str(texto or "").strip()
     if not bruto:
         return []
     pares = parse_qsl(bruto, keep_blank_values=True)
     if not pares:
-        return [{"nome": "corpo", "valor": _JSON_SENSIVEL.sub(rf'\1"{MASCARA}"', bruto)}]
-    return [
-        {
-            "nome": nome,
-            "valor": MASCARA if _CHAVE_SENSIVEL.search(nome) else _JSON_SENSIVEL.sub(rf'\1"{MASCARA}"', valor),
-        }
-        for nome, valor in pares
-        if valor.strip()
-    ]
+        return [{"nome": "corpo", "valor": bruto}]
+    return [{"nome": nome, "valor": valor} for nome, valor in pares if valor.strip()]
 
 
 def _evento(linha: dict[str, Any]) -> dict[str, Any]:
     codigo = linha.get("log_code")
-    # Sem a query string: poderia levar senha.
+    # Só o caminho, sem a query string.
     url = str(linha.get("log_url") or "").split("?", 1)[0]
     return {
         "pk": linha.get("log_pk"),

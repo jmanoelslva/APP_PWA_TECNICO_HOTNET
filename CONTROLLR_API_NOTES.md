@@ -840,5 +840,5 @@ sem data o geral leva ~2,4 s; com data, ~200 ms.
 - `log_svc`: 0 rotina do sistema, 1 usuário do painel (2 e 3 raros, sem
   significado confirmado). `log_type`: 0 INFO, 2 visto só em login que falhou.
 - ILIKE precisa de `%`. `user_ip` não aceita ILIKE (erro).
-- `log_body` guarda o corpo enviado, inclusive campos de senha: mascarar.
+- `log_body` guarda o corpo enviado, inclusive campos de senha.
 - Nomes de `log_code`: `backend/app/log_codigos.py`.

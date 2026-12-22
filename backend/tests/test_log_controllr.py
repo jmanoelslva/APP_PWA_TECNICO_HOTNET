@@ -1,4 +1,4 @@
-"""Log do Controllr: só admin, filtros enviados e senhas mascaradas."""
+"""Log do Controllr: só admin, filtros enviados e corpo como gravado."""
 
 import json
 from types import SimpleNamespace
@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import config
-from app.routers.log_controllr import MASCARA, campos_do_corpo
+from app.routers.log_controllr import campos_do_corpo
 
 LINHA = {"log_pk": 1, "log_date": "2026-12-22 10:00:00", "log_type": 0, "log_svc": 1, "log_code": 1106,
          "log_item": 10, "log_ref": "MARIA", "log_url": "controllrctl/client/update?token=abc",
@@ -66,13 +66,12 @@ def test_cliente_filtra_e_descarta_outro(api):
     assert len(r["eventos"]) == 1
     ev = r["eventos"][0]
     assert ev["acao"] == "Cliente - Atualizado" and ev["url"] == "controllrctl/client/update"
-    assert "segredo" not in json.dumps(r) and "abc" not in json.dumps(r)
-    assert ev["campos"] == [{"nome": "client_pk", "valor": "10"}, {"nome": "client_password", "valor": MASCARA}]
+    assert ev["campos"] == [{"nome": "client_pk", "valor": "10"}, {"nome": "client_password", "valor": "segredo"}]
 
 
-def test_mascara_dentro_de_json():
-    saida = json.dumps(campos_do_corpo('dados={"wifi_password":"abc123","ssid":"CASA"}') + campos_do_corpo('{"senha":"xyz"}'))
-    assert "abc123" not in saida and "xyz" not in saida and "CASA" in saida
+def test_corpo_sem_pares():
+    assert campos_do_corpo('{"senha":"xyz"}') == [{"nome": "corpo", "valor": '{"senha":"xyz"}'}]
+    assert campos_do_corpo(None) == []
 
 
 def test_parametro_invalido(api):
