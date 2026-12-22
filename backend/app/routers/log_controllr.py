@@ -39,10 +39,9 @@ def campos_do_corpo(texto: Any) -> list[dict[str, str]]:
     bruto = str(texto or "").strip()
     if not bruto:
         return []
-    pares = parse_qsl(bruto, keep_blank_values=True)
-    if not pares:
+    if "=" not in bruto or bruto[0] in "{[":
         return [{"nome": "corpo", "valor": bruto}]
-    return [{"nome": nome, "valor": valor} for nome, valor in pares if valor.strip()]
+    return [{"nome": nome, "valor": valor} for nome, valor in parse_qsl(bruto) if valor.strip()]
 
 
 def _evento(linha: dict[str, Any]) -> dict[str, Any]:
