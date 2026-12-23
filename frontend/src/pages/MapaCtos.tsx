@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { LuLock, LuMap, LuMapPin, LuPlus, LuSearch, LuUser, LuX } from 'react-icons/lu'
 import { usePermissao } from '../auth/usePermissao'
@@ -141,13 +141,20 @@ export default function MapaCtos() {
     }
   }
 
+  // Cada escolha zera a anterior: conexão de um cliente nunca aparece no nome de outro.
+  const escolhaRef = useRef(0)
   async function escolherCliente(resultado: BuscaClienteResultado) {
+    const escolha = ++escolhaRef.current
     setBuscando(true)
+    setEnderecoCliente(null)
+    setEnderecos(null)
+    setConexoesCliente([])
     // null: ainda lendo (ou falhou) — não mostra "sem CTO" à toa.
     setCtosCliente(null)
     // Opcional: sem isso, só o endereço.
     buscarCpe({ client_pk: resultado.client_pk })
       .then((resposta) => {
+        if (escolha !== escolhaRef.current) return
         setConexoesCliente(
           resposta.results
             .filter((cpe) => cpe.pk != null)
@@ -164,9 +171,12 @@ export default function MapaCtos() {
             })),
         )
       })
-      .catch(() => {})
+      .catch(() => {
+        if (escolha === escolhaRef.current) toast('Não foi possível consultar as conexões deste cliente. Busque novamente para usar a CTO.')
+      })
     try {
       const detalhe = await buscarDetalheCliente(resultado.client_pk)
+      if (escolha !== escolhaRef.current) return
       const nome = detalhe.cliente.client_complete_name ?? resultado.cliente.client_complete_name ?? 'Cliente'
       // Endereço principal primeiro.
       const comCoordenada = [...detalhe.enderecos]
@@ -175,13 +185,18 @@ export default function MapaCtos() {
           const ponto = coordenadaDoEndereco(endereco)
           return ponto ? [{ ...ponto, nomeCliente: nome, descricao: descreverEndereco(endereco) }] : []
         })
-      if (comCoordenada.length === 0) toast(`${nome}: nenhum endereço com coordenada cadastrada.`)
+      if (comCoordenada.length === 0)
+        toast(
+          detalhe.falhas?.includes('enderecos')
+            ? 'Não foi possível consultar os endereços deste cliente.'
+            : `${nome}: nenhum endereço com coordenada cadastrada.`,
+        )
       else if (comCoordenada.length === 1) escolherEndereco(comCoordenada[0])
       else setEnderecos(comCoordenada)
     } catch (excecao) {
-      toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível carregar o cliente.')
+      if (escolha === escolhaRef.current) toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível carregar o cliente.')
     } finally {
-      setBuscando(false)
+      if (escolha === escolhaRef.current) setBuscando(false)
     }
   }
 
@@ -192,6 +207,7 @@ export default function MapaCtos() {
   }
 
   function limparCliente() {
+    escolhaRef.current++
     setEnderecoCliente(null)
     setCtosCliente(null)
     setConexoesCliente([])

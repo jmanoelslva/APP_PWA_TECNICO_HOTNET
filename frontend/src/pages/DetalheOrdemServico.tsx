@@ -360,7 +360,7 @@ function DetalheOrdemServicoConteudo() {
             const escolha = escolherEndereco(os, resposta.enderecos)
             setEndereco(escolha.endereco)
             setEnderecoPresumido(escolha.presumido)
-            falhou({ cliente: false })
+            falhou({ cliente: !!resposta.falhas?.includes('enderecos') })
           })
           .catch(() => falhou({ cliente: true }))
           .finally(() => setCarregandoCliente(false))
@@ -979,7 +979,7 @@ function DetalheOrdemServicoConteudo() {
                   <div className="detalhe-ordem-linha-campo">
                     <span>Senha</span>
                     <div className="detalhe-ordem-campo-valor">
-                      <strong>{mostrarSenha ? cpe?.password ?? '—' : '••••••••'}</strong>
+                      <strong className={mostrarSenha ? 'valor-senha' : undefined}>{mostrarSenha ? cpe?.password ?? '—' : '••••••••'}</strong>
                       <button onClick={() => setMostrarSenha((v) => !v)} aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}>
                         {mostrarSenha ? <LuEyeOff size={16} /> : <LuEye size={16} />}
                       </button>

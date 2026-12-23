@@ -25,6 +25,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Download de firmware:** tocar no arquivo mostra nome, tamanho e observação antes de baixar.
 - **Busca de firmwares:** também encontra pastas.
 - **Descrição do problema:** fica no topo da OS, visível em todas as abas.
+- **Anexo no chamado:** sem internet, vai para a fila e sai quando a conexão voltar, como na OS.
+- **Formulários:** campos de endereço, telefone e observação de fatura com rótulo associado, para leitores de tela.
+- **Fonte única:** PPPoE, IP, serial, protocolo e coordenadas usam a mesma fonte do restante do app; só a senha à mostra segue monoespaçada.
+- **Dependências do app** atualizadas.
 
 ### Corrigido
 
@@ -33,6 +37,16 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Consulta que falha na OS:** aparece como "Não foi possível consultar", com nova tentativa, e não como defeito do cliente nem como pendência na auditoria.
 - **Endereço, contrato e conexão da OS:** o app não troca mais pelo primeiro do cadastro sem avisar.
 - **Mensagem "Concluído":** em OS de retirada, informa a retirada do equipamento em vez de dizer que a internet está funcionando.
+- **Conexão, busca por PPPoE:** abre direto só o usuário idêntico; com parte do nome, mostra a lista em vez de abrir o primeiro parecido.
+- **Mapa de CTOs:** "Usar esta CTO" não fica mais com a conexão do cliente anterior.
+- **ONU e Conexão:** resposta demorada de outro cliente não volta para a tela.
+- **Fila de anexos:** recusa do servidor não apaga a foto na hora; nova tentativa por até 24 horas e aviso em qualquer tela se for retirada.
+- **Abrir o app sem internet:** mostra "Sem conexão com o servidor" em vez do login; volta sozinho.
+- **Sessão:** erro momentâneo do Controllr não desconecta mais o técnico.
+- **Consultas que falham:** cadastro do cliente, diagnóstico da conexão, buscas e Minhas OS avisam a falha em vez de mostrar "nenhum" ou "nada encontrado".
+- **ONU por PPPoE:** usuário curto ou comum não aparece mais como sem ONU.
+- **Início, próxima OS:** usa o endereço da OS e avisa quando ela não informa um.
+- **CEP:** depois de uma falha, digitar o mesmo CEP consulta de novo.
 
 ## [1.46.0] - 2026-12-19
 

@@ -918,3 +918,8 @@ h3,
   margin: 0 auto;
   padding: 24px 20px 48px;
 }
+
+/* Senha à mostra: única informação em monoespaçada (l, I, 1, O e 0 distintos). */
+.valor-senha {
+  font-family: var(--fonte-mono);
+}

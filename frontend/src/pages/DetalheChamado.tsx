@@ -18,6 +18,7 @@ import {
 } from '../api/client'
 import { formatarDataHora } from '../utils/formatacao'
 import { ehImagem, ehVideo } from '../utils/anexos'
+import { EVENTO_FILA, ehFalhaDeRede, enfileirarAnexo, type DetalheEventoFila } from '../utils/filaAnexos'
 import './DetalheChamado.css'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
 
@@ -134,6 +135,17 @@ function DetalheChamadoConteudo() {
     }
   }
 
+  // Anexo deste chamado saiu da fila: aparece na conversa.
+  useEffect(() => {
+    const aoMudarFila = (evento: Event) => {
+      const { ticketPk: doChamado, resultado } = (evento as CustomEvent<DetalheEventoFila>).detail
+      if (doChamado === pk && resultado === 'enviado') void carregar(false)
+    }
+    window.addEventListener(EVENTO_FILA, aoMudarFila)
+    return () => window.removeEventListener(EVENTO_FILA, aoMudarFila)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pk])
+
   async function aoEnviarMensagem() {
     const valor = texto.trim()
     if (enviando || !valor) return
@@ -156,13 +168,23 @@ function DetalheChamadoConteudo() {
     setMenuAnexoAberto(false)
     if (!original || enviando) return
     setEnviando(true)
+    // Foto grande é reduzida no aparelho antes de subir (utils/imagem.ts).
+    const arquivo = await comprimirImagem(original)
     try {
-      // Foto grande é reduzida no aparelho antes de subir (utils/imagem.ts).
-      await enviarAnexoTicket(pk, await comprimirImagem(original))
+      await enviarAnexoTicket(pk, arquivo)
       toast('Anexo enviado.', 'sucesso')
       await carregar(false)
       setTimeout(() => fimDaListaRef.current?.scrollIntoView({ block: 'end' }), 0)
     } catch (excecao) {
+      if (ehFalhaDeRede(excecao)) {
+        try {
+          await enfileirarAnexo(pk, arquivo)
+          toast('Sem conexão: o anexo ficou na fila e será enviado quando a conexão voltar.')
+        } catch {
+          toast('Sem conexão e não foi possível guardar o anexo. Tente novamente.')
+        }
+        return
+      }
       toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível enviar o anexo.')
     } finally {
       setEnviando(false)

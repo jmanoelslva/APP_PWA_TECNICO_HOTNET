@@ -105,6 +105,7 @@ export default function Home() {
   const [onusBusca, setOnusBusca] = useState<OnuDto[]>([])
   const [conexoesBusca, setConexoesBusca] = useState<CpeDto[]>([])
   const [buscando, setBuscando] = useState(false)
+  const [falhaBusca, setFalhaBusca] = useState(false)
   const [listaAberta, setListaAberta] = useState(false)
   // Leitor pela câmera (etiqueta da ONU: código de barras ou QR).
   const [lendoCodigo, setLendoCodigo] = useState(false)
@@ -148,6 +149,7 @@ export default function Home() {
       ])
         .then(([clientes, onus, conexoes]) => {
           if (cancelado) return
+          setFalhaBusca([clientes, onus, conexoes].some((r) => r.status === 'rejected'))
           setResultadosBusca(clientes.status === 'fulfilled' ? clientes.value.results : [])
           setOnusBusca(onus.status === 'fulfilled' ? onus.value.results : [])
           setConexoesBusca(conexoes.status === 'fulfilled' ? conexoes.value.results : [])
@@ -266,7 +268,7 @@ export default function Home() {
               <ul className="home-combobox-lista">
                 {buscando && <li className="home-combobox-vazio">Buscando…</li>}
                 {!buscando && resultadosBusca.length + onusBusca.length + conexoesBusca.length === 0 && (
-                  <li className="home-combobox-vazio">Nada encontrado.</li>
+                  <li className="home-combobox-vazio">{falhaBusca ? 'Não foi possível consultar. Tente novamente.' : 'Nada encontrado.'}</li>
                 )}
                 {!buscando &&
                   onusBusca.map((onu) => (
@@ -352,6 +354,9 @@ export default function Home() {
                       </button>
                     </li>
                   ))}
+                {!buscando && falhaBusca && resultadosBusca.length + onusBusca.length + conexoesBusca.length > 0 && (
+                  <li className="home-combobox-vazio">Parte da busca não respondeu.</li>
+                )}
               </ul>
             )}
           </form>

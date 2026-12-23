@@ -135,7 +135,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--fonte-mono);
   font-size: 14px;
   color: var(--cor-texto);
 }
@@ -366,7 +365,6 @@
 }
 
 .registrar-onu-serial {
-  font-family: var(--fonte-mono);
   font-weight: 600;
   color: var(--cor-texto);
 }

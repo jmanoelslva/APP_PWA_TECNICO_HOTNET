@@ -14,6 +14,9 @@ export interface SessionState {
   logado: boolean
   // true na checagem inicial; as rotas protegidas esperam.
   verificando: boolean
+  // Servidor fora de alcance na checagem: não é sessão encerrada.
+  semConexao: boolean
+  verificarSessao: () => void
   carregando: boolean
   erro: string | null
   tecnico: TecnicoLogado | null

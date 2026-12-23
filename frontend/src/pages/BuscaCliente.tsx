@@ -64,10 +64,16 @@ export default function BuscaCliente() {
             onus: onus.status === 'fulfilled' ? onus.value.results : [],
             conexoes: conexoes.status === 'fulfilled' ? conexoes.value.results : [],
           })
-          // Erro só se as três falharem.
-          if (clientes.status === 'rejected' && onus.status === 'rejected' && conexoes.status === 'rejected') {
-            const motivo = clientes.reason
-            setErro(motivo instanceof ApiError ? motivo.message : 'Não foi possível buscar agora.')
+          const falha = [clientes, onus, conexoes].find((r) => r.status === 'rejected')
+          const achou = [clientes, onus, conexoes].some((r) => r.status === 'fulfilled' && r.value.results.length > 0)
+          if (falha) {
+            setErro(
+              achou
+                ? 'Parte da busca não respondeu.'
+                : falha.reason instanceof ApiError
+                  ? falha.reason.message
+                  : 'Não foi possível buscar agora.',
+            )
           }
           setJaBuscou(true)
         })

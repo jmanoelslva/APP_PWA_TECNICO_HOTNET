@@ -31,6 +31,7 @@ export default function BuscaOnu({
   const [busca, setBusca] = useState('')
   const [resultados, setResultados] = useState<ResultadoCombo[]>([])
   const [buscando, setBuscando] = useState(false)
+  const [falhou, setFalhou] = useState(false)
   const [listaAberta, setListaAberta] = useState(false)
   const [lendoCodigo, setLendoCodigo] = useState(false)
 
@@ -43,12 +44,17 @@ export default function BuscaOnu({
     let cancelado = false
     setBuscando(true)
     const temporizador = setTimeout(() => {
+      let falha = false
+      const semResposta = () => {
+        falha = true
+      }
       Promise.all([
-        buscarOnu({ serial: valor }).catch(() => ({ results: [] as OnuDto[] })),
-        buscarCpe({ username: valor }).catch(() => ({ results: [] as CpeDto[] })),
+        buscarOnu({ serial: valor }).catch(() => (semResposta(), { results: [] as OnuDto[] })),
+        buscarCpe({ username: valor }).catch(() => (semResposta(), { results: [] as CpeDto[] })),
       ])
         .then(([respostaOnu, respostaCpe]) => {
           if (cancelado) return
+          setFalhou(falha)
           setResultados([
             ...respostaOnu.results.map((item): ResultadoCombo => ({ tipo: 'serial', item })),
             ...respostaCpe.results.map((item): ResultadoCombo => ({ tipo: 'usuario', item })),
@@ -122,7 +128,7 @@ export default function BuscaOnu({
         {listaAberta && busca.trim().length >= 2 && (
           <ul className="onu-combobox-lista">
             {buscando && <li className="onu-combobox-vazio">Buscando…</li>}
-            {!buscando && resultados.length === 0 && <li className="onu-combobox-vazio">Nada encontrado.</li>}
+            {!buscando && resultados.length === 0 && <li className="onu-combobox-vazio">{falhou ? 'Não foi possível consultar. Tente novamente.' : 'Nada encontrado.'}</li>}
             {!buscando &&
               resultados.map((resultado) => (
                 <li key={`${resultado.tipo}-${resultado.item.pk}`}>
@@ -147,6 +153,7 @@ export default function BuscaOnu({
                   </button>
                 </li>
               ))}
+            {!buscando && falhou && resultados.length > 0 && <li className="onu-combobox-vazio">Parte da busca não respondeu.</li>}
           </ul>
         )}
       </form>

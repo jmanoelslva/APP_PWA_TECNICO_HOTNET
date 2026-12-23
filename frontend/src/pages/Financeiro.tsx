@@ -261,26 +261,26 @@ function ModalObservacao({
           Contrato {fatura.contract_number ?? fatura.contract_pk ?? '—'} — R$ {formatarMoeda(fatura.invoice_amount_document)}
         </p>
 
-        <label>Liberar por</label>
-        <select value={tipo} onChange={(e) => setTipo(e.target.value as 'data' | 'periodo')}>
+        <label htmlFor="obs-tipo">Liberar por</label>
+        <select id="obs-tipo" value={tipo} onChange={(e) => setTipo(e.target.value as 'data' | 'periodo')}>
           <option value="data">Data</option>
           <option value="periodo">Período (dias)</option>
         </select>
 
         {tipo === 'data' ? (
           <>
-            <label>Liberar até</label>
-            <input type="date" value={data} onChange={(e) => setData(e.target.value)} />
+            <label htmlFor="obs-ate">Liberar até</label>
+            <input id="obs-ate" type="date" value={data} onChange={(e) => setData(e.target.value)} />
           </>
         ) : (
           <>
-            <label>Período (dias)</label>
-            <input type="number" inputMode="numeric" pattern="[0-9]*" min={1} value={dias} onChange={(e) => setDias(e.target.value)} />
+            <label htmlFor="obs-dias">Período (dias)</label>
+            <input id="obs-dias" type="number" inputMode="numeric" pattern="[0-9]*" min={1} value={dias} onChange={(e) => setDias(e.target.value)} />
           </>
         )}
 
-        <label>Descrição</label>
-        <textarea value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="ex.: cliente combinou pagar em 3 dias" rows={3} />
+        <label htmlFor="obs-descricao">Descrição</label>
+        <textarea id="obs-descricao" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="ex.: cliente combinou pagar em 3 dias" rows={3} />
 
         <div className="financeiro-modal-acoes">
           <button className="botao botao-secundario" onClick={onFechar}>Cancelar</button>

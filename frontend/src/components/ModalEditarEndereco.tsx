@@ -163,6 +163,8 @@ export default function ModalEditarEndereco({ endereco, abaInicial = 'endereco',
       })
       toast('Endereço preenchido pelo CEP. Confira o número.', 'sucesso')
     } catch (excecao) {
+      // Digitar o mesmo CEP tenta de novo.
+      ultimoCepConsultadoRef.current = ''
       toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível consultar o CEP.')
     } finally {
       setBuscandoCep(false)
@@ -187,20 +189,20 @@ export default function ModalEditarEndereco({ endereco, abaInicial = 'endereco',
         <div className={`modal-editar-endereco-corpo aba-${aba}`}>
         {aba === 'endereco' && (
         <>
-        <label>Identificação</label>
-        <input {...campo('address_identification')} placeholder="ex.: Endereço padrão" />
+        <label htmlFor="endereco-identificacao">Identificação</label>
+        <input id="endereco-identificacao" {...campo('address_identification')} placeholder="ex.: Endereço padrão" />
 
-        <label>Logradouro</label>
-        <input {...campo('address')} placeholder="Rua, avenida…" />
+        <label htmlFor="endereco-logradouro">Logradouro</label>
+        <input id="endereco-logradouro" {...campo('address')} placeholder="Rua, avenida…" />
 
         <div className="modal-editar-endereco-linha">
           <div>
-            <label>Número</label>
-            <input {...campo('address_number')} />
+            <label htmlFor="endereco-numero">Número</label>
+            <input id="endereco-numero" {...campo('address_number')} />
           </div>
           <div>
-            <label>CEP{buscandoCep && <span className="modal-editar-endereco-buscando"> · buscando…</span>}</label>
-            <input
+            <label htmlFor="endereco-cep">CEP{buscandoCep && <span className="modal-editar-endereco-buscando"> · buscando…</span>}</label>
+            <input id="endereco-cep"
               inputMode="numeric"
               autoComplete="postal-code"
               placeholder="00000-000"
@@ -211,17 +213,17 @@ export default function ModalEditarEndereco({ endereco, abaInicial = 'endereco',
           </div>
         </div>
 
-        <label>Bairro</label>
-        <input {...campo('address_neighborhood')} />
+        <label htmlFor="endereco-bairro">Bairro</label>
+        <input id="endereco-bairro" {...campo('address_neighborhood')} />
 
         <div className="modal-editar-endereco-linha uf">
           <div>
-            <label>Cidade</label>
-            <input {...campo('address_province')} />
+            <label htmlFor="endereco-cidade">Cidade</label>
+            <input id="endereco-cidade" {...campo('address_province')} />
           </div>
           <div>
-            <label>UF</label>
-            <input
+            <label htmlFor="endereco-uf">UF</label>
+            <input id="endereco-uf"
               value={form.address_state ?? ''}
               onChange={(e) => setForm((atual) => ({ ...atual, address_state: e.target.value.toUpperCase() }))}
               maxLength={2}
@@ -230,8 +232,8 @@ export default function ModalEditarEndereco({ endereco, abaInicial = 'endereco',
           </div>
         </div>
 
-        <label>Complemento</label>
-        <textarea
+        <label htmlFor="endereco-complemento">Complemento</label>
+        <textarea id="endereco-complemento"
           className="modal-editar-endereco-complemento"
           rows={3}
           value={form.address_completation ?? ''}

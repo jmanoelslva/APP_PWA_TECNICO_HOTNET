@@ -68,7 +68,6 @@
 }
 
 .potencia-resultado-valor {
-  font-family: var(--fonte-mono);
   font-size: 30px;
   font-weight: 600;
   color: var(--cor-texto);
@@ -96,7 +95,6 @@
 }
 
 .potencia-perdas li span:last-child {
-  font-family: var(--fonte-mono);
 }
 
 .potencia-perdas-total {

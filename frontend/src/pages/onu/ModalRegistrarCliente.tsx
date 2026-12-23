@@ -57,6 +57,8 @@ export default function ModalRegistrarCliente({
 
   const pppoeDaOnu = onu.wancfg_pppoe_username?.trim()
 
+  const [falhou, setFalhou] = useState(false)
+
   useEffect(() => {
     const termo = busca.trim()
     if (termo.length < 2) {
@@ -82,6 +84,7 @@ export default function ModalRegistrarCliente({
               ? achadasConexoes.value.results.filter((cpe) => cpe.pk && cpe.client_pk)
               : [],
           )
+          setFalhou(achadosClientes.status === 'rejected' || achadasConexoes.status === 'rejected')
           setJaBuscou(true)
         })
         .finally(() => {
@@ -238,7 +241,12 @@ export default function ModalRegistrarCliente({
             <ul ref={listaRef} className="onu-modal-lista registrar-lista" aria-label="Resultados">
               {buscando && <li className="onu-combobox-vazio">Buscando…</li>}
               {!buscando && jaBuscou && clientes.length === 0 && conexoes.length === 0 && (
-                <li className="onu-combobox-vazio">Nada encontrado. Confira o nome, CPF, contrato ou PPPoE.</li>
+                <li className="onu-combobox-vazio">
+                  {falhou ? 'Não foi possível consultar. Tente novamente.' : 'Nada encontrado. Confira o nome, CPF, contrato ou PPPoE.'}
+                </li>
+              )}
+              {!buscando && falhou && clientes.length + conexoes.length > 0 && (
+                <li className="onu-combobox-vazio">Parte da busca não respondeu.</li>
               )}
               {!buscando && conexoes.length > 0 && (
                 <li className="registrar-grupo">Conexões (PPPoE) · {conexoes.length}</li>

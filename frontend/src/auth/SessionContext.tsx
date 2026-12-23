@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { aoExpirarSessao, buscarTecnicoAtual, login as apiLogin, logout as apiLogout } from '../api/client'
+import { aoExpirarSessao, buscarTecnicoAtual, login as apiLogin, logout as apiLogout, SessaoExpiradaError } from '../api/client'
 import { definirLimiteCriticoOnu } from '../utils/formatacao'
 import { useToast } from '../components/Toast/useToast'
 import { limparRecentes } from '../utils/buscaUnica'
@@ -12,6 +12,7 @@ import { definirDonoFila } from '../utils/filaAnexos'
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [logado, setLogado] = useState(false)
   const [verificando, setVerificando] = useState(true)
+  const [semConexao, setSemConexao] = useState(false)
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [tecnico, setTecnico] = useState<TecnicoLogado | null>(null)
@@ -23,7 +24,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     logadoRef.current = logado
   }, [logado])
 
-  useEffect(() => {
+  const verificarSessao = useCallback(() => {
+    setVerificando(true)
+    setSemConexao(false)
     buscarTecnicoAtual()
       .then((dado) => {
         setTecnico(dado)
@@ -31,11 +34,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         definirLimiteCriticoOnu(dado.sinal_critico_onu)
         setLogado(true)
       })
-      .catch(() => {
-        // Sem sessão válida (401) — segue para o login normalmente.
-      })
+      // 401: segue para o login. Sem rede ou servidor fora: a sessão pode continuar válida.
+      .catch((erro) => setSemConexao(!(erro instanceof SessaoExpiradaError)))
       .finally(() => setVerificando(false))
   }, [])
+
+  useEffect(() => verificarSessao(), [verificarSessao])
+
+  // A internet voltou: tenta sozinho.
+  useEffect(() => {
+    if (!semConexao) return
+    window.addEventListener('online', verificarSessao)
+    return () => window.removeEventListener('online', verificarSessao)
+  }, [semConexao, verificarSessao])
 
   const entrar = useCallback(async (usuario: string, senha: string) => {
     setCarregando(true)
@@ -43,6 +54,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       const resposta = await apiLogin(usuario.trim(), senha)
       if (resposta.success && resposta.tecnico) {
+        setSemConexao(false)
         setLogado(true)
         setTecnico({ username: resposta.tecnico.username })
         // O login não busca o nome (fica rápido); vem do /auth/me em segundo plano.
@@ -92,7 +104,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [sair, toast])
 
   return (
-    <SessionContext.Provider value={{ logado, verificando, carregando, erro, tecnico, entrar, sair }}>
+    <SessionContext.Provider value={{ logado, verificando, semConexao, verificarSessao, carregando, erro, tecnico, entrar, sair }}>
       {children}
     </SessionContext.Provider>
   )

@@ -323,6 +323,8 @@ export interface DetalheClienteResponse {
   enderecos: EnderecoDto[]
   cpes: CpeComboDto[]
   telefones: TelefoneDto[]
+  /** Listas que o Controllr recusou (vieram vazias por falha). */
+  falhas?: ('enderecos' | 'conexoes' | 'telefones' | 'contratos')[]
 }
 
 export function buscarDetalheCliente(clientPk: number): Promise<DetalheClienteResponse> {
@@ -423,7 +425,7 @@ export interface BuscaCpeResponse {
 }
 
 export function buscarCpe(
-  filtro: { client_pk?: number; contract_pk?: number; cpe_pk?: number; username?: string; dp_pk?: number },
+  filtro: { client_pk?: number; contract_pk?: number; cpe_pk?: number; username?: string; exato?: boolean; dp_pk?: number },
 ): Promise<BuscaCpeResponse> {
   return get<BuscaCpeResponse>('cpe/busca', filtro)
 }

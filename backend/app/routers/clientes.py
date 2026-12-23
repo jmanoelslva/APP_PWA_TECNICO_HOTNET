@@ -42,13 +42,17 @@ def _variantes_documento(digitos: str) -> list[str]:
     return variantes
 
 
-async def _contratos_por_pk(ctx: AuthContext, contract_pks: set[int]) -> dict[int, dict[str, Any]]:
+async def _contratos_por_pk(
+    ctx: AuthContext, contract_pks: set[int], falhas: list[str] | None = None
+) -> dict[int, dict[str, Any]]:
     # contract/list por client_pk pode vir vazio: busca por contract_pk, um a um. sign_url=true traz
     # contract_sign_doc_link.
     pks = list(contract_pks)
     respostas = await _em_paralelo(
         ctx.controllr.contract_list(corpo(where_eq("contract.contract_pk", pk), sign_url="true")) for pk in pks
     )
+    if falhas is not None and not all(r.success for r in respostas):
+        falhas.append("contratos")
     return {pk: r.results[0] for pk, r in zip(pks, respostas) if r.success and r.results}
 
 
@@ -100,6 +104,8 @@ async def buscar_clientes(
         raise HTTPException(status_code=400, detail="Informe ao menos um filtro: doc, contrato ou nome.")
 
     client_pks: set[int] = set()
+    # Consulta recusada: sem nenhum resultado, vira erro e não "nada encontrado".
+    recusadas: list[Any] = []
 
     async def por_doc() -> None:
         if not doc:
@@ -113,6 +119,8 @@ async def buscar_clientes(
             resposta = await ctx.controllr.client_list(corpo(condicoes_doc, action="list", start=0, limit=10))
             if resposta.success:
                 client_pks.update(int(r["client_pk"]) for r in resposta.results if r.get("client_pk"))
+            else:
+                recusadas.append(resposta)
 
         await asyncio.gather(*(com_valor(v) for v in _variantes_documento(_somente_digitos(doc))))
 
@@ -128,6 +136,8 @@ async def buscar_clientes(
         resposta = await ctx.controllr.contract_list(corpo(condicoes, action="list", start=0, limit=10))
         if resposta.success:
             client_pks.update(int(r["client_pk"]) for r in resposta.results if r.get("client_pk"))
+        else:
+            recusadas.append(resposta)
 
     async def por_nome() -> None:
         if not nome:
@@ -143,6 +153,8 @@ async def buscar_clientes(
             for registro in resposta.results:
                 if registro.get("client_pk"):
                     client_pks.add(int(registro["client_pk"]))
+        else:
+            recusadas.append(resposta)
 
     await asyncio.gather(por_doc(), por_contrato(), por_nome())
 
@@ -151,6 +163,8 @@ async def buscar_clientes(
             ctx.controllr.client_list(corpo(where_eq("client.client_pk", client_pk), action="list", start=0, limit=1)),
             ctx.controllr.cpe_list_combo(corpo(where_eq("aaa_cpe.client_pk", client_pk), limit=20)),
         )
+        if not cliente_resp.success:
+            recusadas.append(cliente_resp)
         # "aaa_cpe.client_pk" — nome real da tabela é "aaa_cpe", não "cpe".
         cliente = cliente_resp.results[0] if cliente_resp.success and cliente_resp.results else {}
         # Busca por contrato não filtra client_status na query: filtra aqui.
@@ -181,7 +195,10 @@ async def buscar_clientes(
             return await montar(client_pk)
 
     montados = await asyncio.gather(*(montar_limitado(pk) for pk in sorted(client_pks)))
-    return {"success": True, "results": [m for m in montados if m is not None]}
+    resultados = [m for m in montados if m is not None]
+    if recusadas and not resultados:
+        raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível buscar os clientes.", recusadas[0]))
+    return {"success": True, "results": resultados}
 
 
 @router.get("/{client_pk}")
@@ -211,9 +228,15 @@ async def detalhe_cliente(client_pk: int, ctx: AuthContext = Depends(get_auth_co
         ctx.controllr.phone_list(corpo(where_eq("client_phone.client_pk", client_pk), sort="phone_pk", dir="ASC")),
     )
     cpes = cpes_resp.results if cpes_resp.success else []
+    # Listas que o Controllr recusou: o app avisa em vez de mostrar "nenhum".
+    falhas = [
+        nome
+        for nome, r in (("enderecos", enderecos_resp), ("conexoes", cpes_resp), ("telefones", telefones_resp))
+        if not r.success
+    ]
 
     contract_pks = {cpe["contract_pk"] for cpe in cpes if cpe.get("contract_pk") is not None}
-    contratos_por_pk = await _contratos_por_pk(ctx, contract_pks)
+    contratos_por_pk = await _contratos_por_pk(ctx, contract_pks, falhas)
     for cpe in cpes:
         contrato = contratos_por_pk.get(cpe.get("contract_pk"))
         if contrato:
@@ -236,4 +259,5 @@ async def detalhe_cliente(client_pk: int, ctx: AuthContext = Depends(get_auth_co
         "enderecos": enderecos_resp.results if enderecos_resp.success else [],
         "cpes": cpes,
         "telefones": telefones_resp.results if telefones_resp.success else [],
+        "falhas": falhas,
     }

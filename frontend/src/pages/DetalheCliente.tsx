@@ -15,6 +15,7 @@ import {
   type EnderecoDto,
   type OnuDto,
   type TelefoneDto,
+  type DetalheClienteResponse,
 } from '../api/client'
 import AcoesContato from '../components/AcoesContato'
 import LidoHa from '../components/LidoHa'
@@ -114,6 +115,7 @@ function DetalheClienteConteudo() {
   const [telefones, setTelefones] = useState<TelefoneDto[]>([])
   const [contratos, setContratos] = useState<ContratoDto[]>([])
   const [enderecos, setEnderecos] = useState<EnderecoDto[]>([])
+  const [falhas, setFalhas] = useState<NonNullable<DetalheClienteResponse['falhas']>>([])
   const [cpes, setCpes] = useState<CpeComboDto[]>([])
   const [resumosConexao, setResumosConexao] = useState<Record<number, ResumoConexao>>({})
   const [enderecoEditando, setEnderecoEditando] = useState<EnderecoDto | null>(null)
@@ -145,6 +147,7 @@ function DetalheClienteConteudo() {
       const ativos = semDesativados(resposta.contratos, resposta.cpes)
       setContratos(ativos.contratos)
       setEnderecos(resposta.enderecos)
+      setFalhas(resposta.falhas ?? [])
       setCpes(ativos.cpes)
       carregarResumosConexao(ativos.cpes)
     } catch (excecao) {
@@ -187,6 +190,10 @@ function DetalheClienteConteudo() {
   if (!Number.isFinite(pk)) {
     return <p className="detalhe-cliente-status">Cliente não encontrado.</p>
   }
+
+  // Lista vazia por falha não é "nenhum".
+  const textoVazio = (lista: (typeof falhas)[number], vazio: string) =>
+    falhas.includes(lista) ? 'Não foi possível consultar. Puxe a tela para atualizar.' : vazio
 
   const cpesComPk = cpes.filter((cpe) => cpe.cpe_pk != null)
   const status = statusDoCliente({
@@ -249,7 +256,7 @@ function DetalheClienteConteudo() {
             {aba === 'conexoes' && (
               <section className="detalhe-cliente-secao">
                 <h2>Conexões (CPE)</h2>
-                {cpes.length === 0 && <p className="detalhe-cliente-vazio">Nenhuma conexão encontrada.</p>}
+                {cpes.length === 0 && <p className="detalhe-cliente-vazio">{textoVazio('conexoes', 'Nenhuma conexão encontrada.')}</p>}
                 {cpes.map((cpe) => {
                   const resumo = cpe.cpe_pk != null ? resumosConexao[cpe.cpe_pk] : undefined
                   const sinal = nivelSinalOnu(resumo?.onu?.omddm_rx_power)
@@ -347,7 +354,7 @@ function DetalheClienteConteudo() {
             {aba === 'contratos' && (
               <section className="detalhe-cliente-secao">
                 <h2>Contratos</h2>
-                {contratos.length === 0 && <p className="detalhe-cliente-vazio">Nenhum contrato encontrado.</p>}
+                {contratos.length === 0 && <p className="detalhe-cliente-vazio">{textoVazio(falhas.includes('conexoes') ? 'conexoes' : 'contratos', 'Nenhum contrato encontrado.')}</p>}
                 {contratos.map((contrato, indice) => {
                   const chave = contrato.contract_pk ?? indice
                   return (
@@ -458,7 +465,7 @@ function DetalheClienteConteudo() {
               <>
                 <section className="detalhe-cliente-secao">
                   <h2>Telefones</h2>
-                  {telefones.length === 0 && <p className="detalhe-cliente-vazio">Nenhum telefone cadastrado.</p>}
+                  {telefones.length === 0 && <p className="detalhe-cliente-vazio">{textoVazio('telefones', 'Nenhum telefone cadastrado.')}</p>}
                   {telefones.map((tel) => (
                     <div key={tel.phone_pk} className="detalhe-cliente-item">
                       <strong>{tel.phone_identification ?? 'Telefone'}</strong>
@@ -484,7 +491,7 @@ function DetalheClienteConteudo() {
 
                 <section className="detalhe-cliente-secao">
                   <h2>Endereços</h2>
-                  {enderecos.length === 0 && <p className="detalhe-cliente-vazio">Nenhum endereço cadastrado.</p>}
+                  {enderecos.length === 0 && <p className="detalhe-cliente-vazio">{textoVazio('enderecos', 'Nenhum endereço cadastrado.')}</p>}
                   {enderecos.map((endereco) => (
                     <div key={endereco.address_pk} className="detalhe-cliente-item">
                       <strong>{endereco.address_identification ?? 'Endereço'}</strong>
@@ -616,11 +623,11 @@ function ModalEditarTelefone({
       <div className="detalhe-cliente-modal folha" onClick={(e) => e.stopPropagation()}>
         <h2>Editar telefone</h2>
 
-        <label>Identificação</label>
-        <input value={identificacao} onChange={(e) => setIdentificacao(e.target.value)} placeholder="ex.: Celular, WhatsApp" />
+        <label htmlFor="tel-editar-identificacao">Identificação</label>
+        <input id="tel-editar-identificacao" value={identificacao} onChange={(e) => setIdentificacao(e.target.value)} placeholder="ex.: Celular, WhatsApp" />
 
-        <label>Número</label>
-        <input type="tel" inputMode="tel" autoComplete="off" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="ex.: 11912345678" />
+        <label htmlFor="tel-editar-numero">Número</label>
+        <input id="tel-editar-numero" type="tel" inputMode="tel" autoComplete="off" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="ex.: 11912345678" />
 
         <div className="detalhe-cliente-modal-acoes">
           <button className="botao botao-secundario" onClick={onFechar}>Cancelar</button>
@@ -674,11 +681,11 @@ function ModalAdicionarTelefone({
       <div className="detalhe-cliente-modal folha" onClick={(e) => e.stopPropagation()}>
         <h2>Adicionar telefone</h2>
 
-        <label>Identificação</label>
-        <input value={identificacao} onChange={(e) => setIdentificacao(e.target.value)} placeholder="ex.: Celular, WhatsApp" />
+        <label htmlFor="tel-novo-identificacao">Identificação</label>
+        <input id="tel-novo-identificacao" value={identificacao} onChange={(e) => setIdentificacao(e.target.value)} placeholder="ex.: Celular, WhatsApp" />
 
-        <label>Número</label>
-        <input type="tel" inputMode="tel" autoComplete="off" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="ex.: 11912345678" />
+        <label htmlFor="tel-novo-numero">Número</label>
+        <input id="tel-novo-numero" type="tel" inputMode="tel" autoComplete="off" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="ex.: 11912345678" />
 
         <div className="detalhe-cliente-modal-acoes">
           <button className="botao botao-secundario" onClick={onFechar}>Cancelar</button>
