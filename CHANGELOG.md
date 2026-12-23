@@ -27,6 +27,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Descrição do problema:** fica no topo da OS, visível em todas as abas.
 - **Anexo no chamado:** sem internet, vai para a fila e sai quando a conexão voltar, como na OS.
 - **Formulários:** campos de endereço, telefone e observação de fatura com rótulo associado, para leitores de tela.
+- **Lista de OS:** cliente e endereço em linhas separadas, quantidade no título do dia, selo "Atrasada" sem repetir a data; se a atualização falhar, a última lista continua na tela.
+- **Clientes offline:** cartões mais baixos, tempo offline e última conexão na mesma linha, "Sem CTO gravada" junto do contrato, aviso quando a leitura do motivo falha e rótulo "Conexão" inteiro em celular estreito.
 - **Fonte única:** PPPoE, IP, serial, protocolo e coordenadas usam a mesma fonte do restante do app; só a senha à mostra segue monoespaçada.
 - **Dependências do app** atualizadas.
 

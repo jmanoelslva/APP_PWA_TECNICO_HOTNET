@@ -9,7 +9,7 @@ import Skeleton from '../components/Skeleton'
 import EstadoVazio from '../components/EstadoVazio'
 import EstadoErro from '../components/EstadoErro'
 import PullToRefresh from '../components/PullToRefresh'
-import { agruparPorDia, linkRota, osAtrasada, tempoAtraso } from '../utils/minhasOs'
+import { agruparPorDia, enderecoCurto, linkRota, osAtrasada } from '../utils/minhasOs'
 import { FILTRO_VAZIO, filtrarOs, filtroAtivo, tarefasDaLista, tecnicosDaLista, type FiltroOs, type FiltroQuando } from '../utils/filtroOs'
 import { CORES } from '../utils/cores'
 import './Suporte.css'
@@ -126,7 +126,7 @@ export default function Suporte() {
       <div className="suporte-tela tela-entrada">
         <CabecalhoTela icone={LuWrench} cor={CORES.suporte} titulo="OS" />
 
-        {carregando && (
+        {carregando && ordens.length === 0 && (
           <ul className="suporte-lista">
             {[0, 1, 2].map((i) => (
               <li key={i} className="ticket-card">
@@ -138,7 +138,7 @@ export default function Suporte() {
           </ul>
         )}
 
-        {!carregando && erro && (
+        {!carregando && erro && ordens.length === 0 && (
           <EstadoErro mensagem={erro} onTentarDeNovo={carregar} />
         )}
 
@@ -151,7 +151,7 @@ export default function Suporte() {
           />
         )}
 
-        {!carregando && !erro && ordens.length > 0 && (
+        {ordens.length > 0 && (
           <div className="suporte-filtros">
             <div className="suporte-busca">
               <LuSearch size={20} className="suporte-busca-icone" aria-hidden="true" />
@@ -226,6 +226,12 @@ export default function Suporte() {
               )}
             </div>
 
+            {/* Falha ao atualizar mantém a última lista lida. */}
+            {erro && (
+              <p className="suporte-erro" role="alert">
+                Não foi possível atualizar. Lista da última leitura.
+              </p>
+            )}
             <div className="suporte-resumo">
               <span>
                 {comFiltro ? `${filtradas.length} de ${ordens.length} OS` : `${ordens.length} OS`}
@@ -245,7 +251,7 @@ export default function Suporte() {
           </div>
         )}
 
-        {!carregando && !erro && ordens.length > 0 && filtradas.length === 0 && (
+        {ordens.length > 0 && filtradas.length === 0 && (
           <EstadoVazio
             icone={LuSearchX}
             titulo="Nenhuma OS com esses filtros"
@@ -254,17 +260,15 @@ export default function Suporte() {
           />
         )}
 
-        {!carregando &&
-          !erro &&
-          grupos.map((grupo) => (
+        {grupos.map((grupo) => (
             <section key={grupo.rotulo} className="suporte-grupo">
-              <h2 className="suporte-grupo-titulo">{grupo.rotulo}</h2>
+              <h2 className="suporte-grupo-titulo">{`${grupo.rotulo} · ${grupo.ordens.length}`}</h2>
               <ul className="suporte-lista suporte-lista-os">
                 {grupo.ordens.map((os) => {
                   const status = selo(os)
                   const hora = os.op_date_sched?.slice(11, 16)
                   const atrasada = osAtrasada(os)
-                  const local = [os.client_complete_name, os.address_neighborhood?.trim()].filter(Boolean).join(' · ')
+                  const endereco = enderecoCurto(os)
                   const rota = linkRota(null, os)
                   return (
                     <li
@@ -280,7 +284,8 @@ export default function Suporte() {
                         <span className="ticket-assunto">
                           {os.task_name ?? (os.op_desc?.trim() || `OS do chamado #${os.ticket_pk ?? '-'}`)}
                         </span>
-                        {local && <span className="ticket-cliente">{local}</span>}
+                        {os.client_complete_name && <span className="ticket-cliente">{os.client_complete_name}</span>}
+                        {endereco && <span className="os-linha-endereco">{endereco}</span>}
                         {tecnicos.length > 1 && (
                           <span className="os-linha-tecnico">
                             <LuUser size={14} aria-hidden="true" />
@@ -288,10 +293,10 @@ export default function Suporte() {
                           </span>
                         )}
                         <span className="os-linha-selos">
-                          {atrasada && os.op_date_sched && (
+                          {atrasada && (
                             <span className="ticket-status-badge os-selo-atraso">
                               <LuClock size={13} aria-hidden="true" />
-                              Atrasada {tempoAtraso(os.op_date_sched)}
+                              Atrasada
                             </span>
                           )}
                           <span className={`ticket-status-badge ${status.classe}`}>{status.texto}</span>

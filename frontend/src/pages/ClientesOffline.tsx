@@ -240,18 +240,21 @@ export default function ClientesOffline() {
 
   function cartao({ cpe, instante, motivo }: ItemOffline) {
     const dp = cpe.dp_pk != null ? dpsPorPk.get(cpe.dp_pk) : undefined
+    // Lido, mas sem resposta: diferente de ainda pendente.
+    const motivoFalhou = !motivo && !!cpe.username && motivos.has(cpe.username)
+    const contrato = cpe.contract_number ?? cpe.contract_pk
+    const identificacao = [contrato != null && `Contrato ${contrato}`, cpe.username, !cpe.dp_name && 'Sem CTO gravada']
     const nestaCto = cpe.dp_pk != null ? offlinePorCto.get(cpe.dp_pk) : undefined
     return (
       <li key={cpe.pk} className="clientes-offline-card">
-        <div className="clientes-offline-topo">
-          <strong>{cpe.client_complete_name ?? cpe.username ?? `CPE #${cpe.pk}`}</strong>
+        <strong className="clientes-offline-nome">{cpe.client_complete_name ?? cpe.username ?? `CPE #${cpe.pk}`}</strong>
+        <p className="clientes-offline-ultima">
           <span className="clientes-offline-tempo">{tempoOffline(instante)}</span>
-        </div>
-        {instante != null && (
-          <p className="clientes-offline-ultima">Última conexão: {formatarDataHora(cpe.date_acct || cpe.date_auth)}</p>
-        )}
+          {instante != null && ` · desde ${formatarDataHora(cpe.date_acct || cpe.date_auth)}`}
+        </p>
         {motivo && <SeloMotivo motivo={motivo} passo />}
-        {cpe.dp_name ? (
+        {motivoFalhou && <p className="clientes-offline-sem-motivo">Não foi possível consultar o motivo.</p>}
+        {cpe.dp_name && (
           <div className="clientes-offline-cto">
             <i style={{ background: dp?.cor || '#555555' }} aria-hidden="true" />
             <span>
@@ -260,13 +263,8 @@ export default function ClientesOffline() {
             </span>
             {nestaCto && <em className="clientes-offline-selo">{nestaCto} nesta CTO</em>}
           </div>
-        ) : (
-          <div className="clientes-offline-cto clientes-offline-sem-cto">Sem CTO gravada</div>
         )}
-        <p>
-          {(cpe.contract_number ?? cpe.contract_pk) != null && `Contrato ${cpe.contract_number ?? cpe.contract_pk}`}
-          {cpe.username && ` · ${cpe.username}`}
-        </p>
+        <p>{identificacao.filter(Boolean).join(' · ')}</p>
         {/* Uma linha só: ícone em cima, rótulo curto embaixo, colunas iguais. */}
         <div className="grade-acoes">
           <Link className="grade-acao acao-rede" to={`/conexao?cpe_pk=${cpe.pk}`} viewTransition>

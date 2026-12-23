@@ -631,7 +631,7 @@ h3,
   gap: 4px;
   min-height: 60px;
   margin: 0;
-  padding: 6px 2px;
+  padding: 6px 0;
   border-radius: 12px;
   /* Neutro em todas as telas: a cor fica para o estado, não para a ação. */
   border: 1px solid var(--cor-borda);
