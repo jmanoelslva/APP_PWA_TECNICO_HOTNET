@@ -100,6 +100,12 @@ export function listarFila(): Promise<AnexoNaFila[]> {
   return transacao('readonly', (loja) => loja.getAll() as IDBRequest<AnexoNaFila[]>)
 }
 
+/** Anexos deste técnico ainda na fila para o chamado. */
+export async function filaDoChamado(ticketPk: number): Promise<AnexoNaFila[]> {
+  if (typeof indexedDB === 'undefined') return []
+  return (await listarFila()).filter((item) => ehMeu(item) && item.ticketPk === ticketPk)
+}
+
 function remover(id: number): Promise<undefined> {
   return transacao('readwrite', (loja) => loja.delete(id) as IDBRequest<undefined>)
 }

@@ -253,3 +253,16 @@
   border-left: 1px solid var(--cor-borda-suave);
   color: var(--cor-primaria);
 }
+
+.suporte-select-tecnico {
+  grid-column: 1 / -1;
+}
+
+.os-linha-tecnico {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--cor-texto-secundario);
+}

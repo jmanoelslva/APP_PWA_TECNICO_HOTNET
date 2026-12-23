@@ -35,3 +35,13 @@ describe('MENSAGENS_CLIENTE', () => {
     expect(MENSAGENS_CLIENTE[0].texto('Maria', '')).toBe('Olá, Maria! Sou o técnico da HOTNET e estou a caminho do seu endereço.')
   })
 })
+
+describe('mensagem de conclusão', () => {
+  it('retirada não diz que a internet está funcionando', () => {
+    const concluido = MENSAGENS_CLIENTE.find((m) => m.chave === 'concluido')!
+    expect(concluido.texto('Maria', 'Pedro', true)).toBe(
+      'Olá, Maria! Sou Pedro, técnico da HOTNET, e informo que a retirada do equipamento foi concluída. Qualquer dúvida, fale com a HOTNET.',
+    )
+    expect(concluido.texto('Maria', 'Pedro')).toContain('sua internet está funcionando')
+  })
+})

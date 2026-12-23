@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { LuCamera, LuCircleCheck, LuPhone, LuCopy, LuEye, LuEyeOff, LuLocateFixed, LuMapPin, LuMessageCircle, LuNavigation, LuPaperclip, LuPencil, LuPlay } from 'react-icons/lu'
+import { LuCamera, LuCircleCheck, LuPhone, LuCopy, LuEye, LuEyeOff, LuLocateFixed, LuMapPin, LuMessageCircle, LuNavigation, LuPaperclip, LuPencil, LuPlay, LuRefreshCw } from 'react-icons/lu'
 import { usePermissao } from '../auth/usePermissao'
 import ModalEditarEndereco, { type AbaEndereco } from '../components/ModalEditarEndereco'
 import Abas, { useAbaLembrada, type Aba } from '../components/Abas'
@@ -63,7 +63,9 @@ import {
 } from '../utils/formatacao'
 import { linkRota, osAtrasada, quandoOs, tempoAtraso } from '../utils/minhasOs'
 import { comprimirImagem } from '../utils/imagem'
-import { EVENTO_FILA, ehFalhaDeRede, enfileirarAnexo, type DetalheEventoFila } from '../utils/filaAnexos'
+import { anexosDoChamado, ehImagem, ehVideo, temFotoDoAtendimento } from '../utils/anexos'
+import { escolherContrato, escolherEndereco } from '../utils/dadosDaOs'
+import { EVENTO_FILA, ehFalhaDeRede, enfileirarAnexo, filaDoChamado, type DetalheEventoFila } from '../utils/filaAnexos'
 import { lerRascunhoFinalizacao, salvarRascunhoFinalizacao } from '../utils/rascunhoFinalizacao'
 import './DetalheOrdemServico.css'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
@@ -78,6 +80,9 @@ interface AnexoEnviado {
   /** Id na fila de anexos (utils/filaAnexos.ts), quando foi para a fila. */
   filaId?: number
 }
+
+// Miniaturas do chamado na aba Finalizar; o restante fica no chamado.
+const MAX_ANEXOS = 9
 
 const TEXTO_SITUACAO_ANEXO: Record<AnexoEnviado['situacao'], string> = {
   enviando: 'Enviando…',
@@ -252,6 +257,16 @@ function DetalheOrdemServicoConteudo() {
   // Offline: causa lida na ONU/OLT (mesma consulta do Clientes Offline).
   const [motivoOs, setMotivoOs] = useState<MotivoOfflineDto | undefined>(undefined)
   const [carregandoOnu, setCarregandoOnu] = useState(false)
+  // Consulta que falhou não é defeito do cliente: aparece como "Não foi possível consultar".
+  const [falhas, setFalhas] = useState({ cpe: false, onu: false, online: false, cliente: false, anexos: false })
+  const falhou = (parcial: Partial<typeof falhas>) => setFalhas((atuais) => ({ ...atuais, ...parcial }))
+  const [carregandoCpe, setCarregandoCpe] = useState(true)
+  const [carregandoCliente, setCarregandoCliente] = useState(true)
+  const [anexosLidos, setAnexosLidos] = useState(false)
+  // OS sem endereço: o app usa o primeiro do cadastro e avisa.
+  const [enderecoPresumido, setEnderecoPresumido] = useState(false)
+  // OS sem conexão definida e cliente com mais de uma.
+  const [conexoesPossiveis, setConexoesPossiveis] = useState(1)
   const [onuLidaEm, setOnuLidaEm] = useState<number | null>(null)
   const [eventos, setEventos] = useState<OperacaoDto[]>([])
   const [carregando, setCarregando] = useState(true)
@@ -269,6 +284,7 @@ function DetalheOrdemServicoConteudo() {
   const [enviandoAnexo, setEnviandoAnexo] = useState(false)
   // Prévia do próprio arquivo, sem esperar o Controllr.
   const [anexosEnviados, setAnexosEnviados] = useState<AnexoEnviado[]>([])
+  const [semMiniatura, setSemMiniatura] = useState<ReadonlySet<string>>(new Set())
   const urlsPreviaRef = useRef<string[]>([])
 
   const inputArquivoRef = useRef<HTMLInputElement>(null)
@@ -283,10 +299,32 @@ function DetalheOrdemServicoConteudo() {
       setAnexosEnviados((atuais) =>
         atuais.map((a) => (a.filaId === id ? { ...a, situacao: resultado === 'enviado' ? 'enviado' : 'erro' } : a)),
       )
+      if (resultado === 'enviado') recarregarEventos()
     }
     window.addEventListener(EVENTO_FILA, aoMudarFila)
     return () => window.removeEventListener(EVENTO_FILA, aoMudarFila)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Anexos que ficaram na fila em outra visita à tela.
+  useEffect(() => {
+    if (!Number.isFinite(pk)) return
+    let cancelado = false
+    filaDoChamado(pk)
+      .then((itens) => {
+        if (cancelado) return
+        const daFila = itens.map((item): AnexoEnviado => {
+          const previa = item.tipo.startsWith('image/') && !item.tipo.startsWith('image/svg') ? URL.createObjectURL(item.arquivo) : null
+          if (previa) urlsPreviaRef.current.push(previa)
+          return { id: -item.id, nome: item.nome, previa, situacao: 'fila', filaId: item.id }
+        })
+        setAnexosEnviados((atuais) => [...atuais, ...daFila.filter((f) => !atuais.some((a) => a.filaId === f.filaId))])
+      })
+      .catch(() => {})
+    return () => {
+      cancelado = true
+    }
+  }, [pk])
 
   useEffect(() => {
     if (!Number.isFinite(pk)) return
@@ -317,50 +355,19 @@ function DetalheOrdemServicoConteudo() {
         buscarDetalheCliente(os.client_pk)
           .then((resposta) => {
             setTelefone(extrairTelefones(resposta.cliente.client_phones))
-            const contratoDaOs = resposta.contratos.find((c) => c.contract_pk === os.contract_pk)
-            setContrato(contratoDaOs ?? resposta.contratos[0] ?? null)
+            setContrato(escolherContrato(os, resposta.contratos))
             // Endereço completo (a OS só traz o resumo).
-            const enderecoDaOs = resposta.enderecos.find((e) => e.address_pk === os.address_pk)
-            setEndereco(enderecoDaOs ?? resposta.enderecos[0] ?? null)
+            const escolha = escolherEndereco(os, resposta.enderecos)
+            setEndereco(escolha.endereco)
+            setEnderecoPresumido(escolha.presumido)
+            falhou({ cliente: false })
           })
-          .catch(() => {})
-        // Conexão da OS primeiro; contrato ou cliente só se a OS não trouxer.
-        buscarCpe(
-          os.cpe_pk
-            ? { cpe_pk: os.cpe_pk }
-            : os.contract_pk
-              ? { contract_pk: os.contract_pk }
-              : { client_pk: os.client_pk },
-        )
-          .then((resposta) => {
-            const cpeDaOs = resposta.results[0] ?? null
-            setCpe(cpeDaOs)
-            setCpeOnline(null)
-            setMotivoOs(undefined)
-            if (cpeDaOs?.pk) {
-              buscarSessaoOnlineCpe(cpeDaOs.pk)
-                .then((sessao) => {
-                  const online = sessao.results.length > 0
-                  setCpeOnline(online)
-                  if (!online && cpeDaOs.username) {
-                    motivosOffline([cpeDaOs.username])
-                      .then((resposta) => setMotivoOs(resposta.results[0]))
-                      .catch(() => {})
-                  }
-                })
-                .catch(() => setCpeOnline(false))
-            }
-            if (!cpeDaOs?.username) return
-            setCarregandoOnu(true)
-            buscarOnu({ username: cpeDaOs.username })
-              .then((respostaOnu) => {
-                setOnuOs(respostaOnu.results[0] ?? null)
-                setOnuLidaEm(Date.now())
-              })
-              .catch(() => setOnuOs(null))
-              .finally(() => setCarregandoOnu(false))
-          })
-          .catch(() => {})
+          .catch(() => falhou({ cliente: true }))
+          .finally(() => setCarregandoCliente(false))
+        carregarConexao(os)
+      } else {
+        setCarregandoCliente(false)
+        setCarregandoCpe(false)
       }
     } catch (excecao) {
       setErro(excecao instanceof ApiError ? excecao.message : 'Não foi possível carregar esta OS.')
@@ -369,15 +376,95 @@ function DetalheOrdemServicoConteudo() {
     }
   }
 
+  function carregarConexao(os: OrdemServicoDto) {
+    // Conexão da OS primeiro; contrato ou cliente só se a OS não trouxer.
+    buscarCpe(
+      os.cpe_pk
+        ? { cpe_pk: os.cpe_pk }
+        : os.contract_pk
+          ? { contract_pk: os.contract_pk }
+          : { client_pk: os.client_pk },
+    )
+      .then((resposta) => {
+        const cpeDaOs = resposta.results[0] ?? null
+        setCpe(cpeDaOs)
+        setConexoesPossiveis(resposta.results.length)
+        setCpeOnline(null)
+        setMotivoOs(undefined)
+        falhou({ cpe: false })
+        lerRede(cpeDaOs)
+      })
+      .catch(() => falhou({ cpe: true }))
+      .finally(() => setCarregandoCpe(false))
+  }
+
+  /** Sessão PPPoE e sinal da ONU. O que já foi lido fica na tela até a resposta nova. */
+  function lerRede(conexao: CpeDto | null) {
+    if (conexao?.pk) {
+      buscarSessaoOnlineCpe(conexao.pk)
+        .then((sessao) => {
+          const online = sessao.results.length > 0
+          setCpeOnline(online)
+          falhou({ online: false })
+          if (!online && conexao.username) {
+            motivosOffline([conexao.username])
+              .then((resposta) => setMotivoOs(resposta.results[0]))
+              .catch(() => {})
+          }
+        })
+        .catch(() => falhou({ online: true }))
+    }
+    if (!conexao?.username) return
+    setCarregandoOnu(true)
+    buscarOnu({ username: conexao.username })
+      .then((respostaOnu) => {
+        setOnuOs(respostaOnu.results[0] ?? null)
+        setOnuLidaEm(Date.now())
+        falhou({ onu: false })
+      })
+      .catch(() => falhou({ onu: true }))
+      .finally(() => setCarregandoOnu(false))
+  }
+
+  /** Item sem consulta no "Antes de finalizar": repete só a consulta que falhou. */
+  function tentarDeNovo(item: ItemFechamento) {
+    if (item.chave === 'foto') return recarregarEventos()
+    if (item.chave === 'endereco') return void carregar()
+    if (cpe) return lerRede(cpe)
+    if (!osAtual) return
+    setCarregandoCpe(true)
+    carregarConexao(osAtual)
+  }
+
   // Recarrega só os eventos após uma ação.
   function recarregarEventos() {
     listarMensagensTicket(pk)
-      .then((resposta) => setEventos(resposta.results))
-      .catch(() => {})
+      .then((resposta) => {
+        setEventos(resposta.results)
+        setAnexosLidos(true)
+        falhou({ anexos: false })
+        // Os enviados nesta visita já vêm na lista do chamado.
+        setAnexosEnviados((atuais) => atuais.filter((a) => a.situacao !== 'enviado'))
+      })
+      .catch(() => falhou({ anexos: true }))
   }
 
   // Atalho de cada item pendente do "Antes de finalizar" para a tela que corrige.
   function acaoFechamento(item: ItemFechamento) {
+    if (item.situacao === 'falha') {
+      return (
+        <button type="button" className="pronto-fechar-acao acao-registro" onClick={() => tentarDeNovo(item)}>
+          Repetir
+        </button>
+      )
+    }
+    if (item.chave === 'foto') {
+      return (
+        <button type="button" className="pronto-fechar-acao acao-registro" disabled={enviandoAnexo} onClick={() => inputCameraRef.current?.click()}>
+          Tirar foto
+        </button>
+      )
+    }
     if (item.chave === 'endereco') {
       if (!endereco) return null
       return (
@@ -534,6 +621,7 @@ function DetalheOrdemServicoConteudo() {
       await enviarAnexoTicket(pk, arquivo)
       situacao('enviado')
       toast('Anexo enviado.', 'sucesso')
+      recarregarEventos()
     } catch (excecao) {
       if (ehFalhaDeRede(excecao)) {
         await paraFila()
@@ -564,8 +652,13 @@ function DetalheOrdemServicoConteudo() {
   const telefonesOs = separarTelefones(telefone).filter((n) => linkLigar(n))
   const protocolo = ticket?.ticket_protocol ?? osAtual?.ticket_protocol
   // Retirada de equipamento não tem o que conferir na rede.
+  const retirada = ehRetirada(osAtual?.task_name)
+  const anexos = anexosDoChamado(eventos)
+  const temFoto =
+    temFotoDoAtendimento(anexos, osAtual ? dataEtapa(eventos, osAtual, ETAPAS[1]) : undefined) ||
+    anexosEnviados.some((a) => a.previa && (a.situacao === 'enviado' || a.situacao === 'fila'))
   const itensFechamento =
-    osAtual && !encerrada && !ehRetirada(osAtual.task_name)
+    osAtual && !encerrada && !retirada
       ? verificarFechamento({
           cpe,
           onu: onuOs,
@@ -573,6 +666,14 @@ function DetalheOrdemServicoConteudo() {
           online: cpe ? cpeOnline : false,
           clientPk: osAtual.client_pk,
           endereco,
+          carregandoCpe,
+          carregandoCliente,
+          falhaCpe: falhas.cpe,
+          falhaOnu: falhas.onu,
+          falhaOnline: falhas.online,
+          falhaCliente: falhas.cliente,
+          temFoto: temFoto || (anexosLidos ? false : null),
+          falhaAnexos: falhas.anexos && !anexosLidos,
         })
       : []
   const pendencias = pendenciasFechamento(itensFechamento)
@@ -628,6 +729,18 @@ function DetalheOrdemServicoConteudo() {
               </div>
               {osAtual.client_complete_name && <span className="detalhe-ordem-subtitulo">{osAtual.client_complete_name}</span>}
               {!encerrada && situacao && <SeloMotivo motivo={situacao} passo />}
+              {ticket?.ticket_desc?.trim() && (
+                <div className="detalhe-ordem-problema">
+                  <h2>Descrição do problema</h2>
+                  <p className="detalhe-ordem-descricao">{ticket.ticket_desc.trim()}</p>
+                </div>
+              )}
+              {osAtual.op_obs?.trim() && (
+                <div className="detalhe-ordem-problema">
+                  <h2>Observação</h2>
+                  <p className="detalhe-ordem-descricao">{osAtual.op_obs.trim()}</p>
+                </div>
+              )}
               {/* Dados da OS em lista rótulo/valor, uma linha cada (sem quebra). */}
               <dl className="detalhe-ordem-dados">
                 {osAtual.op_date_sched && (
@@ -697,6 +810,11 @@ function DetalheOrdemServicoConteudo() {
                   <LuMessageCircle size={22} /> Chamado
                 </Link>
               </div>
+              {enderecoPresumido && (
+                <p className="detalhe-ordem-aviso" role="status">
+                  A OS não informa o endereço. O app mostra o primeiro do cadastro. Verificar com o cliente antes de ir.
+                </p>
+              )}
               {/* Vários números: fora da grade, uma linha por número (na grade
                   os botões ficavam estreitos e o número cortava). */}
               {telefonesOs.length > 1 && (
@@ -735,23 +853,6 @@ function DetalheOrdemServicoConteudo() {
 
             {aba === 'resumo' && (
               <>
-                {(ticket?.ticket_desc || osAtual.op_obs) && (
-                  <div className="detalhe-ordem-card">
-                    {ticket?.ticket_desc && (
-                      <>
-                        <h2>Descrição do problema</h2>
-                        <p className="detalhe-ordem-descricao">{ticket.ticket_desc}</p>
-                      </>
-                    )}
-                    {osAtual.op_obs && (
-                      <>
-                        <h2>Observação</h2>
-                        <p className="detalhe-ordem-descricao">{osAtual.op_obs}</p>
-                      </>
-                    )}
-                  </div>
-                )}
-
                 {!encerrada && linkWhatsappComTexto(telefone, '') && (
                   <div className="detalhe-ordem-card">
                     <h2>Avisar o cliente</h2>
@@ -759,7 +860,7 @@ function DetalheOrdemServicoConteudo() {
                       {MENSAGENS_CLIENTE.map((mensagem) => (
                         <a
                           key={mensagem.chave}
-                          href={linkWhatsappComTexto(telefone, mensagem.texto(primeiroNome(osAtual.client_complete_name), nomeExibicao(tecnico))) ?? undefined}
+                          href={linkWhatsappComTexto(telefone, mensagem.texto(primeiroNome(osAtual.client_complete_name), nomeExibicao(tecnico), retirada)) ?? undefined}
                           target="_blank"
                           rel="noreferrer"
                           className="detalhe-ordem-mensagem acao-contato"
@@ -860,6 +961,12 @@ function DetalheOrdemServicoConteudo() {
                 <div className="detalhe-ordem-card">
                   <h2>Conexão</h2>
                   {cpe?.pk && <SeloQuedas cpePk={cpe.pk} />}
+                  {falhas.cpe && !cpe && <p className="detalhe-ordem-aviso">Não foi possível consultar a conexão. Puxe a tela para atualizar.</p>}
+                  {!osAtual.cpe_pk && conexoesPossiveis > 1 && (
+                    <p className="detalhe-ordem-aviso">
+                      A OS não informa a conexão e há {conexoesPossiveis} possíveis. Verificar se este é o usuário correto.
+                    </p>
+                  )}
                   <div className="detalhe-ordem-linha-campo">
                     <span>Usuário</span>
                     <div className="detalhe-ordem-campo-valor">
@@ -899,11 +1006,11 @@ function DetalheOrdemServicoConteudo() {
                     <span>Porta da CTO</span>
                     <strong>{cpe?.dp_port ?? '—'}</strong>
                   </div>
-                  {(onuOs || carregandoOnu) && (
+                  {(onuOs || carregandoOnu || falhas.onu) && (
                     <div className="detalhe-ordem-linha-campo">
                       <span>Sinal ONU</span>
-                      {carregandoOnu ? (
-                        <strong>Consultando…</strong>
+                      {!onuOs ? (
+                        <strong>{carregandoOnu ? 'Consultando…' : 'Não foi possível consultar'}</strong>
                       ) : (
                         <span className={`detalhe-ordem-sinal ${nivelSinalOnu(onuOs?.omddm_rx_power)}`}>
                           {onuOs?.omddm_rx_power != null
@@ -913,10 +1020,22 @@ function DetalheOrdemServicoConteudo() {
                       )}
                     </div>
                   )}
-                  {onuOs && (
-                    <p className="detalhe-ordem-lido">
-                      <LidoHa momento={onuLidaEm} />
-                    </p>
+                  {cpe?.username && (
+                    <div className="detalhe-ordem-leitura">
+                      <span role="status">
+                        {onuOs && falhas.onu && !carregandoOnu ? 'A nova leitura falhou. ' : ''}
+                        {onuOs && <LidoHa momento={onuLidaEm} />}
+                      </span>
+                      <button
+                        type="button"
+                        className="botao botao-secundario botao-pequeno"
+                        disabled={carregandoOnu}
+                        aria-busy={carregandoOnu}
+                        onClick={() => lerRede(cpe)}
+                      >
+                        <LuRefreshCw size={16} aria-hidden="true" /> Ler sinal
+                      </button>
+                    </div>
                   )}
                 </div>
               </>
@@ -955,7 +1074,8 @@ function DetalheOrdemServicoConteudo() {
                       <LuPaperclip size={20} /> {enviandoAnexo ? 'Enviando…' : 'Arquivo'}
                     </button>
                   </div>
-                  {anexosEnviados.length > 0 && (
+                  {falhas.anexos && !anexosLidos && <p className="detalhe-ordem-aviso">Não foi possível consultar os anexos do chamado.</p>}
+                  {(anexosEnviados.length > 0 || anexos.length > 0) && (
                     <ul className="detalhe-ordem-anexos">
                       {anexosEnviados.map((anexo) => (
                         <li key={anexo.id} className={`detalhe-ordem-anexo detalhe-ordem-anexo-${anexo.situacao}`}>
@@ -970,7 +1090,31 @@ function DetalheOrdemServicoConteudo() {
                           <span className="detalhe-ordem-anexo-situacao">{TEXTO_SITUACAO_ANEXO[anexo.situacao]}</span>
                         </li>
                       ))}
+                      {anexos.slice(0, MAX_ANEXOS).map((anexo) => (
+                        <li key={anexo.pk}>
+                          <Link to={`/suporte/${pk}`} className="detalhe-ordem-anexo detalhe-ordem-anexo-enviado" aria-label={`Abrir no chamado: ${anexo.nome}`} viewTransition>
+                            {ehImagem(anexo.nome) && !semMiniatura.has(anexo.nome) ? (
+                              <img
+                                src={`/api/suporte/tickets/${pk}/anexos/${encodeURIComponent(anexo.nome)}`}
+                                alt=""
+                                loading="lazy"
+                                className="detalhe-ordem-anexo-previa"
+                                onError={() => setSemMiniatura((atual) => new Set(atual).add(anexo.nome))}
+                              />
+                            ) : (
+                              <span className="detalhe-ordem-anexo-icone">{ehVideo(anexo.nome) ? <LuPlay size={22} /> : <LuPaperclip size={22} />}</span>
+                            )}
+                            <span className="detalhe-ordem-anexo-nome">{quandoOs(anexo.quando) ?? anexo.nome}</span>
+                            <span className="detalhe-ordem-anexo-situacao">No chamado</span>
+                          </Link>
+                        </li>
+                      ))}
                     </ul>
+                  )}
+                  {anexos.length > MAX_ANEXOS && (
+                    <Link to={`/suporte/${pk}`} className="botao botao-secundario botao-pequeno detalhe-ordem-ver-anexos" viewTransition>
+                      Ver os {anexos.length} anexos no chamado
+                    </Link>
                   )}
                 </div>
               </>
@@ -1038,6 +1182,8 @@ function DetalheOrdemServicoConteudo() {
                     if (proximaEtapa.chave === 'finalizar' && !observacaoEtapa.trim() && osAtual?.op_pk) {
                       setObservacaoEtapa(lerRascunhoFinalizacao(osAtual.op_pk))
                     }
+                    // O reparo pode ter mudado o sinal desde que a tela abriu.
+                    if (proximaEtapa.chave === 'finalizar') lerRede(cpe)
                     setAcaoConfirmando({ etapa: proximaEtapa.chave, desfazer: false })
                   }}
                 >
@@ -1107,7 +1253,7 @@ function DetalheOrdemServicoConteudo() {
                 <p className="detalhe-ordem-rascunho">Rascunho salvo neste aparelho</p>
               )}
               {acaoConfirmando.etapa === 'finalizar' && !acaoConfirmando.desfazer && osAtual?.op_pk && (
-                <SinalAntesDepois ticketPk={pk} opOsPk={osAtual.op_pk} rxAgora={onuOs?.omddm_rx_power} />
+                <SinalAntesDepois ticketPk={pk} opOsPk={osAtual.op_pk} rxAgora={onuOs?.omddm_rx_power} lidoEm={onuLidaEm} lendo={carregandoOnu} falhou={falhas.onu} />
               )}
               <div className="detalhe-ordem-modal-acoes">
                 <button

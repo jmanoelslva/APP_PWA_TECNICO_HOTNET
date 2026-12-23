@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { LuClock, LuNavigation, LuSearch, LuSearchX, LuWrench, LuX } from 'react-icons/lu'
+import { LuClock, LuNavigation, LuSearch, LuSearchX, LuUser, LuWrench, LuX } from 'react-icons/lu'
 import { ApiError, listarTodasOrdensServico, type OrdemServicoDto } from '../api/client'
 import FiltroSegmentado from '../components/FiltroSegmentado'
 import LidoHa from '../components/LidoHa'
@@ -10,7 +10,7 @@ import EstadoVazio from '../components/EstadoVazio'
 import EstadoErro from '../components/EstadoErro'
 import PullToRefresh from '../components/PullToRefresh'
 import { agruparPorDia, linkRota, osAtrasada, tempoAtraso } from '../utils/minhasOs'
-import { FILTRO_VAZIO, filtrarOs, filtroAtivo, tarefasDaLista, type FiltroOs, type FiltroQuando } from '../utils/filtroOs'
+import { FILTRO_VAZIO, filtrarOs, filtroAtivo, tarefasDaLista, tecnicosDaLista, type FiltroOs, type FiltroQuando } from '../utils/filtroOs'
 import { CORES } from '../utils/cores'
 import './Suporte.css'
 
@@ -90,6 +90,7 @@ export default function Suporte() {
   }, [filtro])
 
   const tarefas = useMemo(() => tarefasDaLista(ordens), [ordens])
+  const tecnicos = useMemo(() => tecnicosDaLista(ordens), [ordens])
   const filtradas = useMemo(() => filtrarOs(ordens, filtro), [ordens, filtro])
   const grupos = useMemo(() => agruparPorDia(filtradas), [filtradas])
   const comFiltro = filtroAtivo(filtro)
@@ -207,6 +208,22 @@ export default function Suporte() {
                   </option>
                 ))}
               </select>
+              {/* Só para quem vê OS de mais de um técnico. */}
+              {(tecnicos.length > 1 || filtro.tecnico) && (
+                <select
+                  className="campo suporte-select-tecnico"
+                  value={filtro.tecnico}
+                  onChange={(e) => mudar({ tecnico: e.target.value })}
+                  aria-label="Técnico"
+                >
+                  <option value="">Todos os técnicos</option>
+                  {[...new Set([...tecnicos, ...(filtro.tecnico ? [filtro.tecnico] : [])])].map((tecnico) => (
+                    <option key={tecnico} value={tecnico}>
+                      {tecnico}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             <div className="suporte-resumo">
@@ -264,6 +281,12 @@ export default function Suporte() {
                           {os.task_name ?? (os.op_desc?.trim() || `OS do chamado #${os.ticket_pk ?? '-'}`)}
                         </span>
                         {local && <span className="ticket-cliente">{local}</span>}
+                        {tecnicos.length > 1 && (
+                          <span className="os-linha-tecnico">
+                            <LuUser size={14} aria-hidden="true" />
+                            {os.staff_username?.trim() || 'Sem técnico'}
+                          </span>
+                        )}
                         <span className="os-linha-selos">
                           {atrasada && os.op_date_sched && (
                             <span className="ticket-status-badge os-selo-atraso">

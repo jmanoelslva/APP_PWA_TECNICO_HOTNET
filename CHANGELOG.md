@@ -14,16 +14,25 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Permissões de firmware:** "Enviar firmware" (enviar, criar pasta e renomear) e "Excluir firmware" podem ser liberadas por perfil ou por técnico em Permissões; começam bloqueadas e o admin continua com tudo.
 - **Mover firmware:** arquivos e pastas mudam de lugar pelo menu do item, com registro na auditoria.
 - **Observação do firmware:** texto curto (até 200 caracteres) abaixo do arquivo, como a versão de hardware atendida; acompanha o arquivo ao mover ou renomear.
+- **OS, anexos do chamado:** a aba Finalizar mostra os anexos já enviados e os que estão na fila, mesmo de outra visita.
+- **OS, foto do atendimento:** novo aviso em "Antes de finalizar", sem impedir a finalização.
+- **OS, Ler sinal:** botão na aba Acesso atualiza só a sessão e o sinal da ONU.
+- **Lista de OS, técnico:** quem vê OS de mais de um técnico passa a ver o responsável e a filtrar por ele.
 - **Selos nos firmwares:** Beta e Intermediário aparecem na lista, lidos do nome do arquivo.
 
 ### Alterado
 
 - **Download de firmware:** tocar no arquivo mostra nome, tamanho e observação antes de baixar.
 - **Busca de firmwares:** também encontra pastas.
+- **Descrição do problema:** fica no topo da OS, visível em todas as abas.
 
 ### Corrigido
 
 - **Auditoria de firmwares:** excluir ou renomear uma pasta aparece como ação em pasta, e não em arquivo.
+- **Sinal ao finalizar a OS:** a leitura é refeita ao abrir a janela e mostra a hora em que foi feita.
+- **Consulta que falha na OS:** aparece como "Não foi possível consultar", com nova tentativa, e não como defeito do cliente nem como pendência na auditoria.
+- **Endereço, contrato e conexão da OS:** o app não troca mais pelo primeiro do cadastro sem avisar.
+- **Mensagem "Concluído":** em OS de retirada, informa a retirada do equipamento em vez de dizer que a internet está funcionando.
 
 ## [1.46.0] - 2026-12-19
 

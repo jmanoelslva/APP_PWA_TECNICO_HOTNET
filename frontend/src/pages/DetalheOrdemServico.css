@@ -636,3 +636,53 @@ html body:has(.detalhe-ordem-barra-acao) {
 .detalhe-ordem-copiar svg {
   color: var(--cor-texto-terciario);
 }
+
+.detalhe-ordem-problema h2 {
+  margin: 0 0 4px;
+}
+
+.detalhe-ordem-problema .detalhe-ordem-descricao {
+  margin: 0;
+  font-size: 15px;
+}
+
+.detalhe-ordem-aviso {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--cor-texto);
+  background: color-mix(in srgb, var(--cor-alerta) 14%, var(--cor-superficie));
+}
+
+.detalhe-ordem-cabecalho .detalhe-ordem-aviso {
+  margin: 0;
+}
+
+.detalhe-ordem-anexo-botoes + .detalhe-ordem-aviso {
+  margin: 12px 0 0;
+}
+
+.detalhe-ordem-leitura {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--cor-texto-secundario);
+}
+
+.detalhe-ordem-leitura .botao {
+  flex-shrink: 0;
+}
+
+.detalhe-ordem-anexos a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.detalhe-ordem-ver-anexos {
+  margin-top: 12px;
+}

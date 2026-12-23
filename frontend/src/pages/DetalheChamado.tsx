@@ -17,6 +17,7 @@ import {
   type TicketDto,
 } from '../api/client'
 import { formatarDataHora } from '../utils/formatacao'
+import { ehImagem, ehVideo } from '../utils/anexos'
 import './DetalheChamado.css'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
 
@@ -29,15 +30,6 @@ interface Mensagem {
   dataCriacao: string | null
 }
 
-const EXTENSOES_IMAGEM = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.heic', '.heif']
-const EXTENSOES_VIDEO = ['.mp4', '.mov', '.3gp', '.avi', '.mkv', '.webm']
-
-function ehImagem(nome: string | null): boolean {
-  return !!nome && EXTENSOES_IMAGEM.some((ext) => nome.toLowerCase().endsWith(ext))
-}
-function ehVideo(nome: string | null): boolean {
-  return !!nome && EXTENSOES_VIDEO.some((ext) => nome.toLowerCase().endsWith(ext))
-}
 function ehPdf(nome: string | null): boolean {
   return !!nome && nome.toLowerCase().endsWith('.pdf')
 }
