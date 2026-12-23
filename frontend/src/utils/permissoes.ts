@@ -49,7 +49,7 @@ export const DESCRICAO_ACAO: Partial<Record<AcaoPermissao, string>> = {
   fin_liberar: 'Libera a internet de cliente em atraso',
   os_desfazer: 'Resposta, início ou finalização',
   firmwares: 'Baixar firmwares de equipamentos',
-  firmware_enviar: 'Enviar arquivos, criar pastas e renomear',
+  firmware_enviar: 'Enviar, mover e renomear arquivos, criar pastas e escrever observações',
   firmware_excluir: 'Excluir arquivos e pastas vazias',
 }
 

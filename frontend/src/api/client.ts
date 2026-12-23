@@ -1346,11 +1346,12 @@ export interface FirmwareItem {
   tamanho?: number
   /** Unix, segundos. */
   modificado?: number
+  observacao?: string
 }
 
 export interface FirmwaresResponse {
   itens: FirmwareItem[]
-  /** Enviar, criar pasta e renomear. */
+  /** Enviar, criar pasta, renomear, mover e escrever a observação. */
   pode_enviar: boolean
   pode_excluir: boolean
   max_mb: number
@@ -1371,6 +1372,14 @@ export function criarPastaFirmware(pai: string, nome: string): Promise<{ caminho
 
 export function renomearFirmware(caminho: string, nome: string): Promise<{ caminho: string }> {
   return post('firmwares/renomear', { caminho, nome })
+}
+
+export function moverFirmware(caminho: string, pasta: string): Promise<{ caminho: string }> {
+  return post('firmwares/mover', { caminho, pasta })
+}
+
+export function salvarObservacaoFirmware(caminho: string, texto: string): Promise<{ observacao: string }> {
+  return post('firmwares/observacao', { caminho, texto })
 }
 
 export function excluirFirmware(caminho: string): Promise<{ success: boolean }> {

@@ -12,6 +12,18 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Log do Controllr (só admin):** log geral do sistema em Ferramentas e log de cada cliente na aba Log do cadastro, com filtro por período, área, origem, usuário e texto.
 - **Equipamentos do contrato:** a aba Contratos do cliente mostra os equipamentos vinculados (roteador, ONU etc.), com MAC, número e comodato.
 - **Permissões de firmware:** "Enviar firmware" (enviar, criar pasta e renomear) e "Excluir firmware" podem ser liberadas por perfil ou por técnico em Permissões; começam bloqueadas e o admin continua com tudo.
+- **Mover firmware:** arquivos e pastas mudam de lugar pelo menu do item, com registro na auditoria.
+- **Observação do firmware:** texto curto (até 200 caracteres) abaixo do arquivo, como a versão de hardware atendida; acompanha o arquivo ao mover ou renomear.
+- **Selos nos firmwares:** Beta e Intermediário aparecem na lista, lidos do nome do arquivo.
+
+### Alterado
+
+- **Download de firmware:** tocar no arquivo mostra nome, tamanho e observação antes de baixar.
+- **Busca de firmwares:** também encontra pastas.
+
+### Corrigido
+
+- **Auditoria de firmwares:** excluir ou renomear uma pasta aparece como ação em pasta, e não em arquivo.
 
 ## [1.46.0] - 2026-12-19
 
