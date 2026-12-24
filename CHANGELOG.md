@@ -42,7 +42,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Alterado
 
-- **Ferramentas:** itens separados em Campo, Testes de internet e Administração; Meu IP mais curto, com botão de copiar e "Ver detalhes".
+- **Ferramentas:** itens separados em Campo, Testes de internet e Administração; Meu IP mais curto, com botão de copiar e "Ver detalhes"; saíram os atalhos do teste de Bufferbloat e do verificador de porta aberta.
 - **Mapa de CTOs:** só as CTOs, sem o traçado dos cabos; de longe, os marcadores diminuem.
 - **Download de firmware:** tocar no arquivo mostra nome, tamanho e observação antes de baixar.
 - **Busca de firmwares:** também encontra pastas.

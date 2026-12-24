@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { IconType } from 'react-icons'
-import { LuActivity, LuCalculator, LuChevronRight, LuCopy, LuExternalLink, LuFileSearch, LuGauge, LuGlobe, LuHammer, LuHardDriveDownload, LuNetwork, LuPlug, LuRadar, LuScrollText, LuShieldCheck, LuTimer, LuZap } from 'react-icons/lu'
+import { LuCalculator, LuChevronRight, LuCopy, LuExternalLink, LuFileSearch, LuGauge, LuGlobe, LuHammer, LuHardDriveDownload, LuNetwork, LuRadar, LuScrollText, LuShieldCheck, LuTimer, LuZap } from 'react-icons/lu'
 import { acessoAuditoria, ApiError, consultarMeuIp, type MeuIpResponse } from '../api/client'
 import { usePermissao } from '../auth/usePermissao'
 import { useSessao } from '../auth/useSessao'
@@ -30,18 +30,6 @@ const FERRAMENTAS: Ferramenta[] = [
   { nome: 'Fast.com', descricao: 'Velocidade pela Netflix', url: 'https://fast.com/', Icone: LuZap },
   { nome: 'ISP Focus (IPv6)', descricao: 'tcp6.ispfocus.net.br', url: 'https://tcp6.ispfocus.net.br/', Icone: LuNetwork },
   { nome: 'ISP Focus (IPv4)', descricao: 'tcp4.ispfocus.net.br', url: 'https://tcp4.ispfocus.net.br/', Icone: LuNetwork },
-  {
-    nome: 'Teste de Bufferbloat',
-    descricao: 'waveform.com · latência sob carga',
-    url: 'https://www.waveform.com/tools/bufferbloat',
-    Icone: LuActivity,
-  },
-  {
-    nome: 'Verificador de porta aberta',
-    descricao: 'yougetsignal.com · DVR e câmeras',
-    url: 'https://www.yougetsignal.com/tools/open-ports/',
-    Icone: LuPlug,
-  },
 ]
 
 interface IpDaRede {
