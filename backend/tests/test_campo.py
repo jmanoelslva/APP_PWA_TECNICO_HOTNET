@@ -319,3 +319,29 @@ def test_indicadores_so_admin_e_contas(entrar, tmp_path):
     # Desfeita não conta; duração de mais de 12 h fica fora da média; cliente 7 voltou.
     assert (r["atual"]["finalizadas"], r["atual"]["tempo_medio_s"], r["atual"]["voltaram"]) == (3, 2700, 1)
     assert r["anterior"]["finalizadas"] == 1 and r["causas"] == [{"nome": "Conector", "total": 1}] and r["sem_causa"] == 2
+
+
+def test_retirada_registra_o_recolhido(entrar, controllr, monkeypatch):
+    from app import contexto_auditoria as contexto
+
+    async def os_do_chamado(ctx, ticket_pk, op_os_pk):
+        return {}, {"op_pk": 1, "ticket_pk": 10, "task_name": "Desinstalação Equipamento"}
+
+    monkeypatch.setattr(contexto, "os_do_chamado", os_do_chamado)
+    r = entrar("rafael").post("/os/10/finalizar", json={"op_os_pk": 1, "op_desc": "ok", "registro": {
+        "material": [{"nome": "Huawei AX3000", "quantidade": 1, "codigo": "C4:D7"}]}})
+    alvo = audit.consultar(acao="os.finalizar")[0][0]["alvo"]
+    assert r.status_code == 200 and alvo["recolhido"] == "1 Huawei AX3000 (C4:D7)" and "material" not in alvo
+
+
+def test_equipamentos_pelo_contrato_da_os(entrar, controllr, monkeypatch):
+    async def os_do_tecnico(ctx, ticket_pk, op_os_pk):
+        return {}, {"op_pk": op_os_pk, "contract_pk": 9}
+
+    async def por_contrato(ctx, pks):
+        return {9: [{"equipment_name": "AX1500"}]} if pks == [9] else {}
+
+    monkeypatch.setattr(campo_os, "_os_do_tecnico", os_do_tecnico)
+    monkeypatch.setattr(campo_os, "_equipamentos_por_contrato", por_contrato)
+    r = entrar("rafael").get("/campo/os/10/equipamentos", params={"op_os_pk": 1}).json()
+    assert r["results"][0]["equipment_name"] == "AX1500"

@@ -1,6 +1,6 @@
 /** Registros de campo do app (backend/app/routers/campo_os.py e campo_rede.py). */
 
-import { del, get, post, postForm, put } from './client'
+import { del, get, post, postForm, put, type EquipamentoContratoDto } from './client'
 
 type Ok = { success: boolean }
 
@@ -50,6 +50,9 @@ export interface RegistroOs {
 
 export const lerRegistroOs = (ticketPk: number, osPk: number) =>
   get<{ registro: RegistroOs }>(`campo/os/${ticketPk}/registro`, { op_os_pk: osPk })
+
+export const equipamentosDaOs = (ticketPk: number, osPk: number) =>
+  get<{ results: EquipamentoContratoDto[] }>(`campo/os/${ticketPk}/equipamentos`, { op_os_pk: osPk })
 
 export const salvarRegistroOs = (ticketPk: number, osPk: number, registro: Partial<RegistroOs>) =>
   put<Ok>(`campo/os/${ticketPk}/registro`, { op_os_pk: osPk, ...registro })

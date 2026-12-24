@@ -242,7 +242,7 @@ interface ItemContratoDto {
 }
 
 // Comodato (stock_lend/list): roteador, ONU etc. vinculados ao contrato.
-interface EquipamentoContratoDto {
+export interface EquipamentoContratoDto {
   contract_item_pk?: number
   contract_pk?: number
   contract_item_description?: string | null

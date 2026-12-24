@@ -68,14 +68,24 @@ export default function CartaoMaterial({ material, onMudar }: { material: ItemMa
   )
 }
 
-function FolhaItem({ codigo, onFechar, onIncluir }: { codigo?: string; onFechar: () => void; onIncluir: (item: ItemMaterial) => void }) {
+export function FolhaItem({
+  titulo = 'Outro item',
+  codigo,
+  onFechar,
+  onIncluir,
+}: {
+  titulo?: string
+  codigo?: string
+  onFechar: () => void
+  onIncluir: (item: ItemMaterial) => void
+}) {
   // Etiqueta lida costuma ser da ONU.
   const [nome, setNome] = useState(codigo ? 'ONU' : '')
   const [quantidade, setQuantidade] = useState('1')
   const numero = Number(quantidade.replace(',', '.'))
   const valido = nome.trim().length > 1 && numero > 0 && numero <= 10_000
   return (
-    <Folha titulo="Outro item" travada={!!nome.trim()} onFechar={onFechar}>
+    <Folha titulo={titulo} travada={!!nome.trim()} onFechar={onFechar}>
       {codigo && <p className="campo-texto">Código lido: {codigo}</p>}
       <label>
         <span className="campo-rotulo">Item</span>

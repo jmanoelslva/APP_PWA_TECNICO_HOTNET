@@ -74,7 +74,7 @@ import { EVENTO_FILA, ehFalhaDeRede, enfileirarAnexo, filaDoChamado, semServidor
 import { lerRascunhoFinalizacao, salvarRascunhoFinalizacao } from '../utils/rascunhoFinalizacao'
 import './DetalheOrdemServico.css'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
-import { buscarOsAnteriores, type OsAnterior } from '../api/campo'
+import { buscarOsAnteriores, type ItemMaterial, type OsAnterior } from '../api/campo'
 import { Aviso, Opcoes } from '../components/Campo'
 import { useEtapasNaFila } from '../hooks/useEtapasNaFila'
 import { useOnline } from '../hooks/useOnline'
@@ -83,6 +83,7 @@ import { copiaDasOs } from '../utils/copiaOs'
 import { enfileirarEtapa, EVENTO_ETAPAS } from '../utils/filaEtapas'
 import { avisoReincidente, CAUSAS, faltaNoRoteiro, montarRoteiro, pedeCausa, SOLUCOES, semFotosExcluidas, textoFinalizacao, usaMaterial } from '../utils/registroOs'
 import CartaoMaterial from './os/CartaoMaterial'
+import CartaoRecolhidos from './os/CartaoRecolhidos'
 import CartaoRoteiro from './os/CartaoRoteiro'
 import OsAnteriores from './os/OsAnteriores'
 import PedirApoio from './os/PedirApoio'
@@ -554,6 +555,13 @@ function DetalheOrdemServicoConteudo() {
     })
   }
 
+  /** Equipamento marcado também cumpre o passo "Equipamento recolhido". */
+  function mudarRecolhidos(material: ItemMaterial[]) {
+    mudarRegistro({ material })
+    if (material.length === 0) marcarPasso('antigo', false)
+    else if (!registro.roteiro.antigo) marcarPasso('antigo')
+  }
+
   /** Falta no roteiro obrigatório: avisa e abre a aba. */
   function roteiroIncompleto(): boolean {
     const [primeiro, ...demais] = faltaNoRoteiro(roteiro)
@@ -668,9 +676,9 @@ function DetalheOrdemServicoConteudo() {
     }
     const osPk = osAtual.op_pk
     const { causa, solucao } = registro
-    const material = comMaterial ? registro.material : []
+    const material = comMaterial || retirada ? registro.material : []
     const parametros = {
-        opDesc: exigeObservacao ? textoFinalizacao(observacao, { ...registro, material }, comCausa) : observacao,
+        opDesc: exigeObservacao ? textoFinalizacao(observacao, { ...registro, material }, comCausa, retirada) : observacao,
         registro: exigeObservacao ? { ...(comCausa ? { causa, solucao } : {}), material, roteiro: passos } : undefined,
         // Sinal no iniciar e no finalizar: "antes × depois" na janela de finalizar.
         onuSerial:
@@ -1278,6 +1286,9 @@ function DetalheOrdemServicoConteudo() {
                   <ProntoParaFechar itens={itensFechamento} acao={(item: ItemFechamento) => acaoFechamento(item)} />
                 )}
 
+                {!encerrada && retirada && osAtual.op_pk && (
+                  <CartaoRecolhidos ticketPk={pk} osPk={osAtual.op_pk} recolhidos={registro.material} onMudar={mudarRecolhidos} />
+                )}
                 {!encerrada && comMaterial && (
                   <CartaoMaterial material={registro.material} onMudar={(material) => mudarRegistro({ material })} />
                 )}

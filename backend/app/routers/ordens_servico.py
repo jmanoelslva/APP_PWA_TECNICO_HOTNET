@@ -424,6 +424,10 @@ async def sinal_no_inicio(
     }
 
 
+# Na retirada, a lista é dos equipamentos recolhidos.
+_RETIRADA = re.compile(r"desinstala|recolh|retirad", re.IGNORECASE)
+
+
 def _guardar_registro(ctx: AuthContext, ticket_pk: int, linha: dict[str, Any], payload: AcaoOSPayload) -> dict[str, Any]:
     """Causa, solução, material e roteiro no banco do app; devolve o que vai para a auditoria. A OS já foi finalizada:
     falha aqui não vira erro."""
@@ -433,7 +437,8 @@ def _guardar_registro(ctx: AuthContext, ticket_pk: int, linha: dict[str, Any], p
         dados = RegistroOs.model_validate({**(payload.registro or {}), "op_os_pk": payload.op_os_pk})
         quando = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(_feito_em(payload) or time.time()))
         gravar_registro(ctx.session.username, ticket_pk, linha, dados, finalizado_em=quando)
-        extra = {"causa": dados.causa, "solucao": dados.solucao, "material": texto_material(dados.material)}
+        rotulo = "recolhido" if _RETIRADA.search(str(linha.get("task_name") or "")) else "material"
+        extra = {"causa": dados.causa, "solucao": dados.solucao, rotulo: texto_material(dados.material)}
         return {k: v for k, v in extra.items() if v}
     except Exception:  # noqa: BLE001
         logger.exception("Registro da OS %s não gravado", payload.op_os_pk)

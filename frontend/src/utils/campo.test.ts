@@ -10,6 +10,7 @@ import type { ItemFechamento } from './fechamentoOs'
 import { definirDonoEtapas, enfileirarEtapa, etapasNaFila, processarEtapas } from './filaEtapas'
 import { esperadoNaPorta, lerDbm, portasRuins } from './potenciaPorta'
 import { avisoReincidente, CAUSAS, faltaNoRoteiro, montarRoteiro, mudarQuantidade, pedeCausa, REGISTRO_VAZIO, semFotosExcluidas, SOLUCOES, textoFinalizacao, tipoServico, usaMaterial } from './registroOs'
+import { equipamentosDoContrato, mesmoItem, peloCodigo } from './recolhidos'
 import { linkRotaDoDia, melhorOrdem, mover, paradasDoDia, trechosDaRota } from './rotaDia'
 import { lerVizinhos } from './vizinhos'
 
@@ -87,6 +88,20 @@ describe('registro da OS', () => {
   it('material só em suporte, instalação e troca', () => {
     expect(['Sem conexão', 'Instalação', 'Troca de equipamento', 'Desinstalação Equipamento', 'Recolhimento', 'Viabilidade'].map(usaMaterial))
       .toEqual([true, true, true, false, false, false])
+  })
+
+  it('equipamentos recolhidos: do contrato, pelo código e no texto', () => {
+    const lista = equipamentosDoContrato([
+      { equipment_name: 'Huawei AX3000', equipment_mac: 'C4:D7:38:DE:EA:CB', contract_item_rent: true },
+      { contract_item_description: 'ONU' },
+    ])
+    expect(lista.map((e) => e.detalhe)).toEqual(['MAC C4:D7:38:DE:EA:CB · Comodato', ''])
+    expect(peloCodigo(lista, 'c4d738deeacb')?.item.nome).toBe('Huawei AX3000')
+    expect(peloCodigo(lista, '-')).toBeUndefined()
+    expect(mesmoItem(lista[0].item, lista[1].item)).toBe(false)
+    const registro = { ...REGISTRO_VAZIO, material: lista.map((e) => e.item) }
+    expect(textoFinalizacao('Retirado.', registro, false, true)).toBe('Retirado.\nRecolhido: Huawei AX3000 (C4:D7:38:DE:EA:CB), ONU.')
+    expect(textoFinalizacao('Ok', REGISTRO_VAZIO, false, true)).toBe('Ok')
   })
 
   it('monta o texto com causa, solução e material', () => {

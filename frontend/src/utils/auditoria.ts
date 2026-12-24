@@ -177,6 +177,7 @@ export function detalhes(alvo: Alvo, acao?: string): Detalhe[] {
   if (tem(alvo.causa)) itens.push({ rotulo: 'Causa', valor: texto(alvo.causa) })
   if (tem(alvo.solucao)) itens.push({ rotulo: 'Solução', valor: texto(alvo.solucao) })
   if (tem(alvo.material)) itens.push({ rotulo: 'Material', valor: texto(alvo.material) })
+  if (tem(alvo.recolhido)) itens.push({ rotulo: 'Recolhido', valor: texto(alvo.recolhido) })
   if (tem(alvo.feito_em)) itens.push({ rotulo: 'Feito sem internet', valor: formatarDataHora(texto(alvo.feito_em)) })
   if (tem(alvo.motivo)) itens.push({ rotulo: ETAPAS_OS.has(acao ?? '') ? 'Descrição' : 'Motivo', valor: texto(alvo.motivo) })
   // Sinal lido pelo servidor no início e no fim da OS.

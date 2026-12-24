@@ -19,6 +19,7 @@ from ..deps import AuthContext, get_auth_context, get_current_session
 from ..http_errors import detalhe_erro
 from ..sessions import TechnicianSession
 from ..where import corpo, where_and, where_eq
+from .clientes import _equipamentos_por_contrato
 from .onu import _corpo_busca_wizard, pppoe_igual
 from .ordens_servico import _condicoes_abertas, _sinal, _ultimos_eventos, os_do_cliente
 
@@ -200,6 +201,16 @@ async def ler_registro(
     return {"success": True, "registro": {
         "causa": r.get("causa"), "solucao": r.get("solucao"), "material": campo_db.de_json(r.get("material"), []),
         "roteiro": campo_db.de_json(r.get("roteiro"), {}), "conferencia": campo_db.de_json(r.get("conferencia"), {})}}
+
+
+@router.get("/os/{ticket_pk}/equipamentos")
+async def equipamentos_da_os(
+    ticket_pk: int, op_os_pk: int = Query(...), ctx: AuthContext = Depends(get_auth_context)
+) -> dict[str, Any]:
+    """Equipamentos do contrato da OS, mesmo com a conexão desabilitada."""
+    _, linha = await _os_do_tecnico(ctx, ticket_pk, op_os_pk)
+    pk = linha.get("contract_pk")
+    return {"success": True, "results": (await _equipamentos_por_contrato(ctx, [pk])).get(pk, []) if pk else []}
 
 
 @router.put("/os/{ticket_pk}/registro")

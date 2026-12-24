@@ -5,6 +5,7 @@ import type { ItemFechamento, SituacaoFechamento } from './fechamentoOs'
 import { ehImagem, type AnexoDoChamado } from './anexos'
 import { ehRetirada } from './fechamentoOs'
 import { quandoOs } from './minhasOs'
+import { textoRecolhidos } from './recolhidos'
 
 export const REGISTRO_VAZIO: RegistroOs = { causa: null, solucao: null, material: [], roteiro: {}, conferencia: {} }
 
@@ -197,12 +198,13 @@ export function textoMaterial(itens: ItemMaterial[]): string {
 }
 
 /** Descrição enviada ao Controllr. */
-export function textoFinalizacao(texto: string, registro: RegistroOs, comCausa: boolean): string {
-  const material = textoMaterial(registro.material)
+export function textoFinalizacao(texto: string, registro: RegistroOs, comCausa: boolean, retirada = false): string {
+  const material = retirada ? '' : textoMaterial(registro.material)
   return [
     comCausa && registro.causa ? `Causa: ${registro.causa}.${registro.solucao ? ` Solução: ${registro.solucao}.` : ''}` : '',
     texto.trim(),
     material ? `Material: ${material}.` : '',
+    retirada ? textoRecolhidos(registro.material) : '',
   ]
     .filter(Boolean)
     .join('\n')
