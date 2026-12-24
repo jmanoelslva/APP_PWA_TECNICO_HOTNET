@@ -11,7 +11,7 @@ import {
 import { ApiError, atualizarEndereco, consultarCep, type EnderecoDto } from '../api/client'
 import { useToast } from './Toast/useToast'
 import './ModalEditarEndereco.css'
-import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
+import DescartarAlteracoes, { useFecharComDescarte } from './DescartarAlteracoes'
 
 interface Props {
   endereco: EnderecoDto
@@ -54,27 +54,13 @@ const CAMPOS_EDITAVEIS: (keyof EnderecoDto)[] = [
 export default function ModalEditarEndereco({ endereco, abaInicial = 'endereco', onFechar, onSalvo }: Props) {
   const [form, setForm] = useState<EnderecoDto>(endereco)
   const [aba, setAba] = useState<AbaEndereco>(abaInicial)
-  const [confirmandoDescarte, setConfirmandoDescarte] = useState(false)
   const [buscandoCep, setBuscandoCep] = useState(false)
   const ultimoCepConsultadoRef = useRef(soDigitos(endereco.address_zipcode))
   const janelaRef = useRef<HTMLDivElement>(null)
 
   const alterado = CAMPOS_EDITAVEIS.some((chave) => (form[chave] ?? '') !== (endereco[chave] ?? ''))
 
-  // Fechar com alterações pede confirmação.
-  function tentarFechar() {
-    if (!alterado) {
-      onFechar()
-      return
-    }
-    // O arrastar para baixo já deslizou a janela para fora: volta ao lugar.
-    if (janelaRef.current) janelaRef.current.style.transform = ''
-    setConfirmandoDescarte(true)
-  }
-
-  // "Voltar" do celular: fecha a janela ou, na confirmação, continua editando.
-  useFecharComVoltar(!confirmandoDescarte, tentarFechar)
-  useFecharComVoltar(confirmandoDescarte, () => setConfirmandoDescarte(false))
+  const { confirmando: confirmandoDescarte, tentarFechar, continuar } = useFecharComDescarte(alterado, onFechar, janelaRef)
   const [salvando, setSalvando] = useState(false)
   const [capturandoLocalizacao, setCapturandoLocalizacao] = useState(false)
   const { toast } = useToast()
@@ -318,17 +304,12 @@ export default function ModalEditarEndereco({ endereco, abaInicial = 'endereco',
 
         <div className="modal-editar-endereco-rodape">
           {confirmandoDescarte ? (
-            <>
-              <p className="modal-editar-endereco-aviso">Descartar as alterações deste endereço?</p>
-              <div className="modal-editar-endereco-acoes">
-                <button className="botao botao-secundario" onClick={() => setConfirmandoDescarte(false)}>
-                  Continuar editando
-                </button>
-                <button className="botao botao-perigo" onClick={onFechar}>
-                  Descartar
-                </button>
-              </div>
-            </>
+            <DescartarAlteracoes
+              pergunta="Descartar as alterações deste endereço?"
+              classe="modal-editar-endereco-acoes"
+              onContinuar={continuar}
+              onDescartar={onFechar}
+            />
           ) : (
             <div className="modal-editar-endereco-acoes">
               <button className="botao botao-secundario" onClick={tentarFechar}>Cancelar</button>

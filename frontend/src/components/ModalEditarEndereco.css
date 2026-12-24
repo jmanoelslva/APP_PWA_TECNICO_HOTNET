@@ -219,11 +219,8 @@
   border-top: 1px solid var(--cor-borda);
 }
 
-.modal-editar-endereco-aviso {
-  margin: 0 0 10px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--cor-texto);
+.modal-editar-endereco-rodape .descartar-pergunta {
+  margin-top: 0;
 }
 
 .modal-editar-endereco-acoes {

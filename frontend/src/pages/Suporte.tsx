@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { LuClock, LuNavigation, LuSearch, LuSearchX, LuUser, LuWrench, LuX } from 'react-icons/lu'
 import { ApiError, listarTodasOrdensServico, type OrdemServicoDto } from '../api/client'
 import FiltroSegmentado from '../components/FiltroSegmentado'
@@ -9,9 +9,10 @@ import Skeleton from '../components/Skeleton'
 import EstadoVazio from '../components/EstadoVazio'
 import EstadoErro from '../components/EstadoErro'
 import PullToRefresh from '../components/PullToRefresh'
-import { agruparPorDia, enderecoCurto, linkRota, osAtrasada } from '../utils/minhasOs'
+import { agruparPorDia, caminhoOs, enderecoCurto, linkRota, osAtrasada, tituloGrupo } from '../utils/minhasOs'
 import { FILTRO_VAZIO, filtrarOs, filtroAtivo, tarefasDaLista, tecnicosDaLista, type FiltroOs, type FiltroQuando } from '../utils/filtroOs'
 import { CORES } from '../utils/cores'
+import { seloOs } from '../utils/seloOs'
 import './Suporte.css'
 
 // Busca todas as páginas de OS em aberto: os filtros usam a lista inteira.
@@ -35,22 +36,7 @@ const OPCOES_QUANDO: { valor: FiltroQuando; rotulo: string }[] = [
   { valor: 'proximas', rotulo: 'Próximas' },
 ]
 
-function osFechada(os: OrdemServicoDto): boolean {
-  return !!os.op_date_close || !!os.op_date_cancel
-}
-
-const ROTULO_ETAPA = { agendada: 'Agendada', respondida: 'Respondida', iniciada: 'Em andamento', finalizada: 'Finalizada' } as const
-
-function selo(os: OrdemServicoDto): { texto: string; classe: string } {
-  if (os.op_date_cancel) return { texto: 'Cancelada', classe: 'badge-cancelada' }
-  if (osFechada(os)) return { texto: 'Fechada', classe: 'badge-fechado' }
-  const etapa = os.etapa ?? 'agendada'
-  return { texto: ROTULO_ETAPA[etapa], classe: `badge-${etapa}` }
-}
-
 export default function Suporte() {
-  const navigate = useNavigate()
-
   const [ordens, setOrdens] = useState<OrdemServicoDto[]>([])
   const [params] = useSearchParams()
   // ?busca= (do cliente) e ?quando= (do Início) valem só nesta visita.
@@ -189,7 +175,7 @@ export default function Suporte() {
                 onChange={(e) => mudar({ etapa: e.target.value as FiltroOs['etapa'] })}
                 aria-label="Etapa"
               >
-                <option value="todas">Todas as etapas</option>
+                <option value="todas">Etapa</option>
                 <option value="agendada">Agendada</option>
                 <option value="respondida">Respondida</option>
                 <option value="iniciada">Em andamento</option>
@@ -200,7 +186,7 @@ export default function Suporte() {
                 onChange={(e) => mudar({ tarefa: e.target.value })}
                 aria-label="Tipo de serviço"
               >
-                <option value="">Todos os serviços</option>
+                <option value="">Serviço</option>
                 {/* Mantém a escolha mesmo se o serviço sumiu da lista ao atualizar. */}
                 {[...new Set([...tarefas, ...(filtro.tarefa ? [filtro.tarefa] : [])])].map((tarefa) => (
                   <option key={tarefa} value={tarefa}>
@@ -211,12 +197,12 @@ export default function Suporte() {
               {/* Só para quem vê OS de mais de um técnico. */}
               {(tecnicos.length > 1 || filtro.tecnico) && (
                 <select
-                  className="campo suporte-select-tecnico"
+                  className="campo"
                   value={filtro.tecnico}
                   onChange={(e) => mudar({ tecnico: e.target.value })}
                   aria-label="Técnico"
                 >
-                  <option value="">Todos os técnicos</option>
+                  <option value="">Técnico</option>
                   {[...new Set([...tecnicos, ...(filtro.tecnico ? [filtro.tecnico] : [])])].map((tecnico) => (
                     <option key={tecnico} value={tecnico}>
                       {tecnico}
@@ -262,10 +248,11 @@ export default function Suporte() {
 
         {grupos.map((grupo) => (
             <section key={grupo.rotulo} className="suporte-grupo">
-              <h2 className="suporte-grupo-titulo">{`${grupo.rotulo} · ${grupo.ordens.length}`}</h2>
+              <h2 className="suporte-grupo-titulo">{`${tituloGrupo(grupo)} · ${grupo.ordens.length}`}</h2>
               <ul className="suporte-lista suporte-lista-os">
                 {grupo.ordens.map((os) => {
-                  const status = selo(os)
+                  const status = seloOs(os)
+                  const titulo = os.task_name ?? (os.op_desc?.trim() || `OS do chamado #${os.ticket_pk ?? '-'}`)
                   const hora = os.op_date_sched?.slice(11, 16)
                   const atrasada = osAtrasada(os)
                   const endereco = enderecoCurto(os)
@@ -274,16 +261,20 @@ export default function Suporte() {
                     <li
                       key={os.op_pk ?? os.op_os_pk}
                       className={`ticket-card os-linha${atrasada ? ' ticket-card-atrasada' : ''}`}
-                      onClick={() => os.ticket_pk && navigate(`/os/${os.ticket_pk}`, { state: { os }, viewTransition: true })}
                     >
                       {/* Hora numa coluna fixa: é o que o técnico procura primeiro. */}
                       <span className="os-linha-hora">
                         {hora || '—'}
                       </span>
                       <span className="os-linha-meio">
-                        <span className="ticket-assunto">
-                          {os.task_name ?? (os.op_desc?.trim() || `OS do chamado #${os.ticket_pk ?? '-'}`)}
-                        </span>
+                        {/* O link cobre o cartão inteiro (Suporte.css). */}
+                        {os.ticket_pk ? (
+                          <Link to={caminhoOs(os.ticket_pk, os.op_pk)} state={{ os }} className="ticket-assunto os-linha-abrir" viewTransition>
+                            {titulo}
+                          </Link>
+                        ) : (
+                          <span className="ticket-assunto">{titulo}</span>
+                        )}
                         {os.client_complete_name && <span className="ticket-cliente">{os.client_complete_name}</span>}
                         {endereco && <span className="os-linha-endereco">{endereco}</span>}
                         {tecnicos.length > 1 && (
@@ -309,7 +300,6 @@ export default function Suporte() {
                           rel="noreferrer"
                           className="os-linha-rota acao-ir"
                           aria-label="Rota até o cliente"
-                          onClick={(evento) => evento.stopPropagation()}
                         >
                           <LuNavigation size={22} />
                         </a>

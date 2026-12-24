@@ -48,15 +48,8 @@
   color: var(--cor-texto);
 }
 
-.detalhe-ordem-etapa-badge {
+.detalhe-ordem-topo .ticket-status-badge {
   flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--cor-branco-fixo);
-  background: var(--cor-suporte);
-  border-radius: 12px;
-  padding: 4px 10px;
-  white-space: nowrap;
 }
 
 .detalhe-ordem-etapa-item {
@@ -614,8 +607,8 @@ html body:has(.detalhe-ordem-barra-acao) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
-  margin: -6px -8px;
+  min-height: 40px;
+  margin: -4px -8px;
   padding: 0 8px;
   border: none;
   border-radius: 8px;

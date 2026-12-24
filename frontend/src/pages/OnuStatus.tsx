@@ -181,7 +181,7 @@ export default function OnuStatus() {
   async function confirmarRenomear(nome: string) {
     const ospo = dadosOspo()
     if (!onu || onu.pk == null || !ospo || !nome) {
-      toast('Informe um nome válido para a ONU.')
+      toast('Informe um nome válido para a ONU.', 'info')
       return
     }
     setSalvandoNome(true)

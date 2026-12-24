@@ -65,19 +65,20 @@ export default function StatusBanners() {
     )
   }
 
-  if (naFila > 0) {
+  // Atualizar não perde a fila: ela fica guardada no aparelho.
+  if (precisaAtualizar) {
     return (
-      <div className="status-banner status-banner-fila" role="status">
-        {textoFila(naFila)}
+      <div className="status-banner status-banner-atualizar">
+        <span>Nova versão disponível{naFila > 0 && ` · ${textoFila(naFila)}`}</span>
+        <button onClick={() => updateServiceWorker(true)}>Atualizar</button>
       </div>
     )
   }
 
-  if (precisaAtualizar) {
+  if (naFila > 0) {
     return (
-      <div className="status-banner status-banner-atualizar">
-        <span>Nova versão disponível</span>
-        <button onClick={() => updateServiceWorker(true)}>Atualizar</button>
+      <div className="status-banner status-banner-fila" role="status">
+        {textoFila(naFila)}
       </div>
     )
   }

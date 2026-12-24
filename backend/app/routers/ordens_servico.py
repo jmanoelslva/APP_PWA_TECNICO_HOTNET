@@ -110,6 +110,8 @@ async def ordens_do_cliente(client_pk: int, ctx: AuthContext = Depends(get_auth_
             vazio = True
             continue
         if all(str(o.get("client_pk")) == str(client_pk) for o in resposta.results):
+            # Finalizada pelo técnico e ainda não fechada pelo escritório.
+            await _marcar_etapas(ctx, [o for o in resposta.results if not o.get("op_date_close") and not o.get("op_date_cancel")])
             return {"success": True, "results": resposta.results, "total": len(resposta.results),
                     "mais": resposta.total > _LIMITE_OS_CLIENTE}
     if vazio:

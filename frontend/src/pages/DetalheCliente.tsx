@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { LuCable, LuCopy, LuFileText, LuLocateFixed, LuMap, LuMapPin, LuPencil, LuPlus, LuUser, LuWifi } from 'react-icons/lu'
 import {
@@ -50,7 +50,7 @@ import OsDoCliente from './OsDoCliente'
 import ListaLogControllr from '../components/ListaLogControllr'
 import { useSessao } from '../auth/useSessao'
 import { formatarTempoDesdeColeta } from './onu/formato'
-import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
+import DescartarAlteracoes, { useFecharComDescarte } from '../components/DescartarAlteracoes'
 import { useCopiar } from '../hooks/useCopiar'
 import { linkAssinaturaPreenchido } from '../utils/linkAssinatura'
 
@@ -110,6 +110,8 @@ function DetalheClienteConteudo() {
 
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
+  // Já mostrou o cliente: atualizar não apaga a tela.
+  const [lido, setLido] = useState(false)
   const [nome, setNome] = useState<string | null>(null)
   const [doc, setDoc] = useState<string | null>(null)
   const [telefones, setTelefones] = useState<TelefoneDto[]>([])
@@ -150,8 +152,11 @@ function DetalheClienteConteudo() {
       setFalhas(resposta.falhas ?? [])
       setCpes(ativos.cpes)
       carregarResumosConexao(ativos.cpes)
+      setLido(true)
     } catch (excecao) {
-      setErro(excecao instanceof ApiError ? excecao.message : 'Não foi possível carregar os dados do cliente.')
+      const mensagem = excecao instanceof ApiError ? excecao.message : 'Não foi possível carregar os dados do cliente.'
+      if (lido) toast(mensagem)
+      else setErro(mensagem)
     } finally {
       setCarregando(false)
     }
@@ -220,7 +225,7 @@ function DetalheClienteConteudo() {
               : { clientPk: pk }
           }
         />
-        {carregando && (
+        {carregando && !lido && (
           <div className="detalhe-cliente-card">
             <Skeleton width="50%" height={18} />
             <Skeleton width="30%" height={13} />
@@ -231,7 +236,7 @@ function DetalheClienteConteudo() {
           <EstadoErro mensagem={erro} onTentarDeNovo={carregar} />
         )}
 
-        {!carregando && !erro && (
+        {lido && !erro && (
           <>
             <div className="detalhe-cliente-card">
               <span className="detalhe-cliente-icone" style={{ background: comAlpha(CORES.primaria, 14) }}>
@@ -596,17 +601,18 @@ function ModalTelefone({
   onFechar: () => void
   onSalvo: (telefone: TelefoneDto) => void
 }) {
-  // "Voltar" do celular fecha a janela.
-  useFecharComVoltar(true, onFechar)
   const [identificacao, setIdentificacao] = useState(telefone?.phone_identification ?? '')
   const [numero, setNumero] = useState(telefone?.phone_number ?? '')
+  const janelaRef = useRef<HTMLDivElement>(null)
+  const alterado = identificacao !== (telefone?.phone_identification ?? '') || numero !== (telefone?.phone_number ?? '')
+  const { confirmando, tentarFechar, continuar } = useFecharComDescarte(alterado, onFechar, janelaRef)
   const [salvando, setSalvando] = useState(false)
   const { toast } = useToast()
 
   async function salvar() {
     if (telefone && !telefone.phone_pk) return
     if (!identificacao.trim() || !numero.trim()) {
-      toast('Preencha identificação e número.')
+      toast('Preencha identificação e número.', 'info')
       return
     }
     setSalvando(true)
@@ -625,18 +631,26 @@ function ModalTelefone({
   }
 
   return (
-    <div className="detalhe-cliente-modal-fundo folha-fundo" onClick={onFechar}>
-      <div className="detalhe-cliente-modal folha" onClick={(e) => e.stopPropagation()}>
+    <div className="detalhe-cliente-modal-fundo folha-fundo" onClick={tentarFechar}>
+      <div ref={janelaRef} className="detalhe-cliente-modal folha" onClick={(e) => e.stopPropagation()}>
         <h2>{telefone ? 'Editar telefone' : 'Adicionar telefone'}</h2>
 
         <label htmlFor="tel-identificacao">Identificação</label>
         <input id="tel-identificacao" value={identificacao} onChange={(e) => setIdentificacao(e.target.value)} placeholder="ex.: Celular, WhatsApp" />
 
         <label htmlFor="tel-numero">Número</label>
-        <input id="tel-numero" type="tel" inputMode="tel" autoComplete="off" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="ex.: 11912345678" />
+        <input id="tel-numero" type="tel" inputMode="tel" autoComplete="off" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="ex.: 82912345678" />
 
+        {confirmando ? (
+          <DescartarAlteracoes
+            pergunta="Descartar as alterações deste telefone?"
+            classe="detalhe-cliente-modal-acoes"
+            onContinuar={continuar}
+            onDescartar={onFechar}
+          />
+        ) : (
         <div className="detalhe-cliente-modal-acoes">
-          <button className="botao botao-secundario" onClick={onFechar}>Cancelar</button>
+          <button className="botao botao-secundario" onClick={tentarFechar}>Cancelar</button>
           <button aria-busy={salvando}
             className="botao botao-primario"
             disabled={salvando}
@@ -645,6 +659,7 @@ function ModalTelefone({
             {salvando ? 'Salvando…' : 'Salvar'}
           </button>
         </div>
+        )}
       </div>
     </div>
   )

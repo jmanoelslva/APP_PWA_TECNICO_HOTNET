@@ -4,8 +4,9 @@ import { linkWhatsapp, separarTelefones } from './formatacao'
 export interface MensagemCliente {
   chave: string
   rotulo: string
-  /** nome = primeiro nome do cliente; tecnico = nome do técnico (ou o usuário); retirada = OS de recolhimento. */
-  texto: (nome: string, tecnico: string, retirada?: boolean) => string
+  /** nome = primeiro nome do cliente; tecnico = nome do técnico (ou o usuário); retirada = OS de recolhimento;
+   online = conexão com sessão agora. */
+  texto: (nome: string, tecnico: string, retirada?: boolean, online?: boolean) => string
 }
 
 function saudacao(nome: string): string {
@@ -30,9 +31,9 @@ export const MENSAGENS_CLIENTE: MensagemCliente[] = [
   {
     chave: 'concluido',
     rotulo: 'Concluído',
-    texto: (nome, tecnico, retirada) =>
+    texto: (nome, tecnico, retirada, online) =>
       `${saudacao(nome)} ${apresentacao(tecnico)} e informo que ${
-        retirada ? 'a retirada do equipamento foi concluída' : 'o atendimento foi concluído e sua internet está funcionando'
+        retirada ? 'a retirada do equipamento foi concluída' : `o atendimento foi concluído${online ? ' e sua internet está funcionando' : ''}`
       }. Qualquer dúvida, fale com a HOTNET.`,
   },
 ]

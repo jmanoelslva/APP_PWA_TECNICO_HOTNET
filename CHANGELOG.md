@@ -11,8 +11,29 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 - **Código:** cerca de 800 linhas sem uso retiradas, sem mudança nas telas; saíram as chamadas do cliente do Controllr que o app não usava, entre elas criar cliente e contrato.
 
+- **Buscar:** resultados em cartões por grupo, em ordem alfabética, com leitor de código; avisa quando há mais de 15 clientes com o nome.
+- **Lista de OS:** filtros em uma linha, dia da semana e tempo parado em cada data; o cartão abre também pelo teclado e pelo leitor de tela.
+- **OS:** mesmo título e mesmo selo da lista; a aba "Acesso" passa a "Conexão".
+- **Chamado:** mostra quem escreveu, separa por dia e põe as mensagens do técnico à direita; explica quando está fechado ou não carregou.
+- **Telefone e observação de fatura:** fechar com texto digitado pede confirmação.
+- **Cliente e Financeiro:** atualizar não apaga a tela.
+- **Sair:** o celular deixa de receber os avisos de OS; voltam no próximo login. Sessão expirada mantém os avisos.
+- **Avisos informativos:** não aparecem mais em vermelho, como erro.
+- **Toque:** áreas maiores em copiar, link do roteador e Auditoria.
+
 ### Corrigido
 
+- **OS certa:** chamado com duas OS abre a que foi tocada (lista, Início, aviso, barra e histórico); chamado com mais de 5 OS mostra todas ao app.
+- **OS e chamado fechados no Controllr:** aparecem com a tela aberta, em até 1 minuto.
+- **CTO da conexão:** não salva sem escolher a CTO na lista; a porta não vai mais para a CTO antiga.
+- **Porta 0:** conta como sem porta no fechamento da OS e nas telas.
+- **Histórico da conexão:** falha não aparece mais como "Nenhuma sessão"; trocar o período rápido mostra só o último.
+- **Conexão:** mostra "Bloqueado" como a tela do cliente.
+- **Histórico de OS do cliente:** OS finalizada não aparece mais como "Aberta".
+- **Telefones da OS:** os mesmos do Início.
+- **WhatsApp "Concluído":** só diz que a internet funciona com a conexão online.
+- **Versão nova:** o aviso aparece mesmo com anexos na fila.
+- **Login:** se as permissões não chegarem, o app tenta de novo sozinho.
 - **Barra do atendimento, OS:** não reabre mais uma OS já finalizada ou fechada; procura outra OS aberta do cliente ou avisa que não há.
 
 ## [1.47.0] - 2026-12-24

@@ -454,7 +454,7 @@ export default function MapaCtos() {
             ligacoes={ligacoes}
             conectados={conectados}
             onSelecionar={(dp) => setSelecionadaPk(dp.pk)}
-            onSemLocalizacao={() => toast('Aguardando a localização do GPS. Verifique se a permissão está liberada.')}
+            onSemLocalizacao={() => toast('Aguardando a localização do GPS. Verifique se a permissão está liberada.', 'info')}
             telaCheia
             aoAmpliar={setTelaCheia}
           />

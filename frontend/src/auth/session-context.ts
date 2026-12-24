@@ -21,7 +21,7 @@ export interface SessionState {
   erro: string | null
   tecnico: TecnicoLogado | null
   entrar: (usuario: string, senha: string) => Promise<boolean>
-  // Os avisos de OS continuam neste celular até desligar ou outro técnico entrar.
+  // Sessão expirada mantém os avisos de OS; o botão Sair os suspende antes (Home.tsx).
   sair: () => Promise<void>
 }
 

@@ -296,6 +296,8 @@ export interface BuscaClienteResultado {
 export interface BuscaClienteResponse {
   success: boolean
   results: BuscaClienteResultado[]
+  /** Há mais clientes com este nome do que os devolvidos. */
+  mais?: boolean
 }
 
 export function buscarClientes(filtros: { doc?: string; contrato?: string; nome?: string }): Promise<BuscaClienteResponse> {
@@ -905,6 +907,9 @@ export interface OperacaoDto {
   op_type?: number
   op_code?: number
   op_client?: boolean
+  // Quem escreveu (staff_* é quem executa a OS).
+  user_username?: string
+  user_name?: string
   // Eventos de etapa da OS: op_os_pk = op_pk da OS raiz; a etapa vale pelo evento mais recente de cada tipo.
   op_os_pk?: number
   op_date_answer?: string

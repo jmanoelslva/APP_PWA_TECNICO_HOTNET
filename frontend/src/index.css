@@ -744,9 +744,9 @@ h3,
 }
 
 .ip-com-acesso-botao {
-  width: 28px;
-  height: 28px;
-  margin: -6px -6px -6px 0;
+  width: 44px;
+  height: 44px;
+  margin: -12px -12px -12px 0;
   --botao-icone-cor: var(--funcao-rede);
 }
 
@@ -755,6 +755,65 @@ h3,
   margin: 0 0 10px;
   font-size: 12px;
   color: var(--cor-texto-terciario);
+}
+
+/* Pergunta antes de descartar o que foi digitado. */
+.descartar-pergunta {
+  margin: 16px 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+
+/* Selo de situação da OS e do chamado. */
+.ticket-status-badge {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--cor-branco-fixo);
+  border-radius: 12px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+
+/* Etapa em tom claro. */
+.ticket-status-badge.badge-agendada,
+.ticket-status-badge.badge-respondida,
+.ticket-status-badge.badge-iniciada {
+  color: var(--cor-selo);
+  background: color-mix(in srgb, var(--cor-selo) 14%, transparent);
+}
+
+.badge-agendada {
+  --cor-selo: var(--cor-primaria-clara);
+}
+
+.badge-respondida {
+  --cor-selo: var(--cor-alerta);
+}
+
+.badge-iniciada {
+  --cor-selo: var(--cor-suporte);
+}
+
+:root[data-theme='light'] .badge-agendada {
+  --cor-selo: var(--cor-primaria);
+}
+
+:root[data-theme='light'] .badge-respondida {
+  --cor-selo: #b26a00;
+}
+
+.badge-aberto {
+  background: var(--cor-primaria);
+}
+
+.badge-finalizada,
+.badge-fechado {
+  background: var(--cor-sucesso);
+}
+
+.badge-cancelada {
+  background: var(--cor-texto-desabilitado);
 }
 
 /* Item em duas linhas: título e detalhe. */

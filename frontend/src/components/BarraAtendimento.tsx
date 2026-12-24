@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { listarTodasOrdensServico, type OrdemServicoDto } from '../api/client'
 import { usePermissao } from '../auth/usePermissao'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
-import { quandoOs } from '../utils/minhasOs'
+import { caminhoOs, quandoOs } from '../utils/minhasOs'
 import { useToast } from './Toast/useToast'
 import {
   EVENTO_ATENDIMENTO,
@@ -72,11 +72,11 @@ export default function BarraAtendimento({ tela, dados }: { tela: TelaAtendiment
     const lembrada = atual.ticketPk
     setBuscandoOs(true)
     try {
-      const escolha = osDoCliente(await listarTodasOrdensServico({ minhas: false, abertas: true }), atual.clientPk, lembrada)
+      const escolha = osDoCliente(await listarTodasOrdensServico({ minhas: false, abertas: true }), atual.clientPk, atual)
       if (lembrada != null && !(escolha.tipo === 'uma' && escolha.ticketPk === lembrada)) esquecerOs(lembrada)
-      if (escolha.tipo === 'uma') navigate(`/os/${escolha.ticketPk}`, { replace: true, viewTransition: true })
+      if (escolha.tipo === 'uma') navigate(caminhoOs(escolha.ticketPk, escolha.osPk), { replace: true, viewTransition: true })
       else if (escolha.tipo === 'varias') setEscolherOs(escolha.ordens)
-      else toast('Este cliente não tem OS em aberto.')
+      else toast('Este cliente não tem OS em aberto.', 'info')
     } catch {
       if (lembrada != null) navigate(para, { replace: true, viewTransition: true })
       else toast('Não foi possível buscar as OS do cliente agora.')
@@ -125,7 +125,7 @@ export default function BarraAtendimento({ tela, dados }: { tela: TelaAtendiment
             <h2>OS em aberto</h2>
             <ul>
               {escolherOs.map((os) => (
-                <li key={os.ticket_pk}>
+                <li key={os.op_pk ?? os.ticket_pk}>
                   <button
                     type="button"
                     onClick={() => {
@@ -135,7 +135,7 @@ export default function BarraAtendimento({ tela, dados }: { tela: TelaAtendiment
                         if (feito) return
                         feito = true
                         window.removeEventListener('popstate', trocar)
-                        navigate(`/os/${os.ticket_pk}`, { replace: true, state: { os }, viewTransition: true })
+                        navigate(caminhoOs(os.ticket_pk as number, os.op_pk), { replace: true, state: { os }, viewTransition: true })
                       }
                       window.addEventListener('popstate', trocar)
                       setTimeout(trocar, 400)

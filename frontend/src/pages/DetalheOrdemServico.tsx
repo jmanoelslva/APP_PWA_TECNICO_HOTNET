@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { LuCamera, LuCircleCheck, LuPhone, LuCopy, LuEye, LuEyeOff, LuLocateFixed, LuMapPin, LuMessageCircle, LuNavigation, LuPaperclip, LuPencil, LuPlay, LuRefreshCw } from 'react-icons/lu'
 import { usePermissao } from '../auth/usePermissao'
 import ModalEditarEndereco, { type AbaEndereco } from '../components/ModalEditarEndereco'
@@ -50,7 +50,6 @@ import {
   type TicketDto,
 } from '../api/client'
 import {
-  extrairTelefones,
   formatarCep,
   formatarDataHora,
   formatarDbm,
@@ -62,10 +61,11 @@ import {
   separarTelefones,
   TEXTO_SINAL_ONU,
 } from '../utils/formatacao'
-import { linkRota, osAtrasada, quandoOs, tempoAtraso } from '../utils/minhasOs'
+import { linkRota, osAtrasada, quandoOs, telefonesDoCliente, tempoAtraso } from '../utils/minhasOs'
+import { seloOs, type EtapaOs } from '../utils/seloOs'
 import { comprimirImagem } from '../utils/imagem'
 import { anexosDoChamado, ehImagem, ehVideo, temFotoDoAtendimento } from '../utils/anexos'
-import { escolherContrato, escolherEndereco } from '../utils/dadosDaOs'
+import { escolherContrato, escolherEndereco, escolherOs } from '../utils/dadosDaOs'
 import { EVENTO_FILA, ehFalhaDeRede, enfileirarAnexo, filaDoChamado, type DetalheEventoFila } from '../utils/filaAnexos'
 import { lerRascunhoFinalizacao, salvarRascunhoFinalizacao } from '../utils/rascunhoFinalizacao'
 import './DetalheOrdemServico.css'
@@ -81,6 +81,8 @@ interface AnexoEnviado {
   /** Id na fila de anexos (utils/filaAnexos.ts), quando foi para a fila. */
   filaId?: number
 }
+
+const INTERVALO_RELEITURA_MS = 60_000
 
 // Miniaturas do chamado na aba Finalizar; o restante fica no chamado.
 const MAX_ANEXOS = 9
@@ -182,15 +184,18 @@ function situacaoEtapa(concluidas: boolean[], indice: number): 'confirmar' | 'de
   return anterioresProntas ? 'confirmar' : 'bloqueada'
 }
 
-/** Última etapa concluída, ou "Agendada". */
-function estagioResumo(eventos: OperacaoDto[], os: OrdemServicoDto): string {
-  if (os.op_date_cancel) return 'Cancelada'
-  if (os.op_date_close) return 'Fechada'
-  if (!os.op_pk) return 'Agendada'
-  for (let i = ETAPAS.length - 1; i >= 0; i--) {
-    if (etapaConcluida(eventos, os, ETAPAS[i])) return ETAPAS[i].rotulo
-  }
-  return 'Agendada'
+const ETAPA_OS: Record<Etapa, EtapaOs> = { responder: 'respondida', iniciar: 'iniciada', finalizar: 'finalizada' }
+
+/** Última etapa concluída, ou "agendada". */
+function etapaAtual(eventos: OperacaoDto[], os: OrdemServicoDto): EtapaOs {
+  const ultima = ETAPAS.findLast((etapa) => etapaConcluida(eventos, os, etapa))
+  return ultima ? ETAPA_OS[ultima.chave] : 'agendada'
+}
+
+/** "Atrasada desde 28/10, 08:00" ou "Atrasada há 2 h · Hoje 08:00". */
+function textoAtraso(agendada: string): string {
+  const tempo = tempoAtraso(agendada)
+  return `Atrasada ${tempo}${tempo.startsWith('desde') ? `, ${agendada.slice(11, 16)}` : ` · ${quandoOs(agendada)}`}`
 }
 
 // Endereço numa linha, para colar em mensagem ou no GPS.
@@ -218,10 +223,10 @@ function enderecoResumo(endereco: { address?: string; address_number?: string; a
 
 type AbaOs = 'resumo' | 'conexao' | 'checklist' | 'historico'
 
-// Topo e botão do rodapé fora das abas. Acesso = PPPoE e sinal; Finalizar = "Antes de finalizar" + anexos.
+// Topo e botão do rodapé fora das abas. Conexão = PPPoE e sinal; Finalizar = "Antes de finalizar" + anexos.
 const ABAS: Aba<AbaOs>[] = [
   { chave: 'resumo', rotulo: 'Resumo' },
-  { chave: 'conexao', rotulo: 'Acesso' },
+  { chave: 'conexao', rotulo: 'Conexão' },
   { chave: 'checklist', rotulo: 'Finalizar' },
   { chave: 'historico', rotulo: 'Histórico' },
 ]
@@ -238,6 +243,9 @@ function DetalheOrdemServicoConteudo() {
   const { tecnico } = useSessao()
 
   const estadoNavegacao = location.state as { os?: OrdemServicoDto } | null
+  // OS pedida (?os=): o chamado pode ter mais de uma.
+  const [params] = useSearchParams()
+  const osPedida = Number(params.get('os')) || estadoNavegacao?.os?.op_pk || null
 
   const [ticket, setTicket] = useState<TicketDto | null>(null)
   const [osAtual, setOsAtual] = useState<OrdemServicoDto | null>(estadoNavegacao?.os ?? null)
@@ -340,23 +348,17 @@ function DetalheOrdemServicoConteudo() {
     try {
       const [respTicket, respOs] = await Promise.all([
         detalheTicket(pk).catch(() => null),
-        listarOrdensServico({ ticketPk: pk, minhas: false, abertas: false, limit: 5 }),
+        listarOrdensServico({ ticketPk: pk, minhas: false, abertas: false, limit: 200 }),
       ])
       if (respTicket) setTicket(respTicket.ticket)
-      // Em andamento primeiro: finalizada e ainda não fechada não passa na frente da OS nova do chamado.
-      const naoFechada = (o: OrdemServicoDto) => !o.op_date_close && !o.op_date_cancel
-      const os =
-        respOs.results.find((o) => naoFechada(o) && o.etapa !== 'finalizada') ??
-        respOs.results.find(naoFechada) ??
-        respOs.results[0] ??
-        null
+      const os = escolherOs(respOs.results, osPedida)
       setOsAtual(os)
       recarregarEventos()
 
       if (os?.client_pk) {
         buscarDetalheCliente(os.client_pk)
           .then((resposta) => {
-            setTelefone(extrairTelefones(resposta.cliente.client_phones))
+            setTelefone(telefonesDoCliente(resposta.telefones ?? [], resposta.cliente.client_phones).join(', ') || null)
             setContrato(escolherContrato(os, resposta.contratos))
             // Endereço completo (a OS só traz o resumo).
             const escolha = escolherEndereco(os, resposta.enderecos)
@@ -377,6 +379,32 @@ function DetalheOrdemServicoConteudo() {
       setCarregando(false)
     }
   }
+
+  /** OS e eventos de novo, sem mexer no resto da tela: fechada no Controllr aparece aqui. */
+  function reler() {
+    const atualPk = osAtual?.op_pk
+    if (!atualPk || !navigator.onLine) return
+    listarOrdensServico({ ticketPk: pk, minhas: false, abertas: false, limit: 200 })
+      .then((resposta) => {
+        const nova = escolherOs(resposta.results, atualPk)
+        if (nova) setOsAtual(nova)
+      })
+      .catch(() => {})
+    recarregarEventos()
+  }
+  const relerRef = useRef(reler)
+  useEffect(() => {
+    relerRef.current = reler
+  })
+  useEffect(() => {
+    const seVisivel = () => document.visibilityState === 'visible' && relerRef.current()
+    const intervalo = setInterval(seVisivel, INTERVALO_RELEITURA_MS)
+    document.addEventListener('visibilitychange', seVisivel)
+    return () => {
+      clearInterval(intervalo)
+      document.removeEventListener('visibilitychange', seVisivel)
+    }
+  }, [])
 
   function carregarConexao(os: OrdemServicoDto) {
     // Conexão da OS primeiro; contrato ou cliente só se a OS não trouxer.
@@ -516,6 +544,11 @@ function DetalheOrdemServicoConteudo() {
       setAcaoConfirmando(null)
       return
     }
+    if (osAtual.op_date_close || osAtual.op_date_cancel) {
+      toast('Esta OS já foi fechada no Controllr.', 'info')
+      setAcaoConfirmando(null)
+      return
+    }
     // Confere a ordem de novo com os dados atuais.
     const concluidas = ETAPAS.map((e) => etapaConcluida(eventos, osAtual, e))
     const situacao = situacaoEtapa(concluidas, indice)
@@ -535,7 +568,7 @@ function DetalheOrdemServicoConteudo() {
     // Descrição obrigatória só ao finalizar.
     const exigeObservacao = etapa.chave === 'finalizar' && !acaoConfirmando.desfazer
     if (exigeObservacao && !observacao) {
-      toast(`Descreva o que foi feito antes de confirmar "${etapa.rotulo}".`)
+      toast(`Descreva o que foi feito antes de confirmar "${etapa.rotulo}".`, 'info')
       return
     }
     setExecutandoEtapa(true)
@@ -564,7 +597,7 @@ function DetalheOrdemServicoConteudo() {
       }
       setAcaoConfirmando(null)
       setObservacaoEtapa('')
-      recarregarEventos()
+      reler()
     } catch (excecao) {
       toast(
         excecao instanceof ApiError
@@ -597,7 +630,7 @@ function DetalheOrdemServicoConteudo() {
     async function paraFila() {
       try {
         situacao('fila', await enfileirarAnexo(pk, arquivo))
-        toast('Sem conexão: o anexo ficou na fila e será enviado quando a conexão voltar.')
+        toast('Sem conexão: o anexo ficou na fila e será enviado quando a conexão voltar.', 'info')
       } catch {
         situacao('erro')
         toast('Sem conexão e não foi possível guardar o anexo. Tente novamente.')
@@ -638,6 +671,10 @@ function DetalheOrdemServicoConteudo() {
     : null
   const proximaEtapa =
     osAtual?.op_pk && !encerrada ? ETAPAS.find((_, indice) => situacaoEtapa(concluidas, indice) === 'confirmar') : undefined
+  const titulo = osAtual?.task_name?.trim() || ticket?.ticket_title || osAtual?.op_desc?.trim() || `OS #${osAtual?.op_pk ?? pk}`
+  const assunto = ticket?.ticket_title?.trim()
+  const selo = osAtual ? seloOs(osAtual, etapaAtual(eventos, osAtual)) : { texto: '', classe: '' }
+  const linkChamado = `/suporte/${pk}${osAtual?.op_pk ? `?os=${osAtual.op_pk}` : ''}`
   // Iniciada nesta tela não conta como atraso.
   const atrasada = !!osAtual && osAtrasada(osAtual) && !concluidas[1]
   const rota = osAtual ? linkRota(endereco, osAtual) : null
@@ -683,6 +720,7 @@ function DetalheOrdemServicoConteudo() {
                   clientPk: osAtual.client_pk,
                   cliente: osAtual.client_complete_name,
                   ticketPk: pk,
+                  osPk: osAtual.op_pk,
                   cpePk: cpe?.pk,
                   pppoe: cpe?.username,
                 }
@@ -704,7 +742,7 @@ function DetalheOrdemServicoConteudo() {
         {!carregando && !erro && !osAtual && (
           <div className="detalhe-ordem-card">
             <p className="detalhe-ordem-vazio">Nenhuma OS encontrada para este chamado.</p>
-            <Link to={`/suporte/${pk}`} className="detalhe-ordem-chip acao-registro" viewTransition>
+            <Link to={linkChamado} className="detalhe-ordem-chip acao-registro" viewTransition>
               <LuMessageCircle size={16} /> Ver chamado
             </Link>
           </div>
@@ -715,9 +753,9 @@ function DetalheOrdemServicoConteudo() {
             <div className="detalhe-ordem-card detalhe-ordem-cabecalho">
               <div className="detalhe-ordem-topo">
                 <strong className="detalhe-ordem-titulo">
-                  {ticket?.ticket_title ?? osAtual.op_desc ?? `OS #${osAtual.op_pk ?? pk}`}
+                  {titulo}
                 </strong>
-                <span className="detalhe-ordem-etapa-badge">{estagioResumo(eventos, osAtual)}</span>
+                <span className={`ticket-status-badge ${selo.classe}`}>{selo.texto}</span>
               </div>
               {osAtual.client_complete_name && <span className="detalhe-ordem-subtitulo">{osAtual.client_complete_name}</span>}
               {!encerrada && situacao && <SeloMotivo motivo={situacao} passo />}
@@ -739,15 +777,18 @@ function DetalheOrdemServicoConteudo() {
                   <>
                     <dt>Agendada</dt>
                     <dd title={`Agendada para ${formatarDataHora(osAtual.op_date_sched)}`}>
-                      {atrasada && <span className="detalhe-ordem-dado-atraso">Atrasada {tempoAtraso(osAtual.op_date_sched)} · </span>}
-                      {quandoOs(osAtual.op_date_sched)}
+                      {atrasada ? (
+                        <span className="detalhe-ordem-dado-atraso">{textoAtraso(osAtual.op_date_sched)}</span>
+                      ) : (
+                        quandoOs(osAtual.op_date_sched)
+                      )}
                     </dd>
                   </>
                 )}
-                {osAtual.task_name && (
+                {assunto && assunto !== titulo && (
                   <>
-                    <dt>Serviço</dt>
-                    <dd>{osAtual.task_name}</dd>
+                    <dt>Assunto</dt>
+                    <dd>{assunto}</dd>
                   </>
                 )}
                 {osAtual.op_number && (
@@ -762,7 +803,7 @@ function DetalheOrdemServicoConteudo() {
                 )}
                 {protocolo && (
                   <>
-                    <dt>Chamado</dt>
+                    <dt>Protocolo</dt>
                     <dd className="detalhe-ordem-dado-codigo">
                       <button type="button" className="detalhe-ordem-copiar" onClick={() => copiar(String(protocolo), 'Protocolo')} aria-label={`Copiar protocolo ${protocolo}`}>
                         {protocolo} <LuCopy size={14} aria-hidden="true" />
@@ -798,7 +839,7 @@ function DetalheOrdemServicoConteudo() {
                   </a>
                 )}
                 {telefonesOs.length <= 1 && <AcoesContato numero={telefone} />}
-                <Link to={`/suporte/${pk}`} className="acoes-contato-botao acao-registro" viewTransition>
+                <Link to={linkChamado} className="acoes-contato-botao acao-registro" viewTransition>
                   <LuMessageCircle size={22} /> Chamado
                 </Link>
               </div>
@@ -852,7 +893,7 @@ function DetalheOrdemServicoConteudo() {
                       {MENSAGENS_CLIENTE.map((mensagem) => (
                         <a
                           key={mensagem.chave}
-                          href={linkWhatsappComTexto(telefone, mensagem.texto(primeiroNome(osAtual.client_complete_name), nomeExibicao(tecnico), retirada)) ?? undefined}
+                          href={linkWhatsappComTexto(telefone, mensagem.texto(primeiroNome(osAtual.client_complete_name), nomeExibicao(tecnico), retirada, cpeOnline === true)) ?? undefined}
                           target="_blank"
                           rel="noreferrer"
                           className="detalhe-ordem-mensagem acao-contato"
@@ -996,7 +1037,7 @@ function DetalheOrdemServicoConteudo() {
                   </div>
                   <div className="detalhe-ordem-linha-campo">
                     <span>Porta da CTO</span>
-                    <strong>{cpe?.dp_port ?? '—'}</strong>
+                    <strong>{cpe?.dp_port || '—'}</strong>
                   </div>
                   {(onuOs || carregandoOnu || falhas.onu) && (
                     <div className="detalhe-ordem-linha-campo">
@@ -1084,7 +1125,7 @@ function DetalheOrdemServicoConteudo() {
                       ))}
                       {anexos.slice(0, MAX_ANEXOS).map((anexo) => (
                         <li key={anexo.pk}>
-                          <Link to={`/suporte/${pk}`} className="detalhe-ordem-anexo detalhe-ordem-anexo-enviado" aria-label={`Abrir no chamado: ${anexo.nome}`} viewTransition>
+                          <Link to={linkChamado} className="detalhe-ordem-anexo detalhe-ordem-anexo-enviado" aria-label={`Abrir no chamado: ${anexo.nome}`} viewTransition>
                             {ehImagem(anexo.nome) && !semMiniatura.has(anexo.nome) ? (
                               <img
                                 src={`/api/suporte/tickets/${pk}/anexos/${encodeURIComponent(anexo.nome)}`}
@@ -1104,7 +1145,7 @@ function DetalheOrdemServicoConteudo() {
                     </ul>
                   )}
                   {anexos.length > MAX_ANEXOS && (
-                    <Link to={`/suporte/${pk}`} className="botao botao-secundario botao-pequeno detalhe-ordem-ver-anexos" viewTransition>
+                    <Link to={linkChamado} className="botao botao-secundario botao-pequeno detalhe-ordem-ver-anexos" viewTransition>
                       Ver os {anexos.length} anexos no chamado
                     </Link>
                   )}
@@ -1289,5 +1330,6 @@ function DetalheOrdemServicoConteudo() {
 /** key por OS: trocar de OS recomeça o estado. */
 export default function DetalheOrdemServico() {
   const { ticketPk } = useParams<{ ticketPk: string }>()
-  return <DetalheOrdemServicoConteudo key={ticketPk} />
+  const [params] = useSearchParams()
+  return <DetalheOrdemServicoConteudo key={`${ticketPk}|${params.get('os') ?? ''}`} />
 }

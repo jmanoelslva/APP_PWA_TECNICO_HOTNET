@@ -218,7 +218,7 @@ export default function Conexao() {
             <CardCliente
               cpe={cpe}
               status={statusDoCliente({
-                contratos: [],
+                contratos: [cpe],
                 // {} = consultou e não há sessão; null = ainda consultando/falhou.
                 sessoes: [sessao == null ? null : Object.keys(sessao).length > 0],
               })}

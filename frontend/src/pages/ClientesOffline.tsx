@@ -162,7 +162,7 @@ export default function ClientesOffline() {
     try {
       const link = await linkLigarDoCliente(cpe.client_pk)
       if (link) window.location.href = link
-      else toast('Cliente sem telefone cadastrado.')
+      else toast('Cliente sem telefone cadastrado.', 'info')
     } catch (excecao) {
       toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível buscar o telefone.')
     } finally {
@@ -261,7 +261,7 @@ export default function ClientesOffline() {
             <i style={{ background: dp?.cor || '#555555' }} aria-hidden="true" />
             <span>
               {cpe.dp_name}
-              {cpe.dp_port != null && ` · porta ${cpe.dp_port}`}
+              {!!cpe.dp_port && ` · porta ${cpe.dp_port}`}
             </span>
             {nestaCto && <em className="clientes-offline-selo">{nestaCto} nesta CTO</em>}
           </div>

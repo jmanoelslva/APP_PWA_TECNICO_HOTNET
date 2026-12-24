@@ -160,7 +160,7 @@ export function detalhes(alvo: Alvo, acao?: string): Detalhe[] {
   if (tem(alvo.endereco)) itens.push({ rotulo: 'Endereço', valor: texto(alvo.endereco) })
   if (tem(alvo.telefone)) itens.push({ rotulo: 'Telefone', valor: texto(alvo.telefone) })
   if (tem(alvo.ticket_pk)) {
-    itens.push({ rotulo: 'Chamado', valor: `#${alvo.ticket_pk}`, filtro: { campo: 'ticket_pk', valor: texto(alvo.ticket_pk) }, link: `/os/${encodeURIComponent(texto(alvo.ticket_pk))}` })
+    itens.push({ rotulo: 'Chamado', valor: `#${alvo.ticket_pk}`, filtro: { campo: 'ticket_pk', valor: texto(alvo.ticket_pk) }, link: `/os/${encodeURIComponent(texto(alvo.ticket_pk))}${alvo.op_os_pk ? `?os=${encodeURIComponent(texto(alvo.op_os_pk))}` : ''}` })
   }
   if (tem(alvo.servico)) itens.push({ rotulo: 'Serviço', valor: texto(alvo.servico) })
   if (tem(alvo.motivo)) itens.push({ rotulo: ETAPAS_OS.has(acao ?? '') ? 'Descrição' : 'Motivo', valor: texto(alvo.motivo) })

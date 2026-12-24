@@ -216,7 +216,7 @@ export default function RedeOptica() {
             precisaoM={aoVivo?.precisaoM ?? null}
             cliente={null}
             onSelecionar={(dp) => setSelecionadaPk(dp.pk)}
-            onSemLocalizacao={() => toast('Aguardando a localização do GPS. Verifique se a permissão está liberada.')}
+            onSemLocalizacao={() => toast('Aguardando a localização do GPS. Verifique se a permissão está liberada.', 'info')}
             telaCheia
             aoAmpliar={setTelaCheia}
             rede

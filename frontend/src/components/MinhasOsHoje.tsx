@@ -4,6 +4,7 @@ import { FaWhatsapp } from 'react-icons/fa'
 import { LuCloudOff, LuExternalLink, LuNavigation, LuPhone, LuWrench } from 'react-icons/lu'
 import { buscarDetalheCliente, listarTodasOrdensServico, type EnderecoDto, type OrdemServicoDto } from '../api/client'
 import {
+  caminhoOs,
   enderecoCurto,
   horarioOs,
   linkRota,
@@ -31,7 +32,14 @@ export interface ResumoDoDia {
   proximas: number
 }
 
-export default function MinhasOsHoje({ onResumo }: { onResumo?: (resumo: ResumoDoDia | null) => void }) {
+export default function MinhasOsHoje({
+  concluidas = 0,
+  onResumo,
+}: {
+  /** Concluídas hoje: muda o texto de quando não resta nenhuma. */
+  concluidas?: number
+  onResumo?: (resumo: ResumoDoDia | null) => void
+}) {
   const navigate = useNavigate()
   const [itens, setItens] = useState<OsDoDia[] | null>(null)
   // Sem OS hoje: a próxima agendada para os dias seguintes (mesma lista).
@@ -82,7 +90,7 @@ export default function MinhasOsHoje({ onResumo }: { onResumo?: (resumo: ResumoD
   }, [tentativa])
 
   function abrir(os: OrdemServicoDto) {
-    if (os.ticket_pk) navigate(`/os/${os.ticket_pk}`, { state: { os }, viewTransition: true })
+    if (os.ticket_pk) navigate(caminhoOs(os.ticket_pk, os.op_pk), { state: { os }, viewTransition: true })
   }
 
   if (erro) {
@@ -137,7 +145,7 @@ export default function MinhasOsHoje({ onResumo }: { onResumo?: (resumo: ResumoD
         <div className="minhas-os-vazio">
           <LuWrench size={20} />
           <span className="minhas-os-vazio-texto">
-            Nenhuma OS hoje.
+            {concluidas > 0 ? 'Nenhuma OS pendente hoje.' : 'Nenhuma OS hoje.'}
             {futura?.op_date_sched && (
               <small>
                 Próxima: {quandoOsFutura(futura.op_date_sched)}

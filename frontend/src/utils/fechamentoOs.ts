@@ -109,8 +109,8 @@ export function verificarFechamento(d: DadosFechamento): ItemFechamento[] {
           : `${d.cpe.username ?? 'Conexão'} sem sessão`,
   })
 
-  const temCto = d.cpe?.dp_pk != null
-  const temPorta = d.cpe?.dp_port != null && String(d.cpe.dp_port) !== ''
+  const temCto = !!d.cpe?.dp_pk
+  const temPorta = Number(d.cpe?.dp_port) > 0 // 0 no Controllr = sem porta
   if (semCpe) itens.push({ chave: 'cto', rotulo: 'CTO e porta', ...semCpe })
   else itens.push({
     chave: 'cto',

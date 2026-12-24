@@ -329,7 +329,7 @@
   background: color-mix(in srgb, var(--cor-suporte) 14%, var(--cor-superficie));
 }
 
-.detalhe-cliente-os-situacao[data-situacao='encerrada'] {
+.detalhe-cliente-os-situacao[data-situacao='fechada'] {
   color: var(--cor-texto-secundario);
   background: var(--cor-fundo);
 }

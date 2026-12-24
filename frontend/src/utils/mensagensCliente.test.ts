@@ -42,6 +42,7 @@ describe('mensagem de conclusão', () => {
     expect(concluido.texto('Maria', 'Pedro', true)).toBe(
       'Olá, Maria! Sou Pedro, técnico da HOTNET, e informo que a retirada do equipamento foi concluída. Qualquer dúvida, fale com a HOTNET.',
     )
-    expect(concluido.texto('Maria', 'Pedro')).toContain('sua internet está funcionando')
+    expect(concluido.texto('Maria', 'Pedro', false, true)).toContain('sua internet está funcionando')
+    expect(concluido.texto('Maria', 'Pedro', false, false)).toContain('o atendimento foi concluído. Qualquer')
   })
 })

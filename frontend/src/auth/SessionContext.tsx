@@ -9,6 +9,18 @@ import { lembrarNome } from '../utils/nomeTecnico'
 import { definirDonoFila } from '../utils/filaAnexos'
 import { esquecerProjetoRede } from '../hooks/useProjetoRede'
 
+/** /auth/me com novas tentativas (2, 4, 8, 16 e 32 s): sem ele o app não sabe as permissões. */
+async function buscarTecnicoComRepeticao(): Promise<Awaited<ReturnType<typeof buscarTecnicoAtual>>> {
+  for (let espera = 2000; ; espera *= 2) {
+    try {
+      return await buscarTecnicoAtual()
+    } catch (erro) {
+      if (erro instanceof SessaoExpiradaError || espera > 32_000) throw erro
+      await new Promise((pronto) => setTimeout(pronto, espera))
+    }
+  }
+}
+
 /** O cookie sobrevive ao F5: confirma com /auth/me antes de mandar ao login. */
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [logado, setLogado] = useState(false)
@@ -64,11 +76,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setLogado(true)
         setTecnico({ username: resposta.tecnico.username })
         // O login não busca o nome (fica rápido); vem do /auth/me em segundo plano.
-        buscarTecnicoAtual()
+        buscarTecnicoComRepeticao()
           .then((dado) => {
             setTecnico(dado)
             lembrarNome(dado.username, dado.nome)
             definirLimiteCriticoOnu(dado.sinal_critico_onu)
+            if (dado.permissoes?.tela_rede === false) esquecerProjetoRede()
           })
           .catch(() => {})
         return true

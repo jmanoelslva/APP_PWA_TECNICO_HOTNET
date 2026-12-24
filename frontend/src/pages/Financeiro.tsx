@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { LuFilePlus, LuLock, LuReceipt, LuWallet } from 'react-icons/lu'
 import { usePermissao } from '../auth/usePermissao'
@@ -16,7 +16,7 @@ import { formatarData, formatarMoeda } from '../utils/formatacao'
 import { FILTROS_FATURA, ordenarFaturas, resumoFaturas, statusFatura, type FiltroFatura } from '../utils/faturas'
 import './Financeiro.css'
 import BarraAtendimento from '../components/BarraAtendimento'
-import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
+import DescartarAlteracoes, { useFecharComDescarte } from '../components/DescartarAlteracoes'
 
 const ROTULO_STATUS = {
   paga: 'Paga',
@@ -47,6 +47,7 @@ export default function Financeiro() {
 
   useEffect(() => {
     if (!Number.isFinite(clientPk)) return
+    setFaturas([])
     carregar()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientPk])
@@ -93,7 +94,7 @@ export default function Financeiro() {
       <div className="financeiro-tela tela-entrada">
         <BarraAtendimento tela="financeiro" dados={{ clientPk }} />
 
-        {carregando && (
+        {carregando && faturas.length === 0 && (
           <ul className="financeiro-lista">
             {[0, 1, 2].map((i) => (
               <li key={i} className="fatura-card">
@@ -105,12 +106,10 @@ export default function Financeiro() {
         )}
 
         {!carregando && naoPermitido && (
-          <div className="financeiro-status">
-            <p>Você não tem permissão para acessar o financeiro.</p>
-          </div>
+          <EstadoVazio icone={LuLock} titulo="Você não tem permissão para acessar o financeiro." />
         )}
 
-        {!carregando && !naoPermitido && erro && (
+        {!carregando && !naoPermitido && erro && faturas.length === 0 && (
           <EstadoErro mensagem={erro} onTentarDeNovo={carregar} />
         )}
 
@@ -118,7 +117,7 @@ export default function Financeiro() {
           <EstadoVazio icone={LuReceipt} titulo="Nenhuma fatura encontrada" />
         )}
 
-        {!carregando && !naoPermitido && !erro && faturas.length > 0 && (
+        {!naoPermitido && faturas.length > 0 && (
           <>
             <FiltroSegmentado
               opcoes={FILTROS_FATURA.map((f) => ({
@@ -138,14 +137,20 @@ export default function Financeiro() {
               )}
               <LidoHa momento={atualizadoEm} prefixo="Atualizado" />
             </p>
+            {/* Falha ao atualizar mantém a última lista lida. */}
+            {erro && (
+              <p className="lista-atualizada" role="alert">
+                Não foi possível atualizar. Lista da última leitura.
+              </p>
+            )}
           </>
         )}
 
-        {!carregando && !naoPermitido && !erro && faturas.length > 0 && visiveis.length === 0 && (
+        {!naoPermitido && faturas.length > 0 && visiveis.length === 0 && (
           <EstadoVazio icone={LuReceipt} titulo="Nenhuma fatura nesta situação" />
         )}
 
-        {!carregando && !naoPermitido && !erro && visiveis.length > 0 && (
+        {!naoPermitido && visiveis.length > 0 && (
           <ul className="financeiro-lista">
             {visiveis.map((fatura) => {
               const status = statusFatura(fatura)
@@ -217,12 +222,12 @@ function ModalObservacao({
   onFechar: () => void
   onSalvo: () => void
 }) {
-  // "Voltar" do celular fecha a janela.
-  useFecharComVoltar(true, onFechar)
   const [tipo, setTipo] = useState<'data' | 'periodo'>('data')
   const [data, setData] = useState('')
   const [dias, setDias] = useState('7')
   const [texto, setTexto] = useState('')
+  const janelaRef = useRef<HTMLDivElement>(null)
+  const { confirmando, tentarFechar, continuar } = useFecharComDescarte(!!texto.trim() || !!data, onFechar, janelaRef)
   const [salvando, setSalvando] = useState(false)
   const { toast } = useToast()
 
@@ -232,11 +237,11 @@ function ModalObservacao({
       return
     }
     if (!texto.trim()) {
-      toast('Descreva o motivo da observação.')
+      toast('Descreva o motivo da observação.', 'info')
       return
     }
     if (tipo === 'data' && !data) {
-      toast('Informe até quando o pagamento fica em observação.')
+      toast('Informe até quando o pagamento fica em observação.', 'info')
       return
     }
     setSalvando(true)
@@ -258,8 +263,8 @@ function ModalObservacao({
   }
 
   return (
-    <div className="financeiro-modal-fundo folha-fundo" onClick={onFechar}>
-      <div className="financeiro-modal folha" onClick={(e) => e.stopPropagation()}>
+    <div className="financeiro-modal-fundo folha-fundo" onClick={tentarFechar}>
+      <div ref={janelaRef} className="financeiro-modal folha" onClick={(e) => e.stopPropagation()}>
         <h2>Adicionar observação</h2>
         <p className="financeiro-modal-subtitulo">
           Contrato {fatura.contract_number ?? fatura.contract_pk ?? '—'} — R$ {formatarMoeda(fatura.invoice_amount_document)}
@@ -286,8 +291,16 @@ function ModalObservacao({
         <label htmlFor="obs-descricao">Descrição</label>
         <textarea id="obs-descricao" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="ex.: cliente combinou pagar em 3 dias" rows={3} />
 
+        {confirmando ? (
+          <DescartarAlteracoes
+            pergunta="Descartar esta observação?"
+            classe="financeiro-modal-acoes"
+            onContinuar={continuar}
+            onDescartar={onFechar}
+          />
+        ) : (
         <div className="financeiro-modal-acoes">
-          <button className="botao botao-secundario" onClick={onFechar}>Cancelar</button>
+          <button className="botao botao-secundario" onClick={tentarFechar}>Cancelar</button>
           <button aria-busy={salvando}
             className="botao botao-primario"
             disabled={salvando}
@@ -296,6 +309,7 @@ function ModalObservacao({
             {salvando ? 'Salvando…' : 'Salvar'}
           </button>
         </div>
+        )}
       </div>
     </div>
   )

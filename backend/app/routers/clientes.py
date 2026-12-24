@@ -13,6 +13,9 @@ _CONTRATO_HABILITADO = [1, 2, 3, 4, 5]
 
 router = APIRouter(prefix="/clientes", tags=["clientes"])
 
+# Busca por nome: acima disso o app avisa que há mais.
+_LIMITE_NOME = 15
+
 T = TypeVar("T")
 
 _PARALELO = 6
@@ -139,7 +142,10 @@ async def buscar_clientes(
         else:
             recusadas.append(resposta)
 
+    ha_mais = False
+
     async def por_nome() -> None:
+        nonlocal ha_mais
         if not nome:
             return
         condicoes = where_and(
@@ -147,10 +153,11 @@ async def buscar_clientes(
             {"field": "client_complete_name", "oper": OPER_ILIKE, "value": f"%{nome.strip()}%"},
         )
         resposta = await ctx.controllr.client_list(
-            corpo(condicoes, page=1, start=0, limit=15, sort="client_complete_name", dir="ASC")
+            corpo(condicoes, page=1, start=0, limit=_LIMITE_NOME + 1, sort="client_complete_name", dir="ASC")
         )
         if resposta.success:
-            for registro in resposta.results:
+            ha_mais = len(resposta.results) > _LIMITE_NOME
+            for registro in resposta.results[:_LIMITE_NOME]:
                 if registro.get("client_pk"):
                     client_pks.add(int(registro["client_pk"]))
         else:
@@ -196,9 +203,10 @@ async def buscar_clientes(
 
     montados = await asyncio.gather(*(montar_limitado(pk) for pk in sorted(client_pks)))
     resultados = [m for m in montados if m is not None]
+    resultados.sort(key=lambda m: str(m["cliente"].get("client_complete_name") or "").casefold())
     if recusadas and not resultados:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível buscar os clientes.", recusadas[0]))
-    return {"success": True, "results": resultados}
+    return {"success": True, "results": resultados, "mais": ha_mais}
 
 
 @router.get("/{client_pk}")

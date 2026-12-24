@@ -20,6 +20,14 @@ export function escolherEndereco(os: OrdemServicoDto, enderecos: EnderecoDto[]):
   return { endereco: enderecos[0], presumido: true }
 }
 
+/** OS a mostrar no chamado: a pedida (null se não estiver nele); sem pedido, a em andamento, a ainda não fechada ou a mais nova.
+    `ordens` da mais antiga à mais nova. */
+export function escolherOs(ordens: OrdemServicoDto[], osPk?: number | null): OrdemServicoDto | null {
+  if (osPk) return ordens.find((o) => o.op_pk === osPk) ?? null
+  const naoFechadas = ordens.filter((o) => !o.op_date_close && !o.op_date_cancel)
+  return naoFechadas.find((o) => o.etapa !== 'finalizada') ?? naoFechadas[0] ?? ordens.at(-1) ?? null
+}
+
 /** Contrato da OS; sem contrato na OS, só quando o cliente tem um único. */
 export function escolherContrato(os: OrdemServicoDto, contratos: ContratoDto[]): ContratoDto | null {
   if (os.contract_pk != null) return contratos.find((c) => c.contract_pk === os.contract_pk) ?? null

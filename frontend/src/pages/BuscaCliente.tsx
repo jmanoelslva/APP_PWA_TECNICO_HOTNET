@@ -1,134 +1,107 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { LuCable, LuHistory, LuUsers, LuWifi } from 'react-icons/lu'
-import {
-  ApiError,
-  buscarClientes,
-  buscarCpe,
-  buscarOnu,
-  type BuscaClienteResultado,
-  type CpeDto,
-  type OnuDto,
-} from '../api/client'
+import type { IconType } from 'react-icons'
+import { LuCable, LuChevronRight, LuUser, LuUsers, LuWifi } from 'react-icons/lu'
 import CabecalhoTela from '../components/CabecalhoTela'
-import Skeleton from '../components/Skeleton'
+import CampoBusca from '../components/CampoBusca'
 import EstadoVazio from '../components/EstadoVazio'
-import { CORES } from '../utils/cores'
-import { detectarTipoBusca, formatarDocumento } from '../utils/formatacao'
+import LeitorCodigoBarras from '../components/LeitorCodigoBarras'
+import Skeleton from '../components/Skeleton'
+import { useBuscaUnica } from '../hooks/useBuscaUnica'
 import { lerRecentes, limparRecentes, type ClienteRecente } from '../utils/buscaUnica'
+import { CORES } from '../utils/cores'
+import { detalheCliente, detalheConexao, detalheOnu, nomeDoResultado } from '../utils/linhasBusca'
+import './Home.css'
 import './BuscaCliente.css'
 
-interface Resultados {
-  clientes: BuscaClienteResultado[]
-  onus: OnuDto[]
-  conexoes: CpeDto[]
+interface Linha {
+  chave: string
+  para: string
+  titulo: string
+  detalhe?: string
 }
 
-const VAZIO: Resultados = { clientes: [], onus: [], conexoes: [] }
+function Grupo({ titulo, quantidade, icone: Icone, cor, linhas }: { titulo: string; quantidade?: string; icone: IconType; cor: string; linhas: Linha[] }) {
+  if (linhas.length === 0) return null
+  return (
+    <section className="busca-cliente-grupo">
+      <h2>
+        {titulo} {quantidade && <b>{quantidade}</b>}
+      </h2>
+      <ul className="busca-cliente-lista">
+        {linhas.map((linha) => (
+          <li key={linha.chave}>
+            <Link to={linha.para} className="busca-cliente-link" viewTransition>
+              <Icone size={20} style={{ color: cor }} aria-hidden="true" />
+              <span className="item-duas-linhas">
+                <strong>{linha.titulo}</strong>
+                {linha.detalhe && <small>{linha.detalhe}</small>}
+              </span>
+              <LuChevronRight size={20} className="busca-cliente-seta" aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
 
-/** Busca completa (Enter no Início): cliente, ONU pelo serial e conexão pelo PPPoE, em paralelo. Texto com espaço =
-   nome. Termo em ?busca=. */
+/** Busca completa (Enter no Início). Termo em ?busca=. */
 export default function BuscaCliente() {
   const [params, setParams] = useSearchParams()
   const [busca, setBusca] = useState(params.get('busca') ?? '')
-  const [carregando, setCarregando] = useState(false)
-  const [jaBuscou, setJaBuscou] = useState(false)
-  const [erro, setErro] = useState<string | null>(null)
-  const [resultados, setResultados] = useState<Resultados>(VAZIO)
+  const [aviso, setAviso] = useState<string | null>(null)
+  const [lendoCodigo, setLendoCodigo] = useState(false)
   const [recentes, setRecentes] = useState<ClienteRecente[]>(lerRecentes)
+  const { clientes, onus, conexoes, mais, total, buscando, buscado, erro } = useBuscaUnica(busca)
 
+  // O termo fica no endereço: Voltar traz a mesma busca.
   useEffect(() => {
-    const termo = busca.trim()
-    if (termo.length < 2) {
-      setResultados(VAZIO)
-      setJaBuscou(false)
-      setCarregando(false)
-      setErro(null)
-      return
-    }
-    let cancelado = false
-    setCarregando(true)
-    setErro(null)
-    const temporizador = setTimeout(() => {
-      setParams({ busca: termo }, { replace: true })
-      const semEspaco = !/\s/.test(termo)
-      Promise.allSettled([
-        buscarClientes(detectarTipoBusca(termo)),
-        semEspaco ? buscarOnu({ serial: termo }) : Promise.resolve({ results: [] as OnuDto[] }),
-        semEspaco ? buscarCpe({ username: termo }) : Promise.resolve({ results: [] as CpeDto[] }),
-      ])
-        .then(([clientes, onus, conexoes]) => {
-          if (cancelado) return
-          setResultados({
-            clientes: clientes.status === 'fulfilled' ? clientes.value.results : [],
-            onus: onus.status === 'fulfilled' ? onus.value.results : [],
-            conexoes: conexoes.status === 'fulfilled' ? conexoes.value.results : [],
-          })
-          const falha = [clientes, onus, conexoes].find((r) => r.status === 'rejected')
-          const achou = [clientes, onus, conexoes].some((r) => r.status === 'fulfilled' && r.value.results.length > 0)
-          if (falha) {
-            setErro(
-              achou
-                ? 'Parte da busca não respondeu.'
-                : falha.reason instanceof ApiError
-                  ? falha.reason.message
-                  : 'Não foi possível buscar agora.',
-            )
-          }
-          setJaBuscou(true)
-        })
-        .finally(() => {
-          if (!cancelado) setCarregando(false)
-        })
-    }, 350)
-    return () => {
-      cancelado = true
-      clearTimeout(temporizador)
-    }
+    if (buscado) setParams({ busca: buscado }, { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [busca])
+  }, [buscado])
 
   function aoBuscar(evento: FormEvent) {
     evento.preventDefault()
     if (busca.trim().length < 2) {
-      setErro('Digite um nome, contrato, CPF/CNPJ, serial da ONU ou login PPPoE.')
+      setAviso('Digite um nome, contrato, CPF/CNPJ, serial da ONU ou login PPPoE.')
       return
     }
     // A busca já roda sozinha; Enter só fecha o teclado.
     ;(document.activeElement as HTMLElement | null)?.blur()
   }
 
-  const total = resultados.clientes.length + resultados.onus.length + resultados.conexoes.length
+  const mensagem = erro ?? aviso
 
   return (
     <div className="busca-cliente-tela tela-entrada">
-      <CabecalhoTela
-        icone={LuUsers}
-        cor={CORES.cliente}
-        titulo="Buscar"
-      />
+      <CabecalhoTela icone={LuUsers} cor={CORES.cliente} titulo="Buscar" />
 
-      <form className="busca-cliente-form" onSubmit={aoBuscar}>
-        <label htmlFor="busca">Nome, contrato, CPF/CNPJ, serial ou PPPoE</label>
-        <input
-          id="busca"
-          type="search"
+      <form className="busca-cliente-form" onSubmit={aoBuscar} role="search">
+        <CampoBusca
           value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          placeholder="Nome, CPF, contrato ou serial"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="search"
+          onChange={(e) => {
+            setBusca(e.target.value)
+            setAviso(null)
+          }}
+          onLer={() => setLendoCodigo(true)}
         />
-
-        {erro && <p className="busca-cliente-erro">{erro}</p>}
+        {mensagem && (
+          <p className="busca-cliente-erro" role="alert">
+            {mensagem}
+          </p>
+        )}
+        {!buscando && mais && (
+          <p className="busca-cliente-mais" role="status">
+            Mais de {clientes.length} clientes. Digite o sobrenome, o CPF ou o contrato.
+          </p>
+        )}
       </form>
 
-      {carregando && (
+      {buscando && (
         <ul className="busca-cliente-lista">
           {[0, 1].map((i) => (
-            <li key={i} className="ticket-card">
+            <li key={i} className="busca-cliente-carregando">
               <Skeleton width="60%" height={15} />
               <Skeleton width="40%" height={12} />
             </li>
@@ -136,104 +109,80 @@ export default function BuscaCliente() {
         </ul>
       )}
 
-      {!carregando && !jaBuscou && recentes.length > 0 && (
-        <section className="busca-cliente-recentes">
-          <div className="busca-cliente-recentes-topo">
-            <h2>
-              <LuHistory size={16} /> Abertos por último
-            </h2>
-            <button
-              type="button"
-              className="botao botao-fantasma botao-pequeno"
-              onClick={() => {
-                limparRecentes()
-                setRecentes([])
-              }}
-            >
-              Limpar
-            </button>
-          </div>
-          <ul className="busca-cliente-lista">
-            {recentes.map((cliente) => (
-              <li key={cliente.pk} className="ticket-card">
-                <Link to={`/clientes/${cliente.pk}`} className="busca-cliente-link" viewTransition>
-                  <strong>{cliente.nome}</strong>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {!buscando && !buscado && recentes.length > 0 && (
+        <div className="busca-cliente-recentes">
+          <button
+            type="button"
+            className="botao botao-fantasma botao-pequeno"
+            onClick={() => {
+              limparRecentes()
+              setRecentes([])
+            }}
+          >
+            Limpar
+          </button>
+          <Grupo
+            titulo="Abertos por último"
+            icone={LuUser}
+            cor={CORES.cliente}
+            linhas={recentes.map((c) => ({ chave: String(c.pk), para: `/clientes/${c.pk}`, titulo: c.nome }))}
+          />
+        </div>
       )}
 
-      {!carregando && jaBuscou && !erro && total === 0 && (
+      {!buscando && buscado && !erro && total === 0 && (
         <EstadoVazio icone={LuUsers} titulo="Nada encontrado" subtitulo="Confira os dados e tente novamente." />
       )}
 
-      {!carregando && resultados.onus.length > 0 && (
-        <section className="busca-cliente-grupo">
-          <h2>
-            <LuCable size={16} /> ONU
-          </h2>
-          <ul className="busca-cliente-lista">
-            {resultados.onus.map((onu) => (
-              <li key={`onu-${onu.pk}`} className="ticket-card">
-                <Link
-                  to={`/onu?serial=${encodeURIComponent(onu.sn ?? '')}`}
-                  className="busca-cliente-link"
-                  viewTransition
-                >
-                  <strong>{onu.sn ?? `ONU #${onu.pk}`}</strong>
-                  {onu.client_name && <p>{onu.client_name}</p>}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {!buscando && (
+        <>
+          <Grupo
+            titulo="Clientes"
+            quantidade={`${clientes.length}${mais ? '+' : ''}`}
+            icone={LuUser}
+            cor={CORES.cliente}
+            linhas={clientes.map((r) => ({
+              chave: String(r.client_pk),
+              para: `/clientes/${r.client_pk}`,
+              titulo: nomeDoResultado(r),
+              detalhe: detalheCliente(r, true),
+            }))}
+          />
+          <Grupo
+            titulo="Conexões PPPoE"
+            quantidade={String(conexoes.length)}
+            icone={LuWifi}
+            cor={CORES.conexao}
+            linhas={conexoes.map((cpe) => ({
+              chave: String(cpe.pk),
+              para: `/conexao?cpe_pk=${cpe.pk}`,
+              titulo: cpe.username ?? `Conexão #${cpe.pk}`,
+              detalhe: detalheConexao(cpe),
+            }))}
+          />
+          <Grupo
+            titulo="ONU"
+            quantidade={String(onus.length)}
+            icone={LuCable}
+            cor={CORES.onu}
+            linhas={onus.map((onu) => ({
+              chave: String(onu.pk),
+              para: `/onu?serial=${encodeURIComponent(onu.sn ?? '')}`,
+              titulo: onu.sn ?? `ONU #${onu.pk}`,
+              detalhe: detalheOnu(onu),
+            }))}
+          />
+        </>
       )}
 
-      {!carregando && resultados.conexoes.length > 0 && (
-        <section className="busca-cliente-grupo">
-          <h2>
-            <LuWifi size={16} /> Conexão (PPPoE)
-          </h2>
-          <ul className="busca-cliente-lista">
-            {resultados.conexoes.map((cpe) => (
-              <li key={`cpe-${cpe.pk}`} className="ticket-card">
-                <Link to={`/conexao?cpe_pk=${cpe.pk}`} className="busca-cliente-link" viewTransition>
-                  <strong>{cpe.username ?? `Conexão #${cpe.pk}`}</strong>
-                  {cpe.client_complete_name && <p>{cpe.client_complete_name}</p>}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {!carregando && resultados.clientes.length > 0 && (
-        <section className="busca-cliente-grupo">
-          <h2>
-            <LuUsers size={16} /> Clientes
-          </h2>
-          <ul className="busca-cliente-lista">
-            {resultados.clientes.map((resultado) => (
-              <li key={resultado.client_pk} className="ticket-card">
-                <Link to={`/clientes/${resultado.client_pk}`} className="busca-cliente-link" viewTransition>
-                  <strong>
-                    {resultado.cliente.client_complete_name ?? resultado.cliente.client_name ?? `Cliente #${resultado.client_pk}`}
-                  </strong>
-                  {resultado.cliente.client_doc1 && <p>Documento: {formatarDocumento(resultado.cliente.client_doc1)}</p>}
-                  {resultado.cpes.length > 0 && (
-                    <p>
-                      {resultado.cpes.length} conexão(ões) — contrato(s):{' '}
-                      {resultado.cpes.map((c) => c.contract_number ?? c.contract_pk).filter(Boolean).join(', ') ||
-                        'não informado'}
-                    </p>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {lendoCodigo && (
+        <LeitorCodigoBarras
+          onDetectado={(valor) => {
+            setLendoCodigo(false)
+            setBusca(valor.trim())
+          }}
+          onFechar={() => setLendoCodigo(false)}
+        />
       )}
     </div>
   )
