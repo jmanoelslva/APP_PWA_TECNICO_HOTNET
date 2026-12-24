@@ -266,6 +266,7 @@ const ACOES: { valor: string; rotulo: string; icone: IconType; cor: string }[] =
   { valor: 'mapa.ceo_criar', rotulo: 'Cadastrou CEO', icone: LuMapPinPlus, cor: CORES.conexao },
   { valor: 'mapa.ceo_editar', rotulo: 'Editou CEO', icone: LuPencil, cor: CORES.conexao },
   { valor: 'mapa.ceo_excluir', rotulo: 'Excluiu CEO', icone: LuTrash2, cor: CORES.erro },
+  { valor: 'mapa.cabo_editar', rotulo: 'Editou cabo de fibra', icone: LuPencil, cor: CORES.conexao },
   { valor: 'campo.conferencia', rotulo: 'Conferiu o cadastro', icone: LuClipboardCheck, cor: CORES.cliente },
   { valor: 'campo.apoio', rotulo: 'Pediu apoio', icone: LuHandHelping, cor: CORES.suporte },
   { valor: 'campo.foto', rotulo: 'Enviou foto da rede', icone: LuCamera, cor: CORES.conexao },
@@ -369,6 +370,7 @@ const GRUPOS_ACAO: { grupo: string; opcoes: { valor: string; rotulo: string }[] 
     opcoes: [
       { valor: 'mapa.', rotulo: 'Tudo do projeto' },
       { valor: 'mapa.ceo_', rotulo: 'Caixas de emenda' },
+      { valor: 'mapa.cabo_editar', rotulo: 'Cabos de fibra' },
       { valor: 'mapa.projeto_ctos', rotulo: 'CTOs pelo Controllr' },
       { valor: 'mapa.projeto_baixar', rotulo: 'KMZ baixado' },
     ],

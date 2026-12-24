@@ -73,6 +73,7 @@ export default function CamadaProjeto({
   trechos = SEM_TRECHOS,
   onSelecionarCto,
   onEditarCeo,
+  onEditarCabo,
   chavePreferencia,
   ocultasPadrao,
 }: {
@@ -87,6 +88,7 @@ export default function CamadaProjeto({
   trechos?: Coordenadas[]
   onSelecionarCto: (dp: DpDto) => void
   onEditarCeo?: (ceo: ItemProjetoDto) => void
+  onEditarCabo?: (cabo: ItemProjetoDto) => void
   chavePreferencia: string
   ocultasPadrao: CamadaRede[]
 }) {
@@ -320,6 +322,7 @@ export default function CamadaProjeto({
   }
 
   const semProjeto = projeto.situacao === 'ausente'
+  const editarItem = tocados?.itens[0].tipo === 'linha' ? onEditarCabo : tocados && camadaDe(tocados.itens[0]) === 'emendas' ? onEditarCeo : undefined
   return (
     <>
       {(!semProjeto || admin) && (
@@ -387,9 +390,9 @@ export default function CamadaProjeto({
             dps={dps}
             onIrFibra={irParaFibra}
             onEditar={
-              onEditarCeo && camadaDe(tocados.itens[0]) === 'emendas'
+              editarItem
                 ? () => {
-                    onEditarCeo(tocados.itens[0])
+                    editarItem(tocados.itens[0])
                     setTocados(null)
                     setDestaque(null)
                   }
@@ -516,7 +519,7 @@ function FolhaItem({
   projeto: ItemProjetoDto[]
   dps: DpDto[]
   onIrFibra: (destino: DestinoFibra) => void
-  // Só caixa de emenda, com permissão.
+  // Só caixa de emenda e cabo, com permissão.
   onEditar?: () => void
   onMarcar: (marca: MarcaRompimento) => void
   itens: ItemProjetoDto[]

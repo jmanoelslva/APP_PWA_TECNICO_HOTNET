@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { Children, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { IconType } from 'react-icons'
 import { nomeExibicao } from '../utils/nomeTecnico'
@@ -79,6 +79,17 @@ function Atalho({ para, Icone, cor, nome, n = 0, alerta, externo }: PropsAtalho)
     </>
   )
   return externo ? <a href={para} className="home-grade-item">{dentro}</a> : <Link to={para} className="home-grade-item" viewTransition>{dentro}</Link>
+}
+
+/** Linha de atalhos relacionados; sem nenhum liberado, não aparece. */
+function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
+  if (Children.toArray(children).length === 0) return null
+  return (
+    <section className="home-bloco">
+      <h2>{titulo}</h2>
+      <div className="home-grade">{children}</div>
+    </section>
+  )
 }
 
 export default function Home() {
@@ -243,19 +254,25 @@ export default function Home() {
 
           <MinhasOsHoje key={recarga} concluidas={progresso?.concluidas} usuario={tecnico?.username} onResumo={setResumoDia} />
 
-          <nav className="home-grade" aria-label="Atalhos">
-            <Atalho para="/suporte?quando=proximas" Icone={LuCalendarClock} cor={CORES.suporte} nome="Próximas OS" n={resumoDia?.proximas} />
-            <Atalho para="/estoque" Icone={LuPackage} cor={CORES.ferramentas} nome="Meu estoque" n={acabando} alerta />
-            <Atalho para="/ferramentas/potencia" Icone={LuCalculator} cor={CORES.ferramentas} nome="Potência óptica" />
-            {pode('tela_offline') && <Atalho para="/offline" Icone={LuWifiOff} cor={CORES.offline} nome="Clientes offline" n={totalOffline ?? 0} alerta />}
-            {pode('tela_mapa') && <Atalho para="/mapa" Icone={LuMap} cor={CORES.conexao} nome="Mapa de CTOs" />}
-            {pode('tela_rede') && <Atalho para="/rede" Icone={LuWaypoints} cor={CORES.endereco} nome="Rede óptica" />}
-            {pode('tela_rede') && <Atalho para="/rompimentos" Icone={LuUnplug} cor={CORES.offline} nome="Rompimentos" />}
-            {pode('tela_sinal') && <Atalho para="/preventivas" Icone={LuShieldCheck} cor={CORES.conexao} nome="Preventivas" n={preventivas} />}
-            {pode('tela_sinal') && <Atalho para="/sinal" Icone={LuTrendingDown} cor={CORES.offline} nome="Sinal piorando" />}
-            {pode('firmwares') && <Atalho para="/ferramentas/firmwares" Icone={LuHardDriveDownload} cor={CORES.ferramentas} nome="Firmwares" />}
-            {coletorOlt && <Atalho para="/olt/" Icone={LuServer} cor={CORES.olts} nome="OLTs" externo />}
-            <Atalho para="/ferramentas" Icone={LuHammer} cor={CORES.ferramentas} nome="Ferramentas" />
+          <nav className="home-blocos" aria-label="Atalhos">
+            <Bloco titulo="Atendimento">
+              <Atalho para="/suporte?quando=proximas" Icone={LuCalendarClock} cor={CORES.suporte} nome="Próximas OS" n={resumoDia?.proximas} />
+              {pode('tela_offline') && <Atalho para="/offline" Icone={LuWifiOff} cor={CORES.offline} nome="Clientes offline" n={totalOffline ?? 0} alerta />}
+              <Atalho para="/estoque" Icone={LuPackage} cor={CORES.ferramentas} nome="Meu estoque" n={acabando} alerta />
+              <Atalho para="/ferramentas/potencia" Icone={LuCalculator} cor={CORES.ferramentas} nome="Potência óptica" />
+            </Bloco>
+            <Bloco titulo="Rede">
+              {pode('tela_mapa') && <Atalho para="/mapa" Icone={LuMap} cor={CORES.conexao} nome="Mapa de CTOs" />}
+              {pode('tela_rede') && <Atalho para="/rede" Icone={LuWaypoints} cor={CORES.endereco} nome="Rede óptica" />}
+              {pode('tela_rede') && <Atalho para="/rompimentos" Icone={LuUnplug} cor={CORES.offline} nome="Rompimentos" />}
+              {coletorOlt && <Atalho para="/olt/" Icone={LuServer} cor={CORES.olts} nome="OLTs" externo />}
+            </Bloco>
+            <Bloco titulo="Manutenção">
+              {pode('tela_sinal') && <Atalho para="/preventivas" Icone={LuShieldCheck} cor={CORES.conexao} nome="Preventivas" n={preventivas} />}
+              {pode('tela_sinal') && <Atalho para="/sinal" Icone={LuTrendingDown} cor={CORES.offline} nome="Sinal piorando" />}
+              {pode('firmwares') && <Atalho para="/ferramentas/firmwares" Icone={LuHardDriveDownload} cor={CORES.ferramentas} nome="Firmwares" />}
+              <Atalho para="/ferramentas" Icone={LuHammer} cor={CORES.ferramentas} nome="Ferramentas" />
+            </Bloco>
           </nav>
 
         </div>

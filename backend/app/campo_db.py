@@ -151,3 +151,9 @@ def ler_foto(registro: dict[str, Any]) -> bytes | None:
 def apagar_foto(registro: dict[str, Any]) -> None:
     executar("DELETE FROM fotos WHERE id = ?", registro["id"])
     (_pasta() / "fotos" / registro["arquivo"]).unlink(missing_ok=True)
+
+
+def cabo_renomeado(de: str, para: str) -> None:
+    """Rompimentos e preventivas são ligados ao cabo pelo nome."""
+    executar("UPDATE rompimentos SET cabo = ? WHERE cabo = ?", para, de)
+    executar("UPDATE preventivas SET alvo = ?, nome = ? WHERE alvo = ?", f"cabo:{para}", para, f"cabo:{de}")

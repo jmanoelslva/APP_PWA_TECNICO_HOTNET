@@ -29,13 +29,14 @@ import '../components/CamadaProjeto.css'
 // Leaflet só é baixado quando a tela abre.
 const MapaCto = lazy(() => import('./conexao/MapaCto'))
 const ModalCeo = lazy(() => import('../components/ModalCeo'))
+const ModalCabo = lazy(() => import('../components/ModalCabo'))
 
 // Emendas e reservas mais próximas: quantas de cada.
 const QTD_CAIXAS = 3
 const QTD_CTOS_BUSCA = 5
 const QTD_ITENS_BUSCA = 8
 
-type Janela = { tipo: 'cto'; dp: DpDto | null } | { tipo: 'ceo'; ceo: ItemProjetoDto | null }
+type Janela = { tipo: 'cto'; dp: DpDto | null } | { tipo: 'ceo'; ceo: ItemProjetoDto | null } | { tipo: 'cabo'; cabo: ItemProjetoDto }
 
 /** Projeto da rede para a infraestrutura: cabos, caixas, ramal da CTO e o que está mais perto do técnico. */
 export default function RedeOptica() {
@@ -224,6 +225,7 @@ export default function RedeOptica() {
             foco={foco}
             trechos={trechos}
             onEditarCeo={podeGravar && pode('ceo_editar') ? (ceo) => setJanela({ tipo: 'ceo', ceo }) : undefined}
+            onEditarCabo={podeGravar && pode('cabo_editar') ? (cabo) => setJanela({ tipo: 'cabo', cabo }) : undefined}
           />
         </Suspense>
       )}
@@ -363,6 +365,13 @@ export default function RedeOptica() {
           onSalvo={aoSalvar}
         />
       )}
+      {janela?.tipo === 'cabo' &&
+        createPortal(
+          <Suspense fallback={null}>
+            <ModalCabo cabo={janela.cabo} itens={projeto.itens} onFechar={() => setJanela(null)} onSalvo={aoSalvar} />
+          </Suspense>,
+          document.body,
+        )}
       {janela?.tipo === 'ceo' &&
         centro &&
         createPortal(

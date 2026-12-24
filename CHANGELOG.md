@@ -13,7 +13,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Setor de estoque** (permissão nova, fechada por padrão): pedidos, abastecimento por transferência entre depósitos, depósito e consumo de cada técnico, baixas não lançadas.
 - **Material usado** na OS lista o estoque do técnico e dá baixa no Controllr ao finalizar, com ou sem saldo; desfazer a finalização devolve o material. Técnico sem depósito segue com a lista padrão.
 - **Voltar** no topo das telas fora do rodapé (Ferramentas, mapas, estoque, preventivas e demais), na OS, no cliente e no chamado, para o iPhone, que não tem botão do sistema.
-- **Início** com atalhos em grade: estoque, potência, rompimentos, preventivas, sinal piorando e firmwares a um toque, com o número do que pede atenção.
+- **Início** com atalhos em três blocos (Atendimento, Rede e Manutenção): estoque, potência, rompimentos, preventivas, sinal piorando e firmwares a um toque, com o número do que pede atenção.
+- **Rede óptica**: edição de cabo de fibra (ramal, fibras, metragem, destinos e traçado no mapa), com permissão nova ("Editar cabos de fibra"), fechada por padrão, auditoria e desfazer.
 - **Ferramentas**: a aba Campo virou Rede e Estoque.
 - **Clientes offline**: aviso de queda em PON na própria tela (saiu do Início) e lista sem os títulos de período, que repetiam o filtro.
 

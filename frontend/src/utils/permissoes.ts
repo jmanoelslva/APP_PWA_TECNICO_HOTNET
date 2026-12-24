@@ -19,6 +19,7 @@ export type AcaoPermissao =
   | 'tela_rede'
   | 'tela_sinal'
   | 'ceo_editar'
+  | 'cabo_editar'
   | 'ficha_editar'
   | 'preventiva_agendar'
   | 'estoque_gerir'
@@ -44,6 +45,7 @@ export const NOME_ACAO: Record<AcaoPermissao, string> = {
   tela_rede: 'Rede óptica',
   tela_sinal: 'Sinal piorando e preventivas',
   ceo_editar: 'Editar CEO do projeto',
+  cabo_editar: 'Editar cabos de fibra',
   ficha_editar: 'Editar ficha da CTO e da CEO',
   preventiva_agendar: 'Agendar preventiva',
   estoque_gerir: 'Setor de estoque',
@@ -69,6 +71,7 @@ export const DESCRICAO_ACAO: Partial<Record<AcaoPermissao, string>> = {
   preventiva_agendar: 'Escolher o técnico e a data da preventiva',
   estoque_gerir: 'Abastecer técnicos, responder pedidos e escolher o depósito de cada um',
   ceo_editar: 'Cadastrar, mover, editar e excluir caixas de emenda',
+  cabo_editar: 'Nome, metragem, fibras e traçado dos cabos do projeto',
   firmwares: 'Baixar firmwares de equipamentos',
   firmware_enviar: 'Enviar, mover e renomear arquivos, criar pastas e escrever observações',
   firmware_excluir: 'Excluir arquivos e pastas vazias',

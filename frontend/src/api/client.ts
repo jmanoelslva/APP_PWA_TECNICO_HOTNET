@@ -723,6 +723,17 @@ export function excluirCeo(alvo: AlvoCeo): Promise<{ success: boolean }> {
   return post('mapa/ceo/excluir', { alvo })
 }
 
+export interface DadosCabo {
+  nome?: string
+  descricao?: string
+  coords?: [number, number][]
+}
+
+// O cabo como estava na tela: se mudou no servidor, ele recusa (409).
+export function editarCabo(alvo: { nome: string; coords: [number, number][] }, dados: DadosCabo): Promise<{ success: boolean }> {
+  return post('mapa/cabo/editar', { ...dados, alvo })
+}
+
 // ---------------------------------------------------------------------
 // ONU
 // ---------------------------------------------------------------------
