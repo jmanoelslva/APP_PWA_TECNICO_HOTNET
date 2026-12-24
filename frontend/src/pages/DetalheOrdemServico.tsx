@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { LuCamera, LuCircleCheck, LuPhone, LuCopy, LuEye, LuEyeOff, LuLocateFixed, LuMapPin, LuMessageCircle, LuNavigation, LuPaperclip, LuPencil, LuPlay, LuRefreshCw } from 'react-icons/lu'
+import { LuCamera, LuCircleCheck, LuPhone, LuCopy, LuEye, LuEyeOff, LuLocateFixed, LuMapPin, LuMessageCircle, LuMinus, LuNavigation, LuPaperclip, LuPencil, LuPlay, LuRefreshCw } from 'react-icons/lu'
 import { usePermissao } from '../auth/usePermissao'
+import ModalConfirmarExclusao from '../components/ModalConfirmarExclusao'
 import ModalEditarEndereco, { type AbaEndereco } from '../components/ModalEditarEndereco'
 import Abas, { useAbaLembrada, type Aba } from '../components/Abas'
 import LidoHa from '../components/LidoHa'
@@ -34,6 +35,7 @@ import {
   desfazerRespostaOrdemServico,
   detalheTicket,
   enviarAnexoTicket,
+  excluirMensagemTicket,
   finalizarOrdemServico,
   iniciarOrdemServico,
   listarMensagensTicket,
@@ -63,8 +65,9 @@ import {
 } from '../utils/formatacao'
 import { linkRota, osAtrasada, quandoOs, telefonesDoCliente, tempoAtraso } from '../utils/minhasOs'
 import { seloOs, type EtapaOs } from '../utils/seloOs'
+import { prepararFotoDaCamera } from '../utils/carimbo'
 import { comprimirImagem } from '../utils/imagem'
-import { anexosDoChamado, ehImagem, ehVideo, temFotoDoAtendimento } from '../utils/anexos'
+import { anexosDoChamado, ehImagem, ehVideo, temFotoDoAtendimento, type AnexoDoChamado } from '../utils/anexos'
 import { escolherContrato, escolherEndereco, escolherOs } from '../utils/dadosDaOs'
 import { EVENTO_FILA, ehFalhaDeRede, enfileirarAnexo, filaDoChamado, type DetalheEventoFila } from '../utils/filaAnexos'
 import { lerRascunhoFinalizacao, salvarRascunhoFinalizacao } from '../utils/rascunhoFinalizacao'
@@ -232,7 +235,7 @@ const ABAS: Aba<AbaOs>[] = [
 ]
 
 function DetalheOrdemServicoConteudo() {
-  const { bloquear } = usePermissao()
+  const { bloquear, pode } = usePermissao()
   const { ticketPk } = useParams<{ ticketPk: string }>()
   // Outra OS abre no Resumo.
   const [aba, setAba] = useAbaLembrada('hotnet-tecnico-aba-os', ABAS, ticketPk)
@@ -292,6 +295,8 @@ function DetalheOrdemServicoConteudo() {
     setObservacaoEtapa('')
   })
   const [enviandoAnexo, setEnviandoAnexo] = useState(false)
+  const [anexoExcluindo, setAnexoExcluindo] = useState<AnexoDoChamado | null>(null)
+  const [apagandoAnexo, setApagandoAnexo] = useState(false)
   // Prévia do próprio arquivo, sem esperar o Controllr.
   const [anexosEnviados, setAnexosEnviados] = useState<AnexoEnviado[]>([])
   const [semMiniatura, setSemMiniatura] = useState<ReadonlySet<string>>(new Set())
@@ -611,8 +616,29 @@ function DetalheOrdemServicoConteudo() {
     }
   }
 
+  function podeExcluirAnexo(anexo: AnexoDoChamado): boolean {
+    const meu = !!anexo.login && anexo.login === tecnico?.username.trim().toLowerCase()
+    return !!ticket && !ticket.ticket_date_close && anexo.excluivel && (meu || !!tecnico?.admin) && pode('chamado_excluir')
+  }
+
+  async function aoExcluirAnexo() {
+    if (!anexoExcluindo || apagandoAnexo) return
+    setApagandoAnexo(true)
+    try {
+      await excluirMensagemTicket(pk, anexoExcluindo.pk)
+      toast('Anexo excluído.', 'sucesso')
+    } catch (excecao) {
+      toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível excluir. Verificar a conexão.')
+    } finally {
+      setAnexoExcluindo(null)
+      setApagandoAnexo(false)
+      recarregarEventos()
+    }
+  }
+
   async function aoSelecionarArquivo(evento: ChangeEvent<HTMLInputElement>) {
     const original = evento.target.files?.[0]
+    const daCamera = evento.target === inputCameraRef.current
     evento.target.value = ''
     if (!original) return
     const id = Date.now()
@@ -623,8 +649,9 @@ function DetalheOrdemServicoConteudo() {
       setAnexosEnviados((atuais) => atuais.map((a) => (a.id === id ? { ...a, situacao: nova, filaId } : a)))
     setAnexosEnviados((atuais) => [{ id, nome: original.name, previa, situacao: 'enviando' }, ...atuais])
     setEnviandoAnexo(true)
-    // Foto grande é reduzida no aparelho antes de subir (utils/imagem.ts).
-    const arquivo = await comprimirImagem(original)
+    // Câmera: carimbo de OS, data, hora e GPS. Galeria e arquivo: só a redução (utils/imagem.ts).
+    const carimbada = daCamera ? await prepararFotoDaCamera(original, osAtual?.op_number || osAtual?.op_pk) : null
+    const arquivo = carimbada ?? (await comprimirImagem(original))
 
     // Sem sinal: guarda no aparelho e envia quando a internet voltar.
     async function paraFila() {
@@ -1128,7 +1155,7 @@ function DetalheOrdemServicoConteudo() {
                         </li>
                       ))}
                       {anexos.slice(0, MAX_ANEXOS).map((anexo) => (
-                        <li key={anexo.pk}>
+                        <li key={anexo.pk} className="detalhe-ordem-anexo-item">
                           <Link to={linkChamado} className="detalhe-ordem-anexo detalhe-ordem-anexo-enviado" aria-label={`Abrir no chamado: ${anexo.nome}`} viewTransition>
                             {ehImagem(anexo.nome) && !semMiniatura.has(anexo.nome) ? (
                               <img
@@ -1144,6 +1171,16 @@ function DetalheOrdemServicoConteudo() {
                             <span className="detalhe-ordem-anexo-nome">{quandoOs(anexo.quando) ?? anexo.nome}</span>
                             <span className="detalhe-ordem-anexo-situacao">No chamado</span>
                           </Link>
+                          {podeExcluirAnexo(anexo) && (
+                            <button
+                              type="button"
+                              className="botao-excluir-canto"
+                              aria-label={`Excluir anexo ${quandoOs(anexo.quando) ?? anexo.nome}`}
+                              onClick={() => setAnexoExcluindo(anexo)}
+                            >
+                              <LuMinus size={18} strokeWidth={3} aria-hidden="true" />
+                            </button>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -1313,6 +1350,14 @@ function DetalheOrdemServicoConteudo() {
             </div>
           </div>
         )}
+
+        <ModalConfirmarExclusao
+          aberto={anexoExcluindo !== null}
+          anexo
+          excluindo={apagandoAnexo}
+          onCancelar={() => !apagandoAnexo && setAnexoExcluindo(null)}
+          onConfirmar={() => void aoExcluirAnexo()}
+        />
 
         {enderecoEditando && (
           <ModalEditarEndereco
