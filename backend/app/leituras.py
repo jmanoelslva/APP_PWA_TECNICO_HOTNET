@@ -230,6 +230,22 @@ def tendencia(dias: int, hoje: str | None = None) -> dict[str, Any]:
             "desde": (desde or {}).get("dia")}
 
 
+def clientes_da_cto(dp_pk: int) -> list[dict[str, Any]]:
+    """Conexões da CTO com o sinal em 30 dias e as quedas da semana, da pior para a melhor."""
+    inicio = (date.today() - timedelta(days=30)).isoformat()
+    series: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for s in campo_db.linhas("SELECT s.dia, s.cpe_pk, s.rx, s.quedas FROM sinais s JOIN conexoes c ON c.cpe_pk = s.cpe_pk "
+                             "WHERE c.dp_pk = ? AND s.dia >= ? ORDER BY s.dia", dp_pk, inicio):
+        series[s["cpe_pk"]].append(s)
+    saida = []
+    for c in campo_db.linhas("SELECT cpe_pk, cliente, porta FROM conexoes WHERE dp_pk = ?", dp_pk):
+        pontos = [(s["dia"], s["rx"]) for s in series[c["cpe_pk"]] if s["rx"] is not None]
+        variacao = _variacao(pontos) or {"de": None, "para": pontos[-1][1] if pontos else None, "db": None}
+        quedas = next((s["quedas"] for s in reversed(series[c["cpe_pk"]]) if s["quedas"] is not None), None)
+        saida.append({**c, **variacao, "quedas": quedas})
+    return sorted(saida, key=lambda c: (c["para"] is None, c["para"] or 0))
+
+
 # Preventiva "Muitas quedas": clientes da mesma CTO com quedas demais na semana.
 QUEDAS_NA_SEMANA = 5
 MINIMO_CLIENTES_QUEDAS = 3

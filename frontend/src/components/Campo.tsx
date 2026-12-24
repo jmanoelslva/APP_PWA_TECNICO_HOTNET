@@ -83,6 +83,17 @@ export function Marca({ situacao }: { situacao: SituacaoFechamento | boolean }) 
   )
 }
 
+/** Ícone do passo com a situação no canto. */
+export function IconePasso({ icone: Icone, situacao }: { icone: IconType; situacao: SituacaoFechamento }) {
+  const [Selo, rotulo] = MARCAS[situacao]
+  return (
+    <span className={`campo-passo ${situacao}`} role="img" aria-label={rotulo}>
+      <Icone size={20} aria-hidden="true" />
+      {situacao !== 'pendente' && <Selo size={16} className="campo-passo-selo" aria-hidden="true" />}
+    </span>
+  )
+}
+
 /** Bolinha na cor da fibra ou da situação. */
 export const Ponto = ({ cor }: { cor: string }) => <i className="campo-ponto" style={{ background: cor }} aria-hidden="true" />
 

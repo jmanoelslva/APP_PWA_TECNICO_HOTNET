@@ -142,6 +142,8 @@ class ItemMaterial(BaseModel):
 
 class PassoRoteiro(BaseModel):
     em: str = Field(max_length=20)
+    # Mensagem do chamado com a foto.
+    anexo: int | None = None
 
 
 class Conferido(BaseModel):
@@ -166,7 +168,7 @@ def _texto(v: Any) -> str | None:
 def gravar_registro(tecnico: str, ticket_pk: int, linha: dict[str, Any], dados: RegistroOs, finalizado_em: str | None = None) -> None:
     """Inclui ou completa o registro da OS; campo None mantém o que estava."""
     material = None if dados.material is None else json.dumps([m.model_dump() for m in dados.material], ensure_ascii=False)
-    roteiro = None if dados.roteiro is None else json.dumps({k[:30]: v.model_dump() for k, v in dados.roteiro.items()})
+    roteiro = None if dados.roteiro is None else json.dumps({k[:30]: v.model_dump(exclude_none=True) for k, v in dados.roteiro.items()})
     conferencia = None if dados.conferencia is None else json.dumps(
         {k[:30]: v.model_dump() for k, v in dados.conferencia.items()}, ensure_ascii=False)
     campo_db.executar(

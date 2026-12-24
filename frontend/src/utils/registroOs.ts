@@ -2,6 +2,7 @@
 
 import type { ItemMaterial, OsAnterior, RegistroOs } from '../api/campo'
 import type { ItemFechamento, SituacaoFechamento } from './fechamentoOs'
+import { ehImagem, type AnexoDoChamado } from './anexos'
 import { ehRetirada } from './fechamentoOs'
 import { quandoOs } from './minhasOs'
 
@@ -41,6 +42,9 @@ export function tipoServico(servico?: string | null): TipoServico {
 
 /** Só há causa onde há defeito. */
 export const pedeCausa = (servico?: string | null) => ['suporte', 'troca'].includes(tipoServico(servico))
+
+/** Material só onde se instala, troca ou conserta. */
+export const usaMaterial = (servico?: string | null) => !['retirada', 'viabilidade'].includes(tipoServico(servico))
 
 // ------------------------------------------------------------------ roteiro
 
@@ -137,6 +141,24 @@ export function montarRoteiro(
     return { ...passo, situacao: item.situacao, detalhe: passo.como === 'local' && item.situacao === 'pendente' && falta ? falta : item.detalhe }
   })
   return { titulo: modelo.titulo, obrigatorio: modelo.obrigatorio, itens }
+}
+
+/** Tira do roteiro a foto excluída do chamado. Foto sem anexo ligado (enviada pela fila) vale enquanto houver foto livre do
+ *  mesmo dia em diante; `aguardando` são as que ainda não aparecem no chamado. */
+export function semFotosExcluidas(feitos: RegistroOs['roteiro'], anexos: AnexoDoChamado[], aguardando: number): RegistroOs['roteiro'] {
+  const fotos = anexos.filter((a) => ehImagem(a.nome))
+  const ligados = new Set(Object.values(feitos).map((p) => p.anexo))
+  const livres = fotos.filter((a) => !ligados.has(a.pk))
+  let espera = aguardando
+  return Object.fromEntries(
+    Object.entries(feitos).filter(([chave, passo]) => {
+      if (!chave.startsWith('foto_')) return true
+      if (passo.anexo) return fotos.some((a) => a.pk === passo.anexo)
+      const i = livres.findIndex((a) => !a.quando || a.quando.slice(0, 10) >= passo.em.slice(0, 10))
+      if (i >= 0) return livres.splice(i, 1).length > 0
+      return espera-- > 0
+    }),
+  )
 }
 
 /** O que impede de finalizar. Consulta que falhou não impede. */

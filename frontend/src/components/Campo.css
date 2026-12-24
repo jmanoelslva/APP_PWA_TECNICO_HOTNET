@@ -568,3 +568,48 @@
 .suporte-tela > .campo-nota {
   margin-top: 12px;
 }
+
+.campo-passo {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--passo-cor, var(--cor-texto-secundario));
+  background: color-mix(in srgb, var(--passo-cor, var(--cor-texto-secundario)) 12%, transparent);
+}
+
+.campo-passo.ok {
+  --passo-cor: var(--cor-sucesso);
+}
+
+.campo-passo.atencao {
+  --passo-cor: var(--cor-alerta);
+}
+
+.campo-passo-selo {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  border-radius: 50%;
+  background: var(--cor-superficie);
+}
+
+/* O que fazer, em ordem. */
+.campo-ordem {
+  margin: 0;
+  padding-left: 22px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.campo-ordem li + li {
+  margin-top: 8px;
+}
+
+.campo-ordem li::marker {
+  font-weight: 800;
+  color: var(--cor-texto-secundario);
+}

@@ -173,6 +173,12 @@ def test_preventiva_do_agendamento_ao_resultado(entrar):
     c = entrar("rafael", "preventiva_agendar")
     grupos = {s["grupo"]: s for s in c.get("/campo/preventivas").json()["sugeridas"]}
     assert grupos["Sinal piorando"]["alvo"] == "cto:1" and grupos["Muitas quedas"]["alvo"] == "cto:1"
+    d = c.get("/campo/preventivas/detalhe", params={"alvo": "cto:1", "motivo": "Sinal piorando"}).json()
+    assert d["nome"] == "VSJ-CTO-1.1" and d["agendada"] is None and d["visita"] is None and "clientes" in d["detalhe"]
+    assert len(d["falta"]) == 3 and [x["afetado"] for x in d["clientes"]] == [True] * 3 and d["clientes"][0]["db"] <= -3
+    d = c.get("/campo/preventivas/detalhe", params={"alvo": "cto:3", "motivo": "Sem visita"}).json()
+    assert not any(x["afetado"] for x in d["clientes"]) and d["clientes"][0]["para"] == -20
+    assert c.get("/campo/preventivas/detalhe", params={"alvo": "x", "motivo": "Sem visita"}).status_code == 422
     permissoes.visto("carlos", "Carlos")
     pedido = {"alvo": "cto:1", "nome": "VSJ-CTO-1.1", "motivo": "Sinal piorando", "tecnico": "carlos", "data": date.today().isoformat()}
     pk = c.post("/campo/preventivas", json=pedido).json()["id"]
@@ -182,6 +188,7 @@ def test_preventiva_do_agendamento_ao_resultado(entrar):
     assert entrar("diego").post(f"/campo/preventivas/{pk}/feita", json={"resultado": "Conector limpo"}).status_code == 403
     c = entrar("carlos")
     assert c.get("/campo/preventivas").json()["agendadas"][0]["minha"] is True
+    assert c.get("/campo/preventivas/detalhe", params={"alvo": "cto:1", "motivo": "Sinal piorando"}).json()["agendada"]["minha"] is True
     assert c.post(f"/campo/preventivas/{pk}/feita", json={"resultado": "Conector limpo"}).status_code == 200
     assert c.get("/campo/preventivas").json()["feitas"][0]["resultado"] == "Conector limpo"
     assert c.get("/campo/ficha", params={"alvo": "cto:1"}).json()["historico"][0]["texto"] == "Preventiva: Conector limpo"

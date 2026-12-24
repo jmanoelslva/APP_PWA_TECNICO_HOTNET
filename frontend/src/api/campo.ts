@@ -43,8 +43,8 @@ export interface RegistroOs {
   causa: string | null
   solucao: string | null
   material: ItemMaterial[]
-  // Passo do roteiro feito à mão ou com foto → hora.
-  roteiro: Record<string, { em: string }>
+  // Passo do roteiro feito à mão ou com foto → hora e, na foto, a mensagem do chamado com o anexo.
+  roteiro: Record<string, { em: string; anexo?: number | null }>
   conferencia: Record<string, { ok: boolean; detalhe?: string | null }>
 }
 
@@ -234,6 +234,29 @@ export interface PreventivaDto {
 
 export const listarPreventivas = () =>
   get<{ sugeridas: PreventivaSugerida[]; agendadas: PreventivaDto[]; feitas: PreventivaDto[] }>('campo/preventivas')
+
+export interface ClienteDaCto {
+  cpe_pk: number
+  cliente: string | null
+  porta: number | null
+  de: number | null
+  para: number | null
+  db: number | null
+  quedas: number | null
+  afetado: boolean
+}
+
+export interface DetalhePreventiva {
+  nome: string
+  detalhe: string
+  agendada: PreventivaDto | null
+  clientes: ClienteDaCto[]
+  falta: string[]
+  visita: { texto: string; tecnico: string; em: string } | null
+  rompimentos: { id: number; texto: string; causa: string | null; criado_em: string }[]
+}
+
+export const lerPreventiva = (alvo: string, motivo: string) => get<DetalhePreventiva>('campo/preventivas/detalhe', { alvo, motivo })
 export const tecnicosPreventiva = () => get<{ results: { usuario: string; nome: string }[] }>('campo/preventivas/tecnicos')
 export const agendarPreventiva = (dados: { alvo: string; nome: string; motivo: string; detalhe: string; tecnico: string; data: string }) =>
   post<{ id: number }>('campo/preventivas', dados)

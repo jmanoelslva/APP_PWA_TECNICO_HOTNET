@@ -1,6 +1,9 @@
 // Datas e nomes curtos das telas de campo.
 
+import { dataParaFormatoServidor } from './formatacao'
 import { primeiroNome } from './mensagensCliente'
+
+export const hojeServidor = () => dataParaFormatoServidor(new Date()).slice(0, 10)
 
 /** "2026-12-18 09:12:00" → "18/12". */
 export const diaCurto = (quando: string) => `${quando.slice(8, 10)}/${quando.slice(5, 7)}`

@@ -9,7 +9,7 @@ import { apagarCopiaOs, copiaDasOs } from './copiaOs'
 import type { ItemFechamento } from './fechamentoOs'
 import { definirDonoEtapas, enfileirarEtapa, etapasNaFila, processarEtapas } from './filaEtapas'
 import { esperadoNaPorta, lerDbm, portasRuins } from './potenciaPorta'
-import { avisoReincidente, CAUSAS, faltaNoRoteiro, montarRoteiro, mudarQuantidade, pedeCausa, REGISTRO_VAZIO, SOLUCOES, textoFinalizacao, tipoServico } from './registroOs'
+import { avisoReincidente, CAUSAS, faltaNoRoteiro, montarRoteiro, mudarQuantidade, pedeCausa, REGISTRO_VAZIO, semFotosExcluidas, SOLUCOES, textoFinalizacao, tipoServico, usaMaterial } from './registroOs'
 import { linkRotaDoDia, melhorOrdem, mover, paradasDoDia, trechosDaRota } from './rotaDia'
 import { lerVizinhos } from './vizinhos'
 
@@ -71,6 +71,22 @@ describe('registro da OS', () => {
     expect(faltaNoRoteiro(montarRoteiro('Instalação', feitos, conferidos('ok', 'ok'), null))).toEqual([])
     expect(faltaNoRoteiro(montarRoteiro('Desinstalação', {}, [], null))).toEqual([])
     expect(montarRoteiro('Sem conexão', {}, [], null)).toBeNull()
+  })
+
+  it('foto excluída do chamado sai do roteiro', () => {
+    const anexo = (pk: number, nome = `${pk}.jpg`, quando = '2026-12-24 10:30:00') => ({ pk, nome, quando, login: 'ana', excluivel: true })
+    const passos = { antigo: { em: '2026-12-24 10:00:00' }, foto_onu: { em: '2026-12-24 10:22:00', anexo: 7 }, foto_cto: { em: '2026-12-24 10:22:00' } }
+    const ficam = (anexos: ReturnType<typeof anexo>[], aguardando = 0) => Object.keys(semFotosExcluidas(passos, anexos, aguardando))
+    expect(ficam([anexo(7), anexo(8)])).toEqual(['antigo', 'foto_onu', 'foto_cto'])
+    expect(ficam([anexo(8)])).toEqual(['antigo', 'foto_cto'])
+    expect(ficam([anexo(7)])).toEqual(['antigo', 'foto_onu'])
+    expect(ficam([anexo(8, 'a.pdf'), anexo(9, 'b.jpg', '2026-12-01 10:00:00')])).toEqual(['antigo'])
+    expect(ficam([], 1)).toEqual(['antigo', 'foto_cto'])
+  })
+
+  it('material só em suporte, instalação e troca', () => {
+    expect(['Sem conexão', 'Instalação', 'Troca de equipamento', 'Desinstalação Equipamento', 'Recolhimento', 'Viabilidade'].map(usaMaterial))
+      .toEqual([true, true, true, false, false, false])
   })
 
   it('monta o texto com causa, solução e material', () => {

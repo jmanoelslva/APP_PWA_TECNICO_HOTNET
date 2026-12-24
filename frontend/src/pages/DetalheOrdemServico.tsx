@@ -81,7 +81,7 @@ import { useOnline } from '../hooks/useOnline'
 import { useRegistroOs } from '../hooks/useRegistroOs'
 import { copiaDasOs } from '../utils/copiaOs'
 import { enfileirarEtapa, EVENTO_ETAPAS } from '../utils/filaEtapas'
-import { avisoReincidente, CAUSAS, faltaNoRoteiro, montarRoteiro, pedeCausa, SOLUCOES, textoFinalizacao, tipoServico } from '../utils/registroOs'
+import { avisoReincidente, CAUSAS, faltaNoRoteiro, montarRoteiro, pedeCausa, SOLUCOES, semFotosExcluidas, textoFinalizacao, usaMaterial } from '../utils/registroOs'
 import CartaoMaterial from './os/CartaoMaterial'
 import CartaoRoteiro from './os/CartaoRoteiro'
 import OsAnteriores from './os/OsAnteriores'
@@ -517,7 +517,7 @@ function DetalheOrdemServicoConteudo() {
 
   /** Item sem consulta no "Antes de finalizar": repete só a consulta que falhou. */
   function tentarDeNovo(item: ItemFechamento) {
-    if (item.chave === 'foto') return recarregarEventos()
+    if (item.chave === 'foto') return void recarregarEventos()
     if (item.chave === 'endereco') return void carregar()
     if (cpe) return lerRede(cpe)
     if (!osAtual) return
@@ -526,16 +526,20 @@ function DetalheOrdemServicoConteudo() {
   }
 
   // Recarrega só os eventos após uma ação.
-  function recarregarEventos() {
-    listarMensagensTicket(pk)
+  function recarregarEventos(): Promise<AnexoDoChamado[]> {
+    return listarMensagensTicket(pk)
       .then((resposta) => {
         setEventos(resposta.results)
         setAnexosLidos(true)
         falhou({ anexos: false })
         // Os enviados nesta visita já vêm na lista do chamado.
         setAnexosEnviados((atuais) => atuais.filter((a) => a.situacao !== 'enviado'))
+        return anexosDoChamado(resposta.results)
       })
-      .catch(() => falhou({ anexos: true }))
+      .catch(() => {
+        falhou({ anexos: true })
+        return []
+      })
   }
 
   function tirarFoto(passo: string | null = null) {
@@ -543,10 +547,10 @@ function DetalheOrdemServicoConteudo() {
     inputCameraRef.current?.click()
   }
 
-  function marcarPasso(chave: string, feito = true) {
+  function marcarPasso(chave: string, feito = true, anexo?: number) {
     mudarRegistro(({ roteiro }) => {
       const resto = Object.fromEntries(Object.entries(roteiro).filter(([k]) => k !== chave))
-      return { roteiro: feito ? { ...resto, [chave]: { em: dataParaFormatoServidor(new Date()) } } : resto }
+      return { roteiro: feito ? { ...resto, [chave]: { em: dataParaFormatoServidor(new Date()), ...(anexo ? { anexo } : {}) } } : resto }
     })
   }
 
@@ -663,9 +667,10 @@ function DetalheOrdemServicoConteudo() {
       return
     }
     const osPk = osAtual.op_pk
-    const { causa, solucao, material, roteiro: passos } = registro
+    const { causa, solucao } = registro
+    const material = comMaterial ? registro.material : []
     const parametros = {
-        opDesc: exigeObservacao ? textoFinalizacao(observacao, registro, comCausa) : observacao,
+        opDesc: exigeObservacao ? textoFinalizacao(observacao, { ...registro, material }, comCausa) : observacao,
         registro: exigeObservacao ? { ...(comCausa ? { causa, solucao } : {}), material, roteiro: passos } : undefined,
         // Sinal no iniciar e no finalizar: "antes × depois" na janela de finalizar.
         onuSerial:
@@ -789,7 +794,10 @@ function DetalheOrdemServicoConteudo() {
       situacao('enviado')
       if (passo) marcarPasso(passo)
       toast('Anexo enviado.', 'sucesso')
-      recarregarEventos()
+      const doChamado = await recarregarEventos()
+      // O Controllr troca o nome do arquivo: a foto é a mais nova deste técnico.
+      const minha = doChamado.find((a) => ehImagem(a.nome) && a.login === tecnico?.username.trim().toLowerCase())
+      if (passo && minha) marcarPasso(passo, true, minha.pk)
     } catch (excecao) {
       if (ehFalhaDeRede(excecao)) {
         await paraFila()
@@ -856,7 +864,11 @@ function DetalheOrdemServicoConteudo() {
       : []
   const pendencias = pendenciasFechamento(itensFechamento)
   const comCausa = pedeCausa(osAtual?.task_name)
-  const roteiro = osAtual && !encerrada ? montarRoteiro(osAtual.task_name, registro.roteiro, itensFechamento, onuOs?.omddm_rx_power) : null
+  const comMaterial = usaMaterial(osAtual?.task_name)
+  const passos = anexosLidos
+    ? semFotosExcluidas(registro.roteiro, anexos, anexosEnviados.filter((a) => a.situacao !== 'erro').length)
+    : registro.roteiro
+  const roteiro = osAtual && !encerrada ? montarRoteiro(osAtual.task_name, passos, itensFechamento, onuOs?.omddm_rx_power) : null
   const reincidente = !encerrada && comCausa && anteriores ? avisoReincidente(anteriores.results, anteriores.em_60_dias) : null
   const finalizando = acaoConfirmando?.etapa === 'finalizar' && !acaoConfirmando.desfazer
   const textoEtapa = acaoConfirmando ? (acaoConfirmando.desfazer ? TEXTO_DESFAZER : TEXTO_ETAPA[acaoConfirmando.etapa]) : null
@@ -1266,7 +1278,7 @@ function DetalheOrdemServicoConteudo() {
                   <ProntoParaFechar itens={itensFechamento} acao={(item: ItemFechamento) => acaoFechamento(item)} />
                 )}
 
-                {!encerrada && tipoServico(osAtual.task_name) !== 'viabilidade' && (
+                {!encerrada && comMaterial && (
                   <CartaoMaterial material={registro.material} onMudar={(material) => mudarRegistro({ material })} />
                 )}
                 {!encerrada && !retirada && copiaDe == null && cpe && osAtual.op_pk && (

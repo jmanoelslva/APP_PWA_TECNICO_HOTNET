@@ -14,7 +14,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Rompimentos:** registro com ponto, causa, três fotos e andamento até o reparo; histórico com aviso de cabo que rompe com frequência; lista dos clientes afetados, por CTO, para ligar ou enviar ao escritório.
 - **Vizinhos da CTO na OS:** quem está online na mesma caixa, com o sinal, para separar problema do cliente e problema da CTO.
 - **OS anteriores:** causa, solução e sinal das últimas, com aviso de cliente reincidente em 60 dias.
-- **Finalizar:** causa e solução por botões em suporte e troca de endereço; material usado; roteiro obrigatório na instalação, com fotos.
+- **Finalizar:** causa e solução por botões em suporte e troca de endereço; material usado (menos em retirada); roteiro obrigatório na instalação, com fotos. Foto excluída do chamado volta a faltar no roteiro.
 - **Conferir cadastro:** telefone, endereço, localização, ONU, CTO e porta, item a item.
 - **Pedir apoio:** aviso no celular de outro técnico ou do escritório, com cliente, CTO e localização.
 - **Rota do dia:** OS na melhor ordem, respeitando os horários marcados, com ordem manual e abertura no Maps.
@@ -22,7 +22,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Ficha da CTO e da caixa de emenda:** fotos, observações, serviços e histórico.
 - **Potência por porta:** medidas da CTO contra o esperado e contra as outras portas.
 - **Sinal piorando:** leitura diária às 5h, com CTOs e clientes em queda.
-- **Preventivas:** sugestões pelo sinal e pelos rompimentos, agendadas para um técnico. Ficam no app, sem OS no Controllr.
+- **Preventivas:** sugestões pelo sinal e pelos rompimentos, com clientes, o que fazer, o que falta registrar e última visita, agendadas para um técnico. Ficam no app, sem OS no Controllr.
 - **Indicadores (admin):** OS, tempo médio, retornos, causas, rompimentos e CTOs com mais OS.
 
 ### Alterado

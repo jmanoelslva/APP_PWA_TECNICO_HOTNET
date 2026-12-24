@@ -1,7 +1,20 @@
 import type { ReactNode } from 'react'
-import { LuCamera, LuCheck } from 'react-icons/lu'
-import { Cartao, Item, Marca } from '../../components/Campo'
+import type { IconType } from 'react-icons'
+import { LuBox, LuCable, LuCamera, LuCheck, LuGauge, LuMapPin, LuPackageCheck, LuSatelliteDish, LuUnplug, LuWifi } from 'react-icons/lu'
+import { Cartao, IconePasso, Item } from '../../components/Campo'
 import type { ItemRoteiro, Roteiro } from '../../utils/registroOs'
+
+// Foto usa sempre a câmera.
+const ICONES: Record<string, IconType> = {
+  cto: LuBox,
+  onu: LuCable,
+  wifi: LuWifi,
+  foto_velocidade: LuGauge,
+  local: LuMapPin,
+  alinhamento: LuSatelliteDish,
+  antigo: LuPackageCheck,
+  drop: LuUnplug,
+}
 
 /** Passos do serviço na ordem; foto abre a câmera e o que o app consulta tem atalho para corrigir. */
 export default function CartaoRoteiro({
@@ -26,7 +39,7 @@ export default function CartaoRoteiro({
           const ok = item.situacao === 'ok'
           const rotulo = item.rotulo.charAt(0).toLowerCase() + item.rotulo.slice(1)
           return (
-            <Item key={item.chave} icone={<Marca situacao={item.situacao} />} titulo={item.rotulo} detalhe={item.detalhe}>
+            <Item key={item.chave} icone={<IconePasso icone={ICONES[item.chave] ?? LuCamera} situacao={item.situacao} />} titulo={item.rotulo} detalhe={item.detalhe}>
               {item.como === 'foto' &&
                 (ok ? (
                   <span className="campo-selo">Foto</span>

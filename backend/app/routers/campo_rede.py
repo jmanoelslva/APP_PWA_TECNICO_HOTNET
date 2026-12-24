@@ -385,9 +385,9 @@ def _sugeridas(rede: bool) -> list[dict[str, Any]]:
         itens += [{"grupo": "Rompimento repetido", "alvo": f"cabo:{r['cabo']}", "nome": r["cabo"],
                    "detalhe": f"{r['vezes']} rompimentos em {_MESES_REPETIDO} meses"} for r in _repetidos()]
     # Sem foto nem medida: as de mais clientes primeiro, para não virar uma lista de toda a rede.
-    itens += [{"grupo": "Sem visita", "alvo": f"cto:{c['dp_pk']}", "nome": c["dp_nome"], "detalhe": "Sem foto nem medida registrada"}
+    itens += [{"grupo": "Sem visita", "alvo": f"cto:{c['dp_pk']}", "nome": c["dp_nome"], "detalhe": f"{c['clientes']} {'cliente' if c['clientes'] == 1 else 'clientes'}. Falta foto e potência das portas"}
               for c in campo_db.linhas(
-                  "SELECT dp_pk, dp_nome FROM conexoes WHERE dp_pk IS NOT NULL AND dp_pk NOT IN (SELECT dp_pk FROM portas) "
+                  "SELECT dp_pk, dp_nome, COUNT(*) AS clientes FROM conexoes WHERE dp_pk IS NOT NULL AND dp_pk NOT IN (SELECT dp_pk FROM portas) "
                   "AND 'cto:' || dp_pk NOT IN (SELECT alvo FROM fotos) GROUP BY dp_pk ORDER BY COUNT(*) DESC LIMIT ?", _MAX_SEM_VISITA)]
     return itens
 
@@ -414,6 +414,61 @@ def listar_preventivas(ctx: AuthContext = Depends(exigir("tela_sinal"))) -> dict
         "sugeridas": [s for s in _sugeridas(permissoes.pode(eu, "tela_rede")) if (s["alvo"], s["grupo"]) not in ocupados],
         "agendadas": [r for r in nomeados if not r["feita_em"]],
         "feitas": sorted((r for r in nomeados if r["feita_em"]), key=lambda r: r["feita_em"], reverse=True),
+    }
+
+
+@router.get("/preventivas/detalhe")
+def ver_preventiva(alvo: str = Query(max_length=90), motivo: str = Query(min_length=1, max_length=40),
+                   ctx: AuthContext = Depends(exigir("tela_sinal"))) -> dict[str, Any]:
+    """O que levou à preventiva, o que falta registrar e a última visita."""
+    eu = ctx.session.username
+    if not _PREVENTIVA_ALVO.match(alvo):
+        raise HTTPException(422, "Item inválido.")
+    rede = permissoes.pode(eu, "tela_rede")
+    if alvo.startswith("cabo:") and not rede:
+        raise HTTPException(403, "Sem permissão para a Rede óptica.")
+    agendada = campo_db.linha("SELECT * FROM preventivas WHERE alvo = ? AND motivo = ? AND feita_em IS NULL", alvo, motivo)
+    ultima = campo_db.linha("SELECT nome, detalhe FROM preventivas WHERE alvo = ? AND motivo = ? ORDER BY id DESC LIMIT 1", alvo, motivo)
+    sugerida = next((s for s in _sugeridas(rede) if s["alvo"] == alvo and s["grupo"] == motivo), None)
+    clientes: list[dict[str, Any]] = []
+    falta: list[str] = []
+    if alvo.startswith("cto:"):
+        dp_pk = int(alvo[4:])
+        clientes = leituras.clientes_da_cto(dp_pk)
+        for c in clientes:
+            c["afetado"] = (motivo == "Sinal piorando" and c["db"] is not None and c["db"] <= -leituras.PIORA_CTO_DB) or (
+                motivo == "Muitas quedas" and (c["quedas"] or 0) >= leituras.QUEDAS_NA_SEMANA)
+        tipos = {f["tipo"] for f in campo_db.linhas("SELECT tipo FROM fotos WHERE alvo = ?", alvo)}
+        falta = [f"Foto da CTO {t.lower()}" for t in ("Fechada", "Aberta") if t not in tipos]
+        if not campo_db.linha("SELECT 1 FROM portas WHERE dp_pk = ? LIMIT 1", dp_pk):
+            falta.append("Potência das portas")
+        visitas = campo_db.linhas(
+            "SELECT * FROM (SELECT texto, tecnico, em FROM eventos WHERE alvo = ? UNION ALL SELECT 'Foto', tecnico, criado_em FROM fotos "
+            "WHERE alvo = ? UNION ALL SELECT 'Potência medida', tecnico, em FROM portas WHERE dp_pk = ?) ORDER BY em DESC LIMIT 1",
+            alvo, alvo, dp_pk)
+        conexao = campo_db.linha("SELECT dp_nome FROM conexoes WHERE dp_pk = ? AND dp_nome IS NOT NULL LIMIT 1", dp_pk)
+        nome = (conexao or {}).get("dp_nome")
+        quebras = []
+    else:
+        nome = alvo[5:]
+        quebras = campo_db.linhas("SELECT id, texto, causa, criado_em, tecnico FROM rompimentos WHERE cabo = ? ORDER BY id DESC LIMIT 20", nome)
+        visitas = [{"texto": "Rompimento", "tecnico": q["tecnico"], "em": q["criado_em"]} for q in quebras[:1]]
+        feita = campo_db.linha("SELECT resultado AS texto, feita_por AS tecnico, feita_em AS em FROM preventivas "
+                               "WHERE alvo = ? AND feita_em IS NOT NULL ORDER BY feita_em DESC LIMIT 1", alvo)
+        if feita and (not visitas or feita["em"] > visitas[0]["em"]):
+            visitas = [feita]
+    if agendada:
+        agendada["minha"] = agendada["tecnico"] == eu.strip().lower()
+        agendada = _com_nomes([agendada], "tecnico", "feita_por")[0]
+    return {
+        "success": True,
+        "nome": nome or (ultima or sugerida or {}).get("nome") or "CTO",
+        "detalhe": (agendada or sugerida or ultima or {}).get("detalhe") or "",
+        "agendada": agendada,
+        "clientes": clientes,
+        "falta": falta,
+        "visita": _com_nomes(visitas, "tecnico")[0] if visitas else None,
+        "rompimentos": [{k: q[k] for k in ("id", "texto", "causa", "criado_em")} for q in quebras],
     }
 
 
