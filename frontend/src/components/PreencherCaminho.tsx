@@ -53,7 +53,9 @@ export default function PreencherCaminho({ aoPreencher }: { aoPreencher: (caminh
         }
       }
       setCtos(dps.status === 'fulfilled' ? dps.value.filter((d) => nomeCombina(d.name, termo)).slice(0, 5) : [])
-      setConexoes([...achadas.values()].slice(0, 20))
+      // PPPoE idêntico primeiro: um trecho dele pode estar em outros usuários.
+      const identico = (c: Conexao) => Number(c.usuario.toLowerCase() === termo.toLowerCase())
+      setConexoes([...achadas.values()].sort((a, b) => identico(b) - identico(a)).slice(0, 20))
       setFalhou([dps, clientes, cpes].some((r) => r.status === 'rejected'))
       setBuscando(false)
     }, 350)
