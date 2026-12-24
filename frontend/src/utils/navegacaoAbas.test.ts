@@ -46,6 +46,10 @@ describe('destino do Voltar em tela aberta direto', () => {
     ['/ficha/cto/5', '/'],
     ['/os/7/conferir', '/os/7'],
     ['/rota', '/suporte'],
+    ['/apoio/2', '/suporte'],
+    ['/os/7', '/suporte'],
+    ['/suporte/7', '/suporte'],
+    ['/clientes/7', '/'],
     ['/mapa', '/'],
   ])('%s → %s', (caminho, destino) => expect(telaAnterior(caminho)).toBe(destino))
 })

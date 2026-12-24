@@ -33,9 +33,10 @@ const FERRAMENTAS: Ferramenta[] = [
   { nome: 'ISP Focus (IPv4)', descricao: 'tcp4.ispfocus.net.br', url: 'https://tcp4.ispfocus.net.br/', Icone: LuNetwork },
 ]
 
-type AbaFerramentas = 'campo' | 'testes' | 'admin'
+type AbaFerramentas = 'rede' | 'estoque' | 'testes' | 'admin'
 const ABAS: Aba<AbaFerramentas>[] = [
-  { chave: 'campo', rotulo: 'Campo' },
+  { chave: 'rede', rotulo: 'Rede' },
+  { chave: 'estoque', rotulo: 'Estoque' },
   { chave: 'testes', rotulo: 'Testes' },
   { chave: 'admin', rotulo: 'Admin' },
 ]
@@ -59,7 +60,7 @@ export default function Ferramentas() {
   }, [])
   const veAdmin = podeAuditoria || admin
   const [escolhida, setAba] = useAbaLembrada('aba-ferramentas', ABAS)
-  const aba = escolhida === 'admin' && !veAdmin ? 'campo' : escolhida
+  const aba = escolhida === 'admin' && !veAdmin ? 'rede' : escolhida
 
   return (
     <div className="ferramentas-tela tela-entrada">
@@ -69,12 +70,17 @@ export default function Ferramentas() {
         titulo="Ferramentas"
       />
 
-      <Abas abas={veAdmin ? ABAS : ABAS.slice(0, 2)} ativa={aba} onEscolher={setAba} rotulo="Tipos de ferramenta" />
+      <Abas abas={veAdmin ? ABAS : ABAS.slice(0, 3)} ativa={aba} onEscolher={setAba} rotulo="Tipos de ferramenta" />
 
-      {aba === 'campo' && (
+      {aba === 'estoque' && (
         <ul className="ferramentas-lista">
           <ItemInterno para="/estoque" Icone={LuPackage} nome="Meu estoque" descricao="Saldo e pedido de material" />
           {pode('estoque_gerir') && <ItemInterno para="/estoque/setor" Icone={LuWarehouse} nome="Setor de estoque" descricao="Pedidos, saldo e abastecimento dos técnicos" />}
+        </ul>
+      )}
+
+      {aba === 'rede' && (
+        <ul className="ferramentas-lista">
           <ItemInterno para="/ferramentas/potencia" Icone={LuCalculator} nome="Potência óptica" descricao="Sinal esperado, por cliente ou CTO" />
           {pode('tela_rede') && <ItemInterno para="/rompimentos" Icone={LuUnplug} nome="Rompimentos" descricao="Do ponto localizado ao reparo" />}
           {pode('tela_sinal') && <ItemInterno para="/sinal" Icone={LuTrendingDown} nome="Sinal piorando" descricao="CTOs e clientes com o sinal em queda" />}

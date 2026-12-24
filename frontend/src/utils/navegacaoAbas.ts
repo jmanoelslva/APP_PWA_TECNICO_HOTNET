@@ -34,7 +34,7 @@ export function telaAnterior(caminho: string): string | null {
   if (DO_MENU.test(caminho)) return '/ferramentas'
   if (caminho === '/estoque/setor') return '/ferramentas'
   if (caminho === '/preventivas/detalhe') return '/preventivas'
-  if (/^\/(rota|apoio)(\/|$)/.test(caminho)) return '/suporte'
+  if (/^\/(rota$|(apoio|os|suporte)\/[^/]+$)/.test(caminho)) return '/suporte'
   const acima = /^(\/rompimentos(?:\/[^/]+(?=\/))?|\/os\/[^/]+(?=\/)|\/ficha\/cto\/[^/]+(?=\/))\//.exec(caminho)
   return acima ? acima[1] : '/'
 }
