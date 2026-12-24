@@ -260,30 +260,15 @@
   background: var(--cor-sucesso);
 }
 
-/* Atalhos: um cartão por assunto, com quatro por linha. */
-.home-blocos {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.home-bloco {
-  padding: 12px 4px 6px;
-  border-radius: 16px;
-  background: var(--cor-superficie);
-  box-shadow: var(--sombra-card);
-}
-
-.home-bloco h2 {
-  margin: 0 12px 4px;
-  color: var(--cor-texto-secundario);
-  font-size: 13px;
-  font-weight: 700;
-}
-
+/* Atalhos em grade: quatro por linha. */
 .home-grade {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px 0;
+  padding: 12px 4px;
+  border-radius: 16px;
+  background: var(--cor-superficie);
+  box-shadow: var(--sombra-card);
 }
 
 .home-grade-item {
