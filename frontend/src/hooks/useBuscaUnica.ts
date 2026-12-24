@@ -8,10 +8,11 @@ export interface ResultadosBusca {
   conexoes: CpeDto[]
   /** Há mais clientes com este nome do que os mostrados. */
   mais: boolean
+  maisConexoes: boolean
   total: number
 }
 
-const VAZIO: ResultadosBusca = { clientes: [], onus: [], conexoes: [], mais: false, total: 0 }
+const VAZIO: ResultadosBusca = { clientes: [], onus: [], conexoes: [], mais: false, maisConexoes: false, total: 0 }
 const ESPERA_MS = 350
 
 /** Cliente, ONU pelo serial e conexão pelo PPPoE, em paralelo, enquanto digita. Texto com espaço = nome. */
@@ -38,7 +39,7 @@ export function useBuscaUnica(busca: string) {
       const [clientes, onus, conexoes] = await Promise.allSettled([
         buscarClientes(detectarTipoBusca(termo)),
         semEspaco ? buscarOnu({ serial: termo }) : { results: [] as OnuDto[] },
-        semEspaco ? buscarCpe({ username: termo }) : { results: [] as CpeDto[] },
+        semEspaco ? buscarCpe({ username: termo }) : { results: [] as CpeDto[], mais: false },
       ])
       if (cancelado) return
       const novos = {
@@ -46,6 +47,7 @@ export function useBuscaUnica(busca: string) {
         onus: onus.status === 'fulfilled' ? onus.value.results : [],
         conexoes: conexoes.status === 'fulfilled' ? conexoes.value.results : [],
         mais: clientes.status === 'fulfilled' && !!clientes.value.mais,
+        maisConexoes: conexoes.status === 'fulfilled' && !!conexoes.value.mais,
       }
       const total = novos.clientes.length + novos.onus.length + novos.conexoes.length
       const falha = [clientes, onus, conexoes].find((r) => r.status === 'rejected')

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { LuClock, LuNavigation, LuSearch, LuSearchX, LuUser, LuWrench, LuX } from 'react-icons/lu'
+import { LuClock, LuLocateFixed, LuNavigation, LuSearch, LuSearchX, LuUser, LuWrench, LuX } from 'react-icons/lu'
 import { ApiError, listarTodasOrdensServico, type OrdemServicoDto } from '../api/client'
 import FiltroSegmentado from '../components/FiltroSegmentado'
 import LidoHa from '../components/LidoHa'
@@ -9,10 +9,13 @@ import Skeleton from '../components/Skeleton'
 import EstadoVazio from '../components/EstadoVazio'
 import EstadoErro from '../components/EstadoErro'
 import PullToRefresh from '../components/PullToRefresh'
-import { agruparPorDia, caminhoOs, enderecoCurto, linkRota, osAtrasada, tituloGrupo } from '../utils/minhasOs'
+import { agruparPorDia, caminhoOs, enderecoCurto, linkRota, osAtrasada, quandoOs, tituloGrupo } from '../utils/minhasOs'
 import { FILTRO_VAZIO, filtrarOs, filtroAtivo, tarefasDaLista, tecnicosDaLista, type FiltroOs, type FiltroQuando } from '../utils/filtroOs'
 import { CORES } from '../utils/cores'
 import { seloOs } from '../utils/seloOs'
+import { ordenarPorDistancia } from '../utils/osPerto'
+import { useToast } from '../components/Toast/useToast'
+import { formatarDistancia, obterMelhorLocalizacao } from './conexao/localizacao'
 import './Suporte.css'
 
 // Busca todas as páginas de OS em aberto: os filtros usam a lista inteira.
@@ -28,6 +31,11 @@ function lerFiltro(): FiltroOs {
     return FILTRO_VAZIO
   }
 }
+
+// "Perto de mim" ligado: vale enquanto o app estiver aberto (volta da OS e continua).
+let posicaoGuardada: { lat: number; lng: number } | null = null
+// Para ordenar bairros e povoados basta; abaixo disso não espera o GPS melhorar.
+const PRECISAO_PERTO_M = 100
 
 const OPCOES_QUANDO: { valor: FiltroQuando; rotulo: string }[] = [
   { valor: 'todas', rotulo: 'Todas' },
@@ -52,6 +60,9 @@ export default function Suporte() {
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
   const [atualizadoEm, setAtualizadoEm] = useState<number | null>(null)
+  const [posicao, setPosicao] = useState(posicaoGuardada)
+  const [localizando, setLocalizando] = useState(false)
+  const { toast } = useToast()
 
   useEffect(() => {
     carregar()
@@ -80,6 +91,20 @@ export default function Suporte() {
   const tecnicos = useMemo(() => tecnicosDaLista(ordens), [ordens])
   const filtradas = useMemo(() => filtrarOs(ordens, filtro), [ordens, filtro])
   const grupos = useMemo(() => agruparPorDia(filtradas), [filtradas])
+  // Grupos da tela: por dia ou, com "Perto de mim", por distância.
+  const secoes = useMemo(() => {
+    if (!posicao) {
+      return grupos.map((grupo) => {
+        const [dia, parado] = tituloGrupo(grupo).split(' · ')
+        return { chave: grupo.rotulo, dia, parado, ordens: grupo.ordens.map((os) => ({ os, distanciaM: null as number | null })) }
+      })
+    }
+    const { perto, semLocal } = ordenarPorDistancia(grupos.flatMap((g) => g.ordens), posicao)
+    return [
+      { chave: 'perto', dia: 'Mais perto primeiro', parado: undefined, ordens: perto },
+      { chave: 'sem-local', dia: 'Sem localização no cadastro', parado: undefined, ordens: semLocal.map((os) => ({ os, distanciaM: null })) },
+    ].filter((s) => s.ordens.length > 0)
+  }, [grupos, posicao])
   const comFiltro = filtroAtivo(filtro)
   // Quantas OS cada opção de "Quando" mostraria com os outros filtros atuais.
   const contagemQuando = useMemo(
@@ -95,9 +120,40 @@ export default function Suporte() {
     setFiltro((atual) => ({ ...atual, ...parcial }))
   }
 
+  function guardarPosicao(nova: typeof posicaoGuardada) {
+    posicaoGuardada = nova
+    setPosicao(nova)
+  }
+
+  async function lerPosicao() {
+    const { coords } = await obterMelhorLocalizacao({ pararComPrecisaoM: PRECISAO_PERTO_M })
+    return { lat: coords.latitude, lng: coords.longitude }
+  }
+
+  async function alternarPerto() {
+    if (posicao) {
+      guardarPosicao(null)
+      return
+    }
+    if (!navigator.geolocation) {
+      toast('Este dispositivo não oferece localização.', 'info')
+      return
+    }
+    setLocalizando(true)
+    try {
+      guardarPosicao(await lerPosicao())
+    } catch {
+      toast('Não foi possível obter a localização. Verificar o GPS e a permissão do app.', 'info')
+    } finally {
+      setLocalizando(false)
+    }
+  }
+
   async function carregar() {
     setCarregando(true)
     setErro(null)
+    // O técnico andou: refaz as distâncias, se o botão continuar ligado.
+    if (posicaoGuardada) lerPosicao().then((nova) => posicaoGuardada && guardarPosicao(nova), () => {})
     try {
       setOrdens(await listarTodasOrdensServico({ minhas: false, abertas: true }))
       setAtualizadoEm(Date.now())
@@ -235,6 +291,16 @@ export default function Suporte() {
                 </button>
               )}
             </div>
+            <button
+              type="button"
+              className="botao botao-secundario botao-pequeno suporte-perto"
+              aria-pressed={!!posicao}
+              aria-busy={localizando}
+              disabled={localizando}
+              onClick={() => void alternarPerto()}
+            >
+              <LuLocateFixed size={16} aria-hidden="true" /> {localizando ? 'Localizando…' : 'Perto de mim'}
+            </button>
           </div>
         )}
 
@@ -247,15 +313,25 @@ export default function Suporte() {
           />
         )}
 
-        {grupos.map((grupo) => (
-            <section key={grupo.rotulo} className="suporte-grupo">
-              <h2 className="suporte-grupo-titulo">{`${tituloGrupo(grupo)} · ${grupo.ordens.length}`}</h2>
+        {secoes.map((secao) => (
+            <section key={secao.chave} className="suporte-grupo">
+              <h2 className="suporte-grupo-titulo">
+                {secao.dia}
+                {secao.parado && (
+                  <>
+                    {' · '}
+                    <span className="suporte-grupo-parado">{secao.parado}</span>
+                  </>
+                )}
+                {` · ${secao.ordens.length}`}
+              </h2>
               <ul className="suporte-lista suporte-lista-os">
-                {grupo.ordens.map((os) => {
+                {secao.ordens.map(({ os, distanciaM }) => {
                   const status = seloOs(os)
                   const titulo = os.task_name ?? (os.op_desc?.trim() || `OS do chamado #${os.ticket_pk ?? '-'}`)
                   const hora = os.op_date_sched?.slice(11, 16)
                   const atrasada = osAtrasada(os)
+                  const quando = quandoOs(os.op_date_sched?.slice(0, 10))
                   const endereco = enderecoCurto(os)
                   const rota = linkRota(null, os)
                   return (
@@ -272,6 +348,8 @@ export default function Suporte() {
                       {/* Hora numa coluna fixa: é o que o técnico procura primeiro. */}
                       <span className="os-linha-hora">
                         {hora || '—'}
+                        {/* Fora do grupo por dia, a data vai no cartão. */}
+                        {posicao && quando && quando !== 'Hoje' && <small>{quando}</small>}
                       </span>
                       <span className="os-linha-meio">
                         {/* Link: teclado e leitor de tela. O toque no resto do cartão é do <li>. */}
@@ -283,6 +361,11 @@ export default function Suporte() {
                           <span className="ticket-assunto">{titulo}</span>
                         )}
                         {os.client_complete_name && <span className="ticket-cliente">{os.client_complete_name}</span>}
+                        {distanciaM != null && (
+                          <span className="os-linha-distancia">
+                            <LuNavigation size={13} aria-hidden="true" /> {formatarDistancia(distanciaM)}
+                          </span>
+                        )}
                         {endereco && <span className="os-linha-endereco">{endereco}</span>}
                         {tecnicos.length > 1 && (
                           <span className="os-linha-tecnico">
@@ -291,7 +374,8 @@ export default function Suporte() {
                           </span>
                         )}
                         <span className="os-linha-selos">
-                          {atrasada && (
+                          {/* Nos dias anteriores, a data já diz. */}
+                          {atrasada && quando === 'Hoje' && (
                             <span className="ticket-status-badge os-selo-atraso">
                               <LuClock size={13} aria-hidden="true" />
                               Atrasada

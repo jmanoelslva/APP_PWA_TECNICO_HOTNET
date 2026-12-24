@@ -957,6 +957,32 @@ h3,
   }
 }
 
+/* Computador: conteúdo numa coluna central. Mapas e a barra de baixo seguem na largura toda. */
+@media (min-width: 900px) {
+  :root {
+    --largura-conteudo: 720px;
+  }
+
+  .bottom-nav,
+  .mapa-ctos-tela {
+    max-width: 100%;
+  }
+
+  /* Faixas de borda a borda: a cor passa da coluna (border-image não cria rolagem). */
+  .home-cabecalho {
+    border-image: conic-gradient(var(--cor-marca-escura) 0 0) fill 0 / 0 / 0 100vmax;
+  }
+
+  :root[data-sol='1'] .home-cabecalho {
+    border-image-source: conic-gradient(var(--cor-superficie) 0 0);
+  }
+
+  .barra-atendimento,
+  .detalhe-ordem-barra-acao {
+    border-image: conic-gradient(var(--cor-superficie) 0 0) fill 0 / 0 / 0 100vmax;
+  }
+}
+
 /* Foco pelo teclado em todo o app (specificidade zero: o estilo próprio de um componente vence). */
 :where(a, button, select, summary, [role='button'], [role='switch'], [role='tab'], [tabindex]):focus-visible {
   outline: 2px solid var(--cor-primaria);

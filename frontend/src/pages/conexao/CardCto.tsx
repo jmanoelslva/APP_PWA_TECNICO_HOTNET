@@ -226,7 +226,7 @@ export default function CardCto({
     <div className="conexao-card">
       <h2>CTO</h2>
       <div className="conexao-campo conexao-combobox">
-        <span>CTO</span>
+        <span>Nome da CTO</span>
         <div className="conexao-campo-valor">
           <input
             autoCapitalize="none"
@@ -282,6 +282,7 @@ export default function CardCto({
             {dpsFiltradas.length === 0 && <p className="lista-busca-aviso">Nenhuma CTO encontrada.</p>}
             <GrupoBusca
               titulo="CTOs"
+              seta={false}
               icone={LuMapPin}
               cor={CORES.conexao}
               linhas={dpsFiltradas.map((dp) => ({

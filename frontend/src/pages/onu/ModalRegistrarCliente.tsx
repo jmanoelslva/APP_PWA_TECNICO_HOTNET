@@ -10,7 +10,7 @@ import {
   type CpeDto,
   type OnuDto,
 } from '../../api/client'
-import { AvisoMaisClientes, GrupoBusca } from '../../components/GruposBusca'
+import { AvisoMaisClientes, AvisoMaisConexoes, GrupoBusca } from '../../components/GruposBusca'
 import { CORES } from '../../utils/cores'
 import { linhaCliente, linhaConexao } from '../../utils/linhasBusca'
 import { useToast } from '../../components/Toast/useToast'
@@ -46,6 +46,7 @@ export default function ModalRegistrarCliente({
   const [busca, setBusca] = useState('')
   const [clientes, setClientes] = useState<BuscaClienteResultado[]>([])
   const [maisClientes, setMaisClientes] = useState(false)
+  const [maisConexoes, setMaisConexoes] = useState(false)
   const [conexoes, setConexoes] = useState<CpeDto[]>([])
   const [buscando, setBuscando] = useState(false)
   const [jaBuscou, setJaBuscou] = useState(false)
@@ -78,12 +79,13 @@ export default function ModalRegistrarCliente({
       const semEspaco = !/\s/.test(termo)
       Promise.allSettled([
         buscarClientes(detectarTipoBusca(termo)),
-        semEspaco ? buscarCpe({ username: termo }) : Promise.resolve({ results: [] as CpeDto[] }),
+        semEspaco ? buscarCpe({ username: termo }) : Promise.resolve({ results: [] as CpeDto[], mais: false }),
       ])
         .then(([achadosClientes, achadasConexoes]) => {
           if (cancelado) return
           setClientes(achadosClientes.status === 'fulfilled' ? achadosClientes.value.results : [])
           setMaisClientes(achadosClientes.status === 'fulfilled' && !!achadosClientes.value.mais)
+          setMaisConexoes(achadasConexoes.status === 'fulfilled' && !!achadasConexoes.value.mais)
           setConexoes(
             achadasConexoes.status === 'fulfilled'
               ? achadasConexoes.value.results.filter((cpe) => cpe.pk && cpe.client_pk)
@@ -263,10 +265,12 @@ export default function ModalRegistrarCliente({
                     mais={maisClientes}
                     linhas={clientes.map((resultado) => ({ ...linhaCliente(resultado), aoTocar: () => escolherCliente(resultado) }))}
                   />
+                  {maisConexoes && !maisClientes && <AvisoMaisConexoes quantidade={conexoes.length} />}
                   <GrupoBusca
                     titulo="Conexões PPPoE"
                     icone={LuWifi}
                     cor={CORES.conexao}
+                    mais={maisConexoes}
                     linhas={conexoes.map((cpe) => ({ ...linhaConexao(cpe), aoTocar: () => escolherConexao(cpe) }))}
                   />
                 </>

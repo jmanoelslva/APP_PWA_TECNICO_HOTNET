@@ -27,11 +27,6 @@
   font-size: 15px;
 }
 
-/* OS atrasada: borda inteira em vermelho suave + selo com o tempo de atraso. */
-.suporte-lista .ticket-card-atrasada {
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--cor-erro) 60%, var(--cor-borda));
-}
-
 .ticket-cliente {
   margin: 6px 0 0;
   font-size: 13px;
@@ -123,6 +118,15 @@
   cursor: pointer;
 }
 
+.suporte-perto {
+  align-self: flex-start;
+}
+
+.suporte-perto[aria-pressed='true'] {
+  border-color: var(--cor-primaria);
+  color: var(--cor-primaria);
+}
+
 .suporte-erro {
   margin: 0;
   font-size: 13px;
@@ -188,7 +192,24 @@
 
 .ticket-card-atrasada .os-linha-hora {
   color: var(--cor-erro);
-  background: color-mix(in srgb, var(--cor-erro) 8%, transparent);
+}
+
+.os-linha-hora small {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.os-linha-distancia {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cor-texto);
+}
+
+.suporte-grupo-parado {
+  color: var(--cor-erro);
 }
 
 .os-linha-meio {

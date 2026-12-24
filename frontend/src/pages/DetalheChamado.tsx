@@ -226,7 +226,10 @@ function DetalheChamadoConteudo() {
               </span>
             </div>
             {ticket.ticket_protocol && <p className="detalhe-chamado-linha-resumo">Protocolo: {ticket.ticket_protocol}</p>}
-            <p className="detalhe-chamado-linha-resumo">{ticket.category_name ?? 'Categoria não informada'}</p>
+            {/* Categoria igual ao título não se repete. */}
+            {ticket.category_name?.trim().toLowerCase() !== (ticket.ticket_title?.trim().toLowerCase() ?? '') && (
+              <p className="detalhe-chamado-linha-resumo">{ticket.category_name ?? 'Categoria não informada'}</p>
+            )}
           </div>
         )}
         {temOs && (

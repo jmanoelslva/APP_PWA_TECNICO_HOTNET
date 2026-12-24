@@ -81,14 +81,25 @@ def test_busca_recusada_nao_vira_nada_encontrado(monkeypatch):
     assert cliente.get("/clientes/busca", params={"nome": "maria"}).json()["results"] == []
 
 
+class Cpe:
+    def __init__(self, username):
+        self.username = username
+
+    def model_dump(self, **_):
+        return {"username": self.username}
+
+
 def test_conexao_exata_nao_traz_parecidas(monkeypatch):
-    class Cpe:
-        def __init__(self, username):
-            self.username = username
-
-        def model_dump(self, **_):
-            return {"username": self.username}
-
     cliente = _cliente(monkeypatch, cpe_list=_responde(results=[Cpe("Joao_Silva"), Cpe("joaoXsilva")]))
     r = cliente.get("/cpe/busca", params={"username": "joao_silva", "exato": "true"}).json()["results"]
     assert r == [{"username": "Joao_Silva"}]
+
+
+def test_busca_por_usuario_avisa_que_ha_mais(monkeypatch):
+    def buscar(quantos):
+        cliente = _cliente(monkeypatch, cpe_list=_responde(results=[Cpe(f"maria{i:02d}") for i in range(quantos)]))
+        return cliente.get("/cpe/busca", params={"username": "maria"}).json()
+
+    cheia, exata = buscar(16), buscar(15)
+    assert len(cheia["results"]) == 15 and cheia["mais"] is True
+    assert len(exata["results"]) == 15 and exata["mais"] is False

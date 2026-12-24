@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { LuSearch, LuWifi } from 'react-icons/lu'
 import { ApiError, buscarCpe, type CpeDto } from '../../api/client'
-import { GrupoBusca, ListaBusca } from '../../components/GruposBusca'
+import { AvisoMaisConexoes, GrupoBusca, ListaBusca } from '../../components/GruposBusca'
 import { CORES } from '../../utils/cores'
 import { linhaConexao } from '../../utils/linhasBusca'
 import { useToast } from '../../components/Toast/useToast'
@@ -15,6 +15,7 @@ export default function BuscaUsuarioPppoe({
 }) {
   const [busca, setBusca] = useState('')
   const [resultados, setResultados] = useState<CpeDto[]>([])
+  const [mais, setMais] = useState(false)
   const [buscando, setBuscando] = useState(false)
   const [listaAberta, setListaAberta] = useState(false)
   const [falhou, setFalhou] = useState(false)
@@ -33,6 +34,7 @@ export default function BuscaUsuarioPppoe({
         .then((resposta) => {
           if (cancelado) return
           setResultados(resposta.results)
+          setMais(!!resposta.mais)
           setFalhou(false)
         })
         .catch(() => {
@@ -100,8 +102,10 @@ export default function BuscaUsuarioPppoe({
           {!buscando && resultados.length === 0 && (
             <p className="lista-busca-aviso">{falhou ? 'Não foi possível consultar. Tente novamente.' : 'Nenhum usuário encontrado.'}</p>
           )}
+          {!buscando && mais && resultados.length > 0 && <AvisoMaisConexoes quantidade={resultados.length} />}
           {!buscando && (
             <GrupoBusca
+              mais={mais}
               titulo="Conexões PPPoE"
               icone={LuWifi}
               cor={CORES.conexao}

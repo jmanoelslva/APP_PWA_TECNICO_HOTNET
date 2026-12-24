@@ -20,7 +20,7 @@ export default function BuscaCliente() {
   const [aviso, setAviso] = useState<string | null>(null)
   const [lendoCodigo, setLendoCodigo] = useState(false)
   const [recentes, setRecentes] = useState<ClienteRecente[]>(lerRecentes)
-  const { clientes, onus, conexoes, mais, total, buscando, buscado, erro } = useBuscaUnica(busca)
+  const { clientes, onus, conexoes, mais, maisConexoes, total, buscando, buscado, erro } = useBuscaUnica(busca)
 
   // O termo fica no endereço: Voltar traz a mesma busca.
   useEffect(() => {
@@ -97,7 +97,7 @@ export default function BuscaCliente() {
         <EstadoVazio icone={LuUsers} titulo="Nada encontrado" subtitulo="Confira os dados e tente novamente." />
       )}
 
-      {!buscando && <GruposBusca clientes={clientes} conexoes={conexoes} onus={onus} mais={mais} />}
+      {!buscando && <GruposBusca clientes={clientes} conexoes={conexoes} onus={onus} mais={mais} maisConexoes={maisConexoes} />}
 
       {lendoCodigo && (
         <LeitorCodigoBarras

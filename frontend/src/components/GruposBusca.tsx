@@ -25,6 +25,7 @@ export function GrupoBusca({
   limite = Infinity,
   mais = false,
   contar = true,
+  seta = true,
 }: {
   titulo: string
   icone: IconType
@@ -34,6 +35,8 @@ export function GrupoBusca({
   limite?: number
   mais?: boolean
   contar?: boolean
+  /** Sem seta quando tocar só preenche o campo. */
+  seta?: boolean
 }) {
   if (linhas.length === 0) return null
   const visiveis = linhas.slice(0, limite)
@@ -55,9 +58,19 @@ export function GrupoBusca({
               )}
               <span className="item-duas-linhas">
                 <strong>{linha.titulo}</strong>
-                {linha.detalhe && <small>{linha.detalhe}</small>}
+                {(linha.detalhe || linha.livres != null) && (
+                  <small>
+                    {linha.livres != null && (
+                      <b className={`vagas-cto${linha.livres <= 0 ? ' vagas-cto-lotada' : linha.livres <= 2 ? ' vagas-cto-poucas' : ''}`}>
+                        {linha.livres <= 0 ? 'Lotada' : linha.livres === 1 ? '1 livre' : `${linha.livres} livres`}
+                      </b>
+                    )}
+                    {linha.livres != null && linha.detalhe && ' · '}
+                    {linha.detalhe}
+                  </small>
+                )}
               </span>
-              <LuChevronRight size={20} className="busca-cliente-seta" aria-hidden="true" />
+              {seta && <LuChevronRight size={20} className="busca-cliente-seta" aria-hidden="true" />}
             </>
           )
           return (
@@ -88,8 +101,23 @@ export function AvisoMaisClientes({ quantidade }: { quantidade: number }) {
   )
 }
 
+/** Trecho de usuário comum demais, idem. */
+export function AvisoMaisConexoes({ quantidade }: { quantidade: number }) {
+  return (
+    <p className="busca-cliente-mais" role="status">
+      Mais de {quantidade} conexões. Digite mais letras do usuário.
+    </p>
+  )
+}
+
 /** Resultados da busca, iguais na lista do Início e na tela Buscar. */
-export default function GruposBusca({ clientes, conexoes, onus, mais }: Pick<ResultadosBusca, 'clientes' | 'conexoes' | 'onus' | 'mais'>) {
+export default function GruposBusca({
+  clientes,
+  conexoes,
+  onus,
+  mais,
+  maisConexoes,
+}: Pick<ResultadosBusca, 'clientes' | 'conexoes' | 'onus' | 'mais' | 'maisConexoes'>) {
   return (
     <>
       {mais && <AvisoMaisClientes quantidade={clientes.length} />}
@@ -100,10 +128,13 @@ export default function GruposBusca({ clientes, conexoes, onus, mais }: Pick<Res
         mais={mais}
         linhas={clientes.map((r) => ({ ...linhaCliente(r), para: `/clientes/${r.client_pk}` }))}
       />
+      {/* Com muitos clientes, o aviso deles já pede para refinar. */}
+      {maisConexoes && !mais && <AvisoMaisConexoes quantidade={conexoes.length} />}
       <GrupoBusca
         titulo="Conexões PPPoE"
         icone={LuWifi}
         cor={CORES.conexao}
+        mais={maisConexoes}
         linhas={conexoes.map((cpe) => ({ ...linhaConexao(cpe), para: `/conexao?cpe_pk=${cpe.pk}` }))}
       />
       <GrupoBusca

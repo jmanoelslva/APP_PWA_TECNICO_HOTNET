@@ -94,7 +94,7 @@ export default function Home() {
 
   // Busca ao vivo no topo; Enter abre a busca completa.
   const [busca, setBusca] = useState('')
-  const { clientes: resultadosBusca, onus: onusBusca, conexoes: conexoesBusca, mais: maisClientes, total: totalBusca, buscando, erro: erroBusca } = useBuscaUnica(busca)
+  const { clientes: resultadosBusca, onus: onusBusca, conexoes: conexoesBusca, mais: maisClientes, maisConexoes, total: totalBusca, buscando, erro: erroBusca } = useBuscaUnica(busca)
   const [listaAberta, setListaAberta] = useState(false)
   // Leitor pela câmera (etiqueta da ONU: código de barras ou QR).
   const [lendoCodigo, setLendoCodigo] = useState(false)
@@ -209,7 +209,7 @@ export default function Home() {
                 {!buscando && (erroBusca || totalBusca === 0) && (
                   <p className="lista-busca-aviso">{erroBusca ?? 'Nada encontrado.'}</p>
                 )}
-                {!buscando && <GruposBusca clientes={resultadosBusca} conexoes={conexoesBusca} onus={onusBusca} mais={maisClientes} />}
+                {!buscando && <GruposBusca clientes={resultadosBusca} conexoes={conexoesBusca} onus={onusBusca} mais={maisClientes} maisConexoes={maisConexoes} />}
               </ListaBusca>
             )}
           </form>

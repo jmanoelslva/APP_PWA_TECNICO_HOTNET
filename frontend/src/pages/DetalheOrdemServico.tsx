@@ -791,26 +791,6 @@ function DetalheOrdemServicoConteudo() {
                     <dd>{assunto}</dd>
                   </>
                 )}
-                {osAtual.op_number && (
-                  <>
-                    <dt>OS</dt>
-                    <dd className="detalhe-ordem-dado-codigo">
-                      <button type="button" className="detalhe-ordem-copiar" onClick={() => copiar(String(osAtual.op_number), 'Número da OS')} aria-label={`Copiar número da OS ${osAtual.op_number}`}>
-                        {osAtual.op_number} <LuCopy size={14} aria-hidden="true" />
-                      </button>
-                    </dd>
-                  </>
-                )}
-                {protocolo && (
-                  <>
-                    <dt>Protocolo</dt>
-                    <dd className="detalhe-ordem-dado-codigo">
-                      <button type="button" className="detalhe-ordem-copiar" onClick={() => copiar(String(protocolo), 'Protocolo')} aria-label={`Copiar protocolo ${protocolo}`}>
-                        {protocolo} <LuCopy size={14} aria-hidden="true" />
-                      </button>
-                    </dd>
-                  </>
-                )}
               </dl>
               {osAtual.op_pk && !encerrada && (
                 <ol className="detalhe-ordem-passos" aria-label="Etapas da OS">
@@ -879,6 +859,30 @@ function DetalheOrdemServicoConteudo() {
                     )
                   })}
                 </ul>
+              )}
+              {(osAtual.op_number || protocolo) && (
+                <dl className="detalhe-ordem-numeros">
+                  {osAtual.op_number && (
+                    <div>
+                      <dt>OS</dt>
+                      <dd>
+                        <button type="button" className="detalhe-ordem-copiar" onClick={() => copiar(String(osAtual.op_number), 'Número da OS')} aria-label={`Copiar número da OS ${osAtual.op_number}`}>
+                          {osAtual.op_number} <LuCopy size={14} aria-hidden="true" />
+                        </button>
+                      </dd>
+                    </div>
+                  )}
+                  {protocolo && (
+                    <div>
+                      <dt>Protocolo</dt>
+                      <dd>
+                        <button type="button" className="detalhe-ordem-copiar" onClick={() => copiar(String(protocolo), 'Protocolo')} aria-label={`Copiar protocolo ${protocolo}`}>
+                          {protocolo} <LuCopy size={14} aria-hidden="true" />
+                        </button>
+                      </dd>
+                    </div>
+                  )}
+                </dl>
               )}
             </div>
 

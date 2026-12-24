@@ -453,8 +453,28 @@
   text-overflow: ellipsis;
 }
 
-.detalhe-ordem-dados .detalhe-ordem-dado-codigo {
-  font-weight: 500;
+/* Números da OS e do protocolo, lado a lado no fim do cartão; em tela estreita, um abaixo do outro. */
+.detalhe-ordem-numeros {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 4px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--cor-borda-suave);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.detalhe-ordem-numeros dt {
+  font-size: 12px;
+  color: var(--cor-texto-secundario);
+}
+
+.detalhe-ordem-numeros dd {
+  margin: 0;
+  color: var(--cor-texto);
+  white-space: nowrap;
 }
 
 .detalhe-ordem-dado-atraso {

@@ -127,6 +127,10 @@ async def motivos_offline(
     return {"success": True, "results": resultados}
 
 
+# Busca por usuário: acima disso o app avisa que há mais.
+_LIMITE_USUARIO = 15
+
+
 @router.get("/busca")
 async def buscar_cpe(
     client_pk: int | None = Query(default=None),
@@ -140,6 +144,7 @@ async def buscar_cpe(
     if not client_pk and not contract_pk and not cpe_pk and not username and not dp_pk:
         raise HTTPException(status_code=400, detail="Informe client_pk, contract_pk, cpe_pk, username ou dp_pk.")
 
+    limite: int | None = None
     # Prefixo "aaa_cpe." obrigatório para client_pk/contract_pk. username por ILIKE.
     if cpe_pk:
         where = where_eq("cpe_pk", cpe_pk)
@@ -154,13 +159,14 @@ async def buscar_cpe(
         where = where_eq("aaa_cpe.contract_pk", contract_pk)
         resposta = await ctx.controllr.cpe_list(corpo(where, limit=20), model_return=True, model_extended=True)
     elif username:
+        limite = _LIMITE_USUARIO
         # Só clientes ativos.
         where = where_and(
             {"field": "client_status", "oper": OPER_EQ, "value": 0},
             {"field": "cpe_username", "oper": OPER_ILIKE, "value": username.strip() if exato else f"%{username.strip()}%"},
         )
         resposta = await ctx.controllr.cpe_list(
-            corpo(where, page=1, start=0, limit=15, sort="cpe_username", dir="ASC"),
+            corpo(where, page=1, start=0, limit=limite + 1, sort="cpe_username", dir="ASC"),
             model_return=True,
             model_extended=True,
         )
@@ -173,7 +179,8 @@ async def buscar_cpe(
     if exato and username:
         # "_" é curinga no ILIKE.
         resultados = [c for c in resultados if str(c.get("username") or "").strip().lower() == username.strip().lower()]
-    return {"success": True, "results": resultados}
+    mais = limite is not None and len(resultados) > limite
+    return {"success": True, "results": resultados[:limite], "mais": mais}
 
 
 @router.get("/{cpe_pk}/sessao")

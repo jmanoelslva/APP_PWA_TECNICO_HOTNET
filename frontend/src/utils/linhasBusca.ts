@@ -11,6 +11,8 @@ export interface LinhaBusca {
   ponto?: string
   /** Classe do símbolo do projeto (caixa, cabo), no lugar do ícone do grupo. */
   simbolo?: string
+  /** Portas livres da CTO, à frente do detalhe. */
+  livres?: number
 }
 
 const juntar = (partes: unknown[]) => partes.filter(Boolean).join(' · ')
@@ -51,10 +53,12 @@ export function linhaCliente(r: BuscaClienteResultado): LinhaBusca {
 
 /** `extra`: distância ou "sem localização". */
 export function linhaCto(dp: DpDto, extra?: string | false): LinhaBusca {
+  const temPortas = !!dp.limite && dp.ativos != null
   return {
     chave: `cto-${dp.pk}`,
     titulo: dp.name,
-    detalhe: juntar([dp.limite != null && dp.ativos != null && `${dp.ativos}/${dp.limite} portas`, extra]),
+    detalhe: juntar([temPortas && `${dp.ativos}/${dp.limite} portas`, extra]),
     ponto: corMaisProxima(dp.cor)?.hex ?? '#555555',
+    livres: temPortas ? Number(dp.limite) - Number(dp.ativos) : undefined,
   }
 }

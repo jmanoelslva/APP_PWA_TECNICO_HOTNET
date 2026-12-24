@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { LuCable, LuScanQrCode, LuWifi } from 'react-icons/lu'
 import { buscarCpe, buscarOnu, type CpeDto, type OnuDto } from '../../api/client'
-import { GrupoBusca, ListaBusca } from '../../components/GruposBusca'
+import { AvisoMaisConexoes, GrupoBusca, ListaBusca } from '../../components/GruposBusca'
 import LeitorCodigoBarras from '../../components/LeitorCodigoBarras'
 import { CORES } from '../../utils/cores'
 import { linhaConexao, linhaOnu } from '../../utils/linhasBusca'
@@ -16,6 +16,7 @@ export default function BuscaOnu({
 }) {
   const [busca, setBusca] = useState('')
   const [resultados, setResultados] = useState<ResultadoCombo[]>([])
+  const [mais, setMais] = useState(false)
   const [buscando, setBuscando] = useState(false)
   const [falhou, setFalhou] = useState(false)
   const [listaAberta, setListaAberta] = useState(false)
@@ -36,11 +37,12 @@ export default function BuscaOnu({
       }
       Promise.all([
         buscarOnu({ serial: valor }).catch(() => (semResposta(), { results: [] as OnuDto[] })),
-        buscarCpe({ username: valor }).catch(() => (semResposta(), { results: [] as CpeDto[] })),
+        buscarCpe({ username: valor }).catch(() => (semResposta(), { results: [] as CpeDto[], mais: false })),
       ])
         .then(([respostaOnu, respostaCpe]) => {
           if (cancelado) return
           setFalhou(falha)
+          setMais(!!respostaCpe.mais)
           setResultados([
             ...respostaOnu.results.map((item): ResultadoCombo => ({ tipo: 'serial', item })),
             ...respostaCpe.results.map((item): ResultadoCombo => ({ tipo: 'usuario', item })),
@@ -125,8 +127,10 @@ export default function BuscaOnu({
                   cor={CORES.onu}
                   linhas={resultados.flatMap((r) => (r.tipo === 'serial' ? [{ ...linhaOnu(r.item), aoTocar: () => selecionar(r) }] : []))}
                 />
+                {mais && <AvisoMaisConexoes quantidade={resultados.filter((r) => r.tipo === 'usuario').length} />}
                 <GrupoBusca
                   titulo="Conexões PPPoE"
+                  mais={mais}
                   icone={LuWifi}
                   cor={CORES.conexao}
                   linhas={resultados.flatMap((r) => (r.tipo === 'usuario' ? [{ ...linhaConexao(r.item), aoTocar: () => selecionar(r) }] : []))}

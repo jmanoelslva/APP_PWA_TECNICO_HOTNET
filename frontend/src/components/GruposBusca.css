@@ -133,3 +133,16 @@
   border-radius: 50%;
   border: 1px solid #000000;
 }
+
+/* Portas livres da CTO. */
+.vagas-cto {
+  color: var(--cor-sucesso);
+}
+
+.vagas-cto-poucas {
+  color: var(--cor-financeiro);
+}
+
+.vagas-cto-lotada {
+  color: var(--cor-erro);
+}

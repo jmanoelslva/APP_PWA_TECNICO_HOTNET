@@ -64,7 +64,7 @@ export function distanciaMetros(lat1: number, lng1: number, lat2: number, lng2: 
 
 export function formatarDistancia(metros: number): string {
   if (metros < 1000) return `${Math.round(metros)} m`
-  return `${(metros / 1000).toFixed(1)} km`
+  return `${(metros / 1000).toFixed(1).replace('.', ',')} km`
 }
 
 // Limiares pela precisão relatada, não por distância fixa.

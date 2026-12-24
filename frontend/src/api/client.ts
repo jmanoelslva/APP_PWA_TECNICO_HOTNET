@@ -424,6 +424,8 @@ export interface CpeDto {
 export interface BuscaCpeResponse {
   success: boolean
   results: CpeDto[]
+  /** Há mais conexões com este usuário do que as devolvidas. */
+  mais?: boolean
 }
 
 export function buscarCpe(
@@ -980,6 +982,8 @@ export interface OrdemServicoDto {
   address_state?: string
   address_zipcode?: string
   address_completation?: string
+  address_latitude?: string | number | null
+  address_longitude?: string | number | null
 }
 
 export interface ListarOrdensServicoResponse {
