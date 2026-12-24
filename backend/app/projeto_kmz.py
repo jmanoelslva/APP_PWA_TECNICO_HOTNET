@@ -1,4 +1,4 @@
-"""KMZ do projeto com os dados do Controllr nas CTOs: posição, portas, cor da fibra e CTO nova. Não altera o arquivo do servidor."""
+"""Edição do KMZ do projeto em memória: CTOs com os dados do Controllr e caixas de emenda. Gravar é em projeto_rede.py."""
 
 import copy
 import io
@@ -8,6 +8,8 @@ import zipfile
 from collections import Counter
 from typing import Any
 from xml.etree import ElementTree
+
+from .projeto_leitura import LINHA_SENSIVEL, coordenadas, limpar_descricao
 
 _KML = "http://www.opengis.net/kml/2.2"
 _POSICAO_DIFERENTE_M = 1
@@ -19,7 +21,7 @@ ElementTree.register_namespace("gx", "http://www.google.com/kml/ext/2.2")
 ElementTree.register_namespace("atom", "http://www.w3.org/2005/Atom")
 
 
-def _chave(nome: str | None) -> str:
+def chave(nome: str | None) -> str:
     return re.sub(r"[\s\-_.]", "", nome or "").lower()
 
 
@@ -96,8 +98,7 @@ class _Kml:
         return True
 
 
-def com_controllr(conteudo: bytes, dps: list[dict[str, Any]], cores: dict[str, str | None]) -> tuple[bytes, dict[str, int]]:
-    """KMZ pronto para o Google Earth e quantas CTOs mudaram em cada campo. `cores` = cor atual de cada CTO no projeto."""
+def _abrir(conteudo: bytes, cores: dict[str, str | None]) -> tuple[_Kml, str, list[tuple[str, bytes]]]:
     outros: list[tuple[str, bytes]] = []
     principal = "doc.kml"
     if conteudo[:2] == b"PK":
@@ -106,16 +107,47 @@ def com_controllr(conteudo: bytes, dps: list[dict[str, Any]], cores: dict[str, s
             principal = next((n for n in nomes if n.lower().endswith("doc.kml")), nomes[0])
             outros = [(n, kmz.read(n)) for n in kmz.namelist() if n != principal]
             conteudo = kmz.read(principal)
-    kml = _Kml(conteudo, cores)
+    return _Kml(conteudo, cores), principal, outros
+
+
+def _fechar(kml: _Kml, principal: str, outros: list[tuple[str, bytes]]) -> bytes:
+    saida = io.BytesIO()
+    with zipfile.ZipFile(saida, "w", zipfile.ZIP_DEFLATED) as kmz:
+        kmz.writestr(principal, ElementTree.tostring(kml.raiz, encoding="utf-8", xml_declaration=True))
+        for nome, dados in outros:
+            kmz.writestr(nome, dados)
+    return saida.getvalue()
+
+
+def com_controllr(
+    conteudo: bytes,
+    dps: list[dict[str, Any]],
+    cores: dict[str, str | None],
+    renomear: dict[str, str] | None = None,
+    remover: list[str] | None = None,
+) -> tuple[bytes, dict[str, int]]:
+    """KMZ pronto para o Google Earth e quantas CTOs mudaram em cada campo. `cores` = cor atual de cada CTO no projeto."""
+    kml, principal, outros = _abrir(conteudo, cores)
+    novos_nomes = {chave(de): para for de, para in (renomear or {}).items()}
+    fora_do_projeto = {chave(n) for n in remover or []}
+    for pasta, item in kml.ctos():
+        nome = kml.texto(item, "name")
+        if chave(nome) in fora_do_projeto:
+            pasta.remove(item)
+            kml.resumo["removida"] += 1
+        elif para := novos_nomes.get(chave(nome)):
+            item.find(f"{kml.ns}name").text = para
+            cores[para] = cores.get(nome)
+            kml.resumo["renomeada"] += 1
     por_nome: dict[str, list[tuple[ElementTree.Element, ElementTree.Element]]] = {}
     por_ramal: dict[str, tuple[ElementTree.Element, ElementTree.Element]] = {}
     for pasta, item in kml.ctos():
         nome = kml.texto(item, "name")
-        por_nome.setdefault(_chave(nome), []).append((pasta, item))
+        por_nome.setdefault(chave(nome), []).append((pasta, item))
         if ramal := _CTO.match(nome):
             por_ramal[ramal[1].upper()] = (pasta, item)
     for dp in dps:
-        achados = por_nome.get(_chave(dp["name"]), [])
+        achados = por_nome.get(chave(dp["name"]), [])
         # Nome repetido no projeto: não dá para saber qual é.
         if len(achados) > 1:
             continue
@@ -148,9 +180,92 @@ def com_controllr(conteudo: bytes, dps: list[dict[str, Any]], cores: dict[str, s
             kml.resumo.update(k for k, v in mudou.items() if v)
         else:
             kml.resumo["nova"] += 1
-    saida = io.BytesIO()
-    with zipfile.ZipFile(saida, "w", zipfile.ZIP_DEFLATED) as kmz:
-        kmz.writestr(principal, ElementTree.tostring(kml.raiz, encoding="utf-8", xml_declaration=True))
-        for nome, dados in outros:
-            kmz.writestr(nome, dados)
-    return saida.getvalue(), {k: kml.resumo[k] for k in ("posicao", "portas", "cor", "nova", "fora")}
+    return _fechar(kml, principal, outros), {
+        k: kml.resumo[k] for k in ("posicao", "portas", "cor", "nova", "fora", "renomeada", "removida")
+    }
+
+
+# ------------------------------------------------------------------ caixas de emenda
+
+_PASTAS_CEO = {"CEO", "CAIXA_DE_EMENDA"}
+NOME_CEO = re.compile(r"^([A-Z]{2,6})-CEO-(\d{1,3})$")
+_CONTROLE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f\ufffe\uffff]")
+
+
+def limpar_texto_ceo(texto: str) -> str:
+    """Texto digitado: sem HTML nem caractere que quebre o KML; as linhas ficam."""
+    linhas = _CONTROLE.sub("", re.sub(r"<[^>]*>", "", texto.replace("\r\n", "\n"))).split("\n")
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(" ".join(linha.split()) for linha in linhas)).strip()
+
+
+def _ceos(kml: _Kml) -> list[tuple[ElementTree.Element, ElementTree.Element]]:
+    return [
+        (pasta, item)
+        for pasta in kml.raiz.iter(f"{kml.ns}Folder")
+        if kml.texto(pasta, "name").upper() in _PASTAS_CEO
+        for item in pasta.findall(f"{kml.ns}Placemark")
+        if item.find(f"{kml.ns}Point") is not None
+    ]
+
+
+def _ponto(kml: _Kml, item: ElementTree.Element) -> list[float]:
+    return (coordenadas(item.findtext(f"{kml.ns}Point/{kml.ns}coordinates")) or [[0.0, 0.0]])[0]
+
+
+def _descrever(kml: _Kml, item: ElementTree.Element, texto: str) -> None:
+    descricao = item.find(f"{kml.ns}description")
+    if descricao is None:
+        descricao = ElementTree.Element(f"{kml.ns}description")
+        item.insert(list(item).index(item.find(f"{kml.ns}name")) + 1, descricao)
+    # Linha escondida do app (acesso a equipamento) continua no arquivo.
+    escondidas = [linha for linha in re.sub(r"<[^>]+>", "\n", descricao.text or "").splitlines() if LINHA_SENSIVEL.search(linha)]
+    descricao.text = "\n".join([texto, *escondidas]).strip()
+
+
+def com_ceo(conteudo: bytes, acao: str, alvo: dict[str, Any] | None, dados: dict[str, Any]) -> tuple[bytes, dict[str, Any]]:
+    """acao = criar, editar ou excluir. alvo = nome e posição que o app mostrava. LookupError com o motivo da recusa."""
+    kml, principal, outros = _abrir(conteudo, {})
+    ceos = _ceos(kml)
+    antes: dict[str, Any] = {}
+    item = pasta = None
+    if alvo is not None:
+        achados = [
+            (p, i)
+            for p, i in ceos
+            if kml.texto(i, "name") == alvo["nome"]
+            and all(abs(a - b) < 1e-6 for a, b in zip(_ponto(kml, i), (alvo["lat"], alvo["lng"])))
+        ]
+        if len(achados) != 1:
+            raise LookupError("A caixa mudou no projeto. Atualize a tela e tente novamente.")
+        pasta, item = achados[0]
+        lat, lng = _ponto(kml, item)
+        antes = {"nome": alvo["nome"], "lat": lat, "lng": lng, "descricao": limpar_descricao(item.findtext(f"{kml.ns}description"))}
+    if acao == "excluir":
+        pasta.remove(item)
+        return _fechar(kml, principal, outros), antes
+
+    nome = dados.get("nome")
+    if nome and nome != antes.get("nome"):
+        if any(chave(kml.texto(i, "name")) == chave(nome) for i in kml.raiz.iter(f"{kml.ns}Placemark")):
+            raise LookupError(f"Já existe {nome} no projeto.")
+        sigla = nome.split("-")[0]
+        da_sigla = [(p, i) for p, i in ceos if kml.texto(i, "name").upper().startswith(f"{sigla}-CEO-")]
+        if acao == "criar":
+            if not da_sigla:
+                raise LookupError(f"Nenhuma CEO {sigla} no projeto. Cadastre a primeira pelo Google Earth.")
+            # Cópia da última da localidade: herda o ícone.
+            pasta, modelo = da_sigla[-1]
+            item = copy.deepcopy(modelo)
+            item.attrib.pop("id", None)
+            for extra in ("LookAt", "Camera", "description"):
+                for no in item.findall(f"{kml.ns}{extra}"):
+                    item.remove(no)
+            pasta.insert(list(pasta).index(modelo) + 1, item)
+        item.find(f"{kml.ns}name").text = nome
+    if dados.get("descricao") is not None:
+        _descrever(kml, item, dados["descricao"])
+    if dados.get("lat") is not None:
+        item.find(f"{kml.ns}Point/{kml.ns}coordinates").text = f"{dados['lng']},{dados['lat']},0"
+        for camera in item.findall(f"{kml.ns}LookAt"):
+            item.remove(camera)
+    return _fechar(kml, principal, outros), antes

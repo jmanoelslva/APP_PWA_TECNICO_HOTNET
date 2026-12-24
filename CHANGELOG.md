@@ -21,6 +21,11 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   - baixar o KMZ já com os dados do Controllr nas CTOs (só admin), com registro na Auditoria;
   - fibras do cabo com a cor e o destino; tocar leva até a CTO ou o splitter;
   - sem internet: abre a cópia salva no aparelho (cabos, caixas e CTOs; sem a imagem de satélite). A cópia sai ao deslogar, ao perder a permissão ou em 7 dias.
+  - CTO cadastrada, editada ou excluída no app também é gravada no projeto do servidor;
+  - a conferência com o Controllr ganhou "Atualizar projeto", remoção de CTO que só existe no projeto, aviso de nome trocado e de CTO a mais de 20 m do cabo (só admin);
+  - caixas de emenda: cadastrar, mover, editar e excluir pelo app, com a permissão nova "Editar CEO do projeto" (começa bloqueada);
+  - última alteração do projeto com "Desfazer" (só admin) e cópia das 30 últimas versões no servidor;
+  - o envio do KMZ é recusado se o projeto mudou no app depois do último download.
 - Permissões: exceção igual ao perfil não aparece mais como exceção.
 - **Log do Controllr (só admin):** log geral do sistema em Ferramentas e log de cada cliente na aba Log do cadastro, com filtro por período, área, origem, usuário e texto.
 - **Equipamentos do contrato:** a aba Contratos do cliente mostra os equipamentos vinculados (roteador, ONU etc.), com MAC, número e comodato.

@@ -582,12 +582,12 @@ export function editarDp(
     hub?: number
     numero?: number
   },
-): Promise<{ success: boolean }> {
+): Promise<{ success: boolean; projeto?: SituacaoNoProjeto }> {
   return post(`dp/${dpPk}/editar`, dados)
 }
 
 /** Exclui a CTO; o servidor recusa (409) se houver conexão gravada nas portas. */
-export function excluirDp(dpPk: number): Promise<{ success: boolean }> {
+export function excluirDp(dpPk: number): Promise<{ success: boolean; projeto?: SituacaoNoProjeto }> {
   return post(`dp/${dpPk}/excluir`, {})
 }
 
@@ -603,7 +603,7 @@ export function criarDp(dados: {
   precisao_m?: number
   origem?: OrigemPosicaoDp
   descricao?: string
-}): Promise<{ success: boolean; nome: string }> {
+}): Promise<{ success: boolean; nome: string; projeto?: SituacaoNoProjeto }> {
   return post('dp/criar', dados)
 }
 
@@ -622,7 +622,11 @@ export interface ProjetoRedeResponse {
   success: boolean
   results: ItemProjetoDto[]
   atualizado_em?: string
+  versao?: string
 }
+
+// CTO gravada no Controllr: o que houve com ela no projeto da rede (null = servidor sem projeto).
+export type SituacaoNoProjeto = 'atualizado' | 'igual' | 'fora' | 'falhou' | null
 
 // Exige a permissão Rede óptica.
 export function buscarProjetoRede(): Promise<ProjetoRedeResponse> {
@@ -636,6 +640,8 @@ export interface AjustesProjeto {
   nova: number
   // Só no Controllr e sem ramal ou posição para entrar no projeto.
   fora: number
+  renomeada: number
+  removida: number
 }
 
 // KMZ com os dados do Controllr nas CTOs (só admin).
@@ -658,6 +664,59 @@ export async function enviarProjetoRede(arquivo: File): Promise<{ itens: number 
     body: arquivo,
   })
   return tratarResposta<{ itens: number }>(response, 'mapa/projeto')
+}
+
+/** Só admin: grava no projeto as diferenças vistas na conferência. Os valores saem do Controllr. */
+export function aplicarControllrNoProjeto(dados: {
+  ctos?: string[]
+  renomear?: { de: string; para: string }[]
+  remover?: string[]
+}): Promise<{ ajustes: AjustesProjeto }> {
+  return post('mapa/projeto/controllr', dados)
+}
+
+export interface AlteracaoProjeto {
+  id: string
+  quando: string
+  usuario: string
+  texto: string
+}
+
+// Só admin. null = nada para desfazer.
+export function buscarUltimaAlteracaoProjeto(): Promise<{ ultima: AlteracaoProjeto | null }> {
+  return get('mapa/projeto/ultima')
+}
+
+export function desfazerAlteracaoProjeto(id: string): Promise<{ success: boolean }> {
+  return post('mapa/projeto/desfazer', { id })
+}
+
+export interface DadosCeo {
+  nome?: string
+  descricao?: string
+  lat?: number
+  lng?: number
+  precisao_m?: number
+  origem?: OrigemPosicaoDp
+}
+
+// A caixa como estava na tela: se mudou no servidor, ele recusa (409).
+export interface AlvoCeo {
+  nome: string
+  lat: number
+  lng: number
+}
+
+export function criarCeo(dados: DadosCeo): Promise<{ success: boolean }> {
+  return post('mapa/ceo/criar', dados)
+}
+
+export function editarCeo(alvo: AlvoCeo, dados: DadosCeo): Promise<{ success: boolean }> {
+  return post('mapa/ceo/editar', { ...dados, alvo })
+}
+
+export function excluirCeo(alvo: AlvoCeo): Promise<{ success: boolean }> {
+  return post('mapa/ceo/excluir', { alvo })
 }
 
 // ---------------------------------------------------------------------

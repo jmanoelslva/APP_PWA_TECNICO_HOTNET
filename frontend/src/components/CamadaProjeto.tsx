@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import L from 'leaflet'
-import { LuCheck, LuDownload, LuGitCompareArrows, LuLayers, LuNavigation, LuUpload, LuX } from 'react-icons/lu'
+import { LuCheck, LuDownload, LuGitCompareArrows, LuLayers, LuNavigation, LuPencil, LuUpload, LuX } from 'react-icons/lu'
 import { ApiError, baixarProjetoRede, enviarProjetoRede, type DpDto, type ItemProjetoDto } from '../api/client'
 import { useSessao } from '../auth/useSessao'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
@@ -16,6 +16,7 @@ import FibrasDoCabo from './FibrasDoCabo'
 import FolhaConferencia from './FolhaConferencia'
 import FormRompimento, { type MarcaRompimento } from './FormRompimento'
 import { useToast } from './Toast/useToast'
+import UltimaAlteracao from './UltimaAlteracao'
 import './CamadaProjeto.css'
 
 const COR_PADRAO = '#ffcc00'
@@ -67,6 +68,7 @@ export default function CamadaProjeto({
   foco = null,
   trechos = SEM_TRECHOS,
   onSelecionarCto,
+  onEditarCeo,
   chavePreferencia,
   ocultasPadrao,
 }: {
@@ -80,6 +82,7 @@ export default function CamadaProjeto({
   // Trecho suspeito da queda escolhida: destaca e enquadra.
   trechos?: Coordenadas[]
   onSelecionarCto: (dp: DpDto) => void
+  onEditarCeo?: (ceo: ItemProjetoDto) => void
   chavePreferencia: string
   ocultasPadrao: CamadaRede[]
 }) {
@@ -360,6 +363,15 @@ export default function CamadaProjeto({
             projeto={itens}
             dps={dps}
             onIrFibra={irParaFibra}
+            onEditar={
+              onEditarCeo && camadaDe(tocados.itens[0]) === 'emendas'
+                ? () => {
+                    onEditarCeo(tocados.itens[0])
+                    setTocados(null)
+                    setDestaque(null)
+                  }
+                : undefined
+            }
             onMarcar={(marca) => {
               setTocados(null)
               setRompimento(marca)
@@ -435,6 +447,7 @@ function FolhaItem({
   projeto,
   dps,
   onIrFibra,
+  onEditar,
   onMarcar,
   itens,
   ponto,
@@ -445,6 +458,8 @@ function FolhaItem({
   projeto: ItemProjetoDto[]
   dps: DpDto[]
   onIrFibra: (destino: DestinoFibra) => void
+  // Só caixa de emenda, com permissão.
+  onEditar?: () => void
   onMarcar: (marca: MarcaRompimento) => void
   itens: ItemProjetoDto[]
   ponto: Coordenada
@@ -485,14 +500,21 @@ function FolhaItem({
         </p>
         {resto && <p className="folha-projeto-descricao">{resto}</p>}
         {fibras.length > 0 && <FibrasDoCabo fibras={fibras} onIr={onIrFibra} />}
-        <a
-          className="botao botao-secundario botao-largo acao-ir"
-          href={`https://www.google.com/maps/dir/?api=1&destination=${destino.lat}%2C${destino.lng}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <LuNavigation size={18} /> Rota
-        </a>
+        <div className={onEditar ? 'folha-projeto-acoes' : undefined}>
+          <a
+            className="botao botao-secundario botao-largo acao-ir"
+            href={`https://www.google.com/maps/dir/?api=1&destination=${destino.lat}%2C${destino.lng}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <LuNavigation size={18} /> Rota
+          </a>
+          {onEditar && (
+            <button type="button" className="botao botao-secundario botao-largo" onClick={onEditar}>
+              <LuPencil size={18} /> Editar
+            </button>
+          )}
+        </div>
         {item.tipo === 'linha' && <FormRompimento key={item.nome} cabo={item} itens={projeto} onMarcar={onMarcar} />}
         {outros.length > 0 && (
           <>
@@ -629,6 +651,7 @@ function FolhaCamadas({
               </div>
             ),
         )}
+        {admin && situacao === 'pronto' && !arquivo && <UltimaAlteracao />}
         {admin && situacao === 'pronto' && !arquivo && (
           <button type="button" className="botao botao-secundario botao-largo" onClick={onConferir}>
             <LuGitCompareArrows size={18} /> Conferir com o Controllr

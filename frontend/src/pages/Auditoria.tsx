@@ -258,11 +258,16 @@ const ACOES: { valor: string; rotulo: string; icone: IconType; cor: string }[] =
   { valor: 'firmware.excluir', rotulo: 'Excluiu firmware', icone: LuTrash2, cor: CORES.erro },
   { valor: 'mapa.projeto', rotulo: 'Atualizou o projeto da rede', icone: LuUpload, cor: CORES.ferramentas },
   { valor: 'mapa.projeto_baixar', rotulo: 'Baixou o projeto da rede', icone: LuDownload, cor: CORES.ferramentas },
+  { valor: 'mapa.projeto_ctos', rotulo: 'Atualizou CTOs do projeto', icone: LuNetwork, cor: CORES.ferramentas },
+  { valor: 'mapa.projeto_desfazer', rotulo: 'Desfez alteração do projeto', icone: LuUndo2, cor: CORES.alerta },
+  { valor: 'mapa.ceo_criar', rotulo: 'Cadastrou CEO', icone: LuMapPinPlus, cor: CORES.conexao },
+  { valor: 'mapa.ceo_editar', rotulo: 'Editou CEO', icone: LuPencil, cor: CORES.conexao },
+  { valor: 'mapa.ceo_excluir', rotulo: 'Excluiu CEO', icone: LuTrash2, cor: CORES.erro },
   { valor: 'falha', rotulo: 'Ação recusada', icone: LuBan, cor: CORES.erro },
 ]
 const POR_ACAO = Object.fromEntries(ACOES.map((a) => [a.valor, a]))
 // Ações que apagam algo: borda vermelha no cartão.
-const GRAVES = new Set(['onu.remover', 'endereco.excluir', 'os.cancelar', 'cto.excluir', 'firmware.excluir', 'firmware.pasta_excluir', 'falha'])
+const GRAVES = new Set(['onu.remover', 'endereco.excluir', 'os.cancelar', 'cto.excluir', 'mapa.ceo_excluir', 'firmware.excluir', 'firmware.pasta_excluir', 'falha'])
 
 // O backend filtra pelo prefixo da ação ("onu." pega todas da ONU).
 const GRUPOS_ACAO: { grupo: string; opcoes: { valor: string; rotulo: string }[] }[] = [
@@ -322,8 +327,15 @@ const GRUPOS_ACAO: { grupo: string; opcoes: { valor: string; rotulo: string }[] 
       { valor: 'auth.login', rotulo: 'Entradas no app' },
       { valor: 'permissao.', rotulo: 'Permissões' },
       { valor: 'firmware.', rotulo: 'Firmwares' },
-      { valor: 'mapa.projeto', rotulo: 'Projeto da rede' },
-      { valor: 'mapa.projeto_baixar', rotulo: 'Projeto da rede baixado' },
+    ],
+  },
+  {
+    grupo: 'Projeto da rede',
+    opcoes: [
+      { valor: 'mapa.', rotulo: 'Tudo do projeto' },
+      { valor: 'mapa.ceo_', rotulo: 'Caixas de emenda' },
+      { valor: 'mapa.projeto_ctos', rotulo: 'CTOs pelo Controllr' },
+      { valor: 'mapa.projeto_baixar', rotulo: 'KMZ baixado' },
     ],
   },
   {

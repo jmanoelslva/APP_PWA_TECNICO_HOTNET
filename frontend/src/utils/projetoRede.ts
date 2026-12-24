@@ -81,7 +81,10 @@ export function compararCtos(itens: ItemProjetoDto[], dps: DpDto[]): Divergencia
   }
 }
 
-const POSICAO_DIFERENTE_M = 5
+// Mesmo limite do servidor ao gravar a posição.
+const POSICAO_DIFERENTE_M = 1
+const MESMO_LUGAR_M = 20
+const LONGE_DO_CABO_M = 20
 
 export interface DiferencaCto {
   dp: DpDto
@@ -112,6 +115,64 @@ export function diferencasCtos(itens: ItemProjetoDto[], dps: DpDto[]): Diferenca
     if (textos.length > 0) saida.push({ dp, textos })
   }
   return saida.sort((a, b) => a.dp.name.localeCompare(b.dp.name, 'pt-BR', { numeric: true }))
+}
+
+/** Nome trocado no Controllr: uma CTO só de cada lado, no mesmo lugar, sem outra candidata por perto. */
+export function ctosRenomeadas({ soNoProjeto, soNoControllr }: Divergencias): { item: ItemProjetoDto; dp: DpDto; metros: number }[] {
+  const pares = soNoProjeto.flatMap((item) =>
+    soNoControllr.flatMap((dp) => {
+      if (dp.lat == null || dp.lng == null) return []
+      const metros = distanciaMetros(...item.coords[0], dp.lat, dp.lng)
+      return metros <= MESMO_LUGAR_M ? [{ item, dp, metros }] : []
+    }),
+  )
+  return pares.filter((p) => pares.filter((o) => o.item === p.item || o.dp === p.dp).length === 1)
+}
+
+/** Metros do ponto até o cabo (plano local; os trechos são curtos). */
+function metrosAteCabo(lat: number, lng: number, coords: [number, number][]): number {
+  const escalaLng = 111320 * Math.cos((lat * Math.PI) / 180)
+  const plano = coords.map(([a, b]) => [(b - lng) * escalaLng, (a - lat) * 111320])
+  let menor = Infinity
+  for (let i = 1; i < plano.length; i++) {
+    const [x1, y1] = plano[i - 1]
+    const [dx, dy] = [plano[i][0] - x1, plano[i][1] - y1]
+    const tamanho = dx * dx + dy * dy
+    const t = tamanho === 0 ? 0 : Math.max(0, Math.min(1, -(x1 * dx + y1 * dy) / tamanho))
+    menor = Math.min(menor, Math.hypot(x1 + t * dx, y1 + t * dy))
+  }
+  return menor
+}
+
+/** CTOs do Controllr a mais de 20 m de qualquer cabo do projeto. */
+export function ctosLongeDoCabo(itens: ItemProjetoDto[], dps: DpDto[]): { dp: DpDto; metros: number }[] {
+  const cabos = itens.filter((i) => i.tipo === 'linha')
+  if (cabos.length === 0) return []
+  return dps.flatMap((dp) => {
+    if (dp.lat == null || dp.lng == null) return []
+    const metros = Math.min(...cabos.map((c) => metrosAteCabo(dp.lat!, dp.lng!, c.coords)))
+    return metros > LONGE_DO_CABO_M ? [{ dp, metros }] : []
+  })
+}
+
+const NOME_CEO = /^([A-Z]{2,6})-CEO-(\d{1,3})$/
+
+/** "bdi-ceo-18" → "BDI-CEO-18"; null fora do padrão. */
+export function nomeCeoValido(texto: string): string | null {
+  const nome = texto.trim().toUpperCase()
+  return NOME_CEO.test(nome) ? nome : null
+}
+
+/** Próximo número livre na localidade da CEO mais perto do ponto. */
+export function sugerirNomeCeo(itens: ItemProjetoDto[], perto: Coordenada | null): string {
+  const ceos = itens.filter((i) => camadaDe(i) === 'emendas' && nomeCeoValido(i.nome))
+  if (!perto || ceos.length === 0) return ''
+  const vizinha = ceos.reduce((a, b) =>
+    distanciaMetros(...a.coords[0], perto.lat, perto.lng) <= distanciaMetros(...b.coords[0], perto.lat, perto.lng) ? a : b,
+  )
+  const sigla = vizinha.nome.toUpperCase().split('-')[0]
+  const numeros = ceos.map((i) => NOME_CEO.exec(i.nome.toUpperCase())!).filter((m) => m[1] === sigla).map((m) => Number(m[2]))
+  return `${sigla}-CEO-${String(Math.max(...numeros) + 1).padStart(2, '0')}`
 }
 
 /** Itens do projeto pelo nome, sem as CTOs (a busca já traz as do Controllr). */

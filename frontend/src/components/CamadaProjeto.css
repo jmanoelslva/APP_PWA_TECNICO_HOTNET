@@ -189,6 +189,19 @@
   overflow-wrap: anywhere;
 }
 
+.folha-projeto-com-acao {
+  display: flex;
+  align-items: center;
+}
+
+.folha-projeto-com-acao .botao-icone {
+  flex: none;
+  justify-content: center;
+  width: 48px;
+  padding: 0;
+  color: var(--cor-erro);
+}
+
 .folha-projeto-marcado {
   flex: none;
   color: var(--cor-primaria);
@@ -321,4 +334,15 @@
 .fibras-cabo-vazia strong {
   font-weight: 500;
   color: var(--cor-texto-terciario);
+}
+
+.rede-cadastrar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.rede-cadastrar .botao {
+  flex: 1 1 150px;
 }

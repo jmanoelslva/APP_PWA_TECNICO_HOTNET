@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DpDto, ItemProjetoDto } from '../api/client'
-import { buscarNoProjeto, nomeCombina, camadaDe, compararCtos, ramalDe, resumoDoItem } from './projetoRede'
+import { buscarNoProjeto, nomeCombina, camadaDe, compararCtos, ctosLongeDoCabo, ctosRenomeadas, nomeCeoValido, ramalDe, resumoDoItem, sugerirNomeCeo } from './projetoRede'
 
 const item = (nome: string, pasta: string, tipo: ItemProjetoDto['tipo'] = 'ponto'): ItemProjetoDto => ({
   tipo, nome, pasta, cor: null, coords: [[-9.6, -36.6]],
@@ -47,4 +47,28 @@ it('busca de CTO aceita o nome sem o meio', () => {
   expect(nomeCombina('BDI-CTO-3.7', 'bdicto3.7')).toBe(true)
   expect(nomeCombina('BDI-CTO-13.7', 'bdi 3.7')).toBe(false)
   expect(nomeCombina('AMP-CTO-3.7', 'bdi 3.7')).toBe(false)
+})
+
+describe('conferência e CEO', () => {
+  const ponto = (nome: string, pasta: string, lat: number): ItemProjetoDto => ({ tipo: 'ponto', nome, pasta, cor: null, coords: [[lat, -36.6]] })
+  const cto = (name: string, lat: number): DpDto => ({ pk: lat, name, lat, lng: -36.6 }) as DpDto
+
+  it('nome trocado: mesmo lugar e sem outra candidata', () => {
+    const itens = [ponto('X-CTO-1.1', 'CTO', -9.6), ponto('X-CTO-2.1', 'CTO', -9.7), ponto('X-CTO-3.1', 'CTO', -9.8)]
+    // -9.70005 e -9.69995 ficam perto da mesma CTO: duvidoso, não sugere.
+    const dps = [cto('X-CTO-1.2', -9.60005), cto('X-CTO-2.2', -9.70005), cto('X-CTO-2.3', -9.69995), cto('X-CTO-9.9', -9.9)]
+    expect(ctosRenomeadas(compararCtos(itens, dps)).map((r) => [r.item.nome, r.dp.name])).toEqual([['X-CTO-1.1', 'X-CTO-1.2']])
+  })
+
+  it('longe do cabo: mede até o trecho, não até o vértice', () => {
+    const cabo: ItemProjetoDto = { tipo: 'linha', nome: 'X-H01-06FO-900M', pasta: 'DERIVACAO', cor: null, coords: [[-9.6, -36.61], [-9.6, -36.59]] }
+    const longe = ctosLongeDoCabo([cabo], [cto('X-CTO-1.1', -9.6001), cto('X-CTO-1.2', -9.601)])
+    expect(longe.map((l) => [l.dp.name, Math.round(l.metros)])).toEqual([['X-CTO-1.2', 111]])
+  })
+
+  it('CEO nova: próximo número da localidade mais perto', () => {
+    const itens = [ponto('BDI-CEO-09', 'CEO', -9.6), ponto('BDI-CEO-17', 'CEO', -9.61), ponto('VSJ-CEO-30', 'CEO', -9.9), ponto('CEO', 'CAIXA_DE_EMENDA', -9.6)]
+    expect(sugerirNomeCeo(itens, { lat: -9.601, lng: -36.6 })).toBe('BDI-CEO-18')
+    expect([nomeCeoValido(' bdi-ceo-18 '), nomeCeoValido('CEO_18')]).toEqual(['BDI-CEO-18', null])
+  })
 })

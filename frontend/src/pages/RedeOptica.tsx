@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { LuLocateFixed, LuRefreshCw, LuSearch, LuWaypoints, LuX } from 'react-icons/lu'
+import { createPortal } from 'react-dom'
+import { LuLocateFixed, LuPlus, LuRefreshCw, LuSearch, LuWaypoints, LuX } from 'react-icons/lu'
 import { ApiError, listarDps, type DpDto, type ItemProjetoDto } from '../api/client'
 import { usePermissao } from '../auth/usePermissao'
 import CabecalhoTela from '../components/CabecalhoTela'
@@ -17,6 +18,7 @@ import type { QuedaFibra } from '../utils/quedaFibra'
 import { buscarNoProjeto, camadaDe, nomeCombina, normalizarNome, pontoDoItem, resumoDoItem } from '../utils/projetoRede'
 import { distanciaMetros, formatarDistancia, useLocalizacaoAoVivo } from './conexao/localizacao'
 import CartaoCto from './mapa/CartaoCto'
+import ModalCto from './mapa/ModalCto'
 import './Conexao.css'
 import './Home.css'
 import './MapaCtos.css'
@@ -24,10 +26,13 @@ import '../components/CamadaProjeto.css'
 
 // Leaflet só é baixado quando a tela abre.
 const MapaCto = lazy(() => import('./conexao/MapaCto'))
+const ModalCeo = lazy(() => import('../components/ModalCeo'))
 
 // Emendas e reservas mais próximas: quantas de cada.
 const QTD_CAIXAS = 3
 const QTD_CTOS_BUSCA = 5
+
+type Janela = { tipo: 'cto'; dp: DpDto | null } | { tipo: 'ceo'; ceo: ItemProjetoDto | null }
 
 /** Projeto da rede para a infraestrutura: cabos, caixas, ramal da CTO e o que está mais perto do técnico. */
 export default function RedeOptica() {
@@ -96,7 +101,17 @@ export default function RedeOptica() {
     return [...daCamada('emendas'), ...daCamada('reservas')]
   }, [projeto.itens, aoVivo, verProximas])
 
-  const verOffline = usePermissao().pode('tela_offline')
+  const { pode } = usePermissao()
+  const verOffline = pode('tela_offline')
+  const [janela, setJanela] = useState<Janela | null>(null)
+  // Na cópia do aparelho, só consulta.
+  const podeGravar = projeto.situacao === 'pronto' && projeto.copiaDe == null
+
+  function aoSalvar() {
+    setJanela(null)
+    void carregarProjetoRede(true)
+    carregarCtos()
+  }
   const { quedas, situacao: situacaoQuedas, ler: lerQuedas } = useQuedasFibra(dps, projeto.itens, verOffline)
 
   function abrirQueda(queda: QuedaFibra) {
@@ -207,6 +222,7 @@ export default function RedeOptica() {
             rede
             foco={foco}
             trechos={trechos}
+            onEditarCeo={podeGravar && pode('ceo_editar') ? (ceo) => setJanela({ tipo: 'ceo', ceo }) : undefined}
           />
         </Suspense>
       )}
@@ -221,6 +237,7 @@ export default function RedeOptica() {
           nomeCliente={null}
           flutuante={telaCheia}
           onFechar={() => setSelecionadaPk(null)}
+          onEditar={podeGravar && pode('cto_editar') ? () => setJanela({ tipo: 'cto', dp: selecionada }) : undefined}
         />
       )}
 
@@ -308,6 +325,40 @@ export default function RedeOptica() {
           </ul>
         </section>
       )}
+
+      {podeGravar && dps && (pode('cto_cadastrar') || pode('ceo_editar')) && (
+        <div className="rede-cadastrar">
+          {pode('cto_cadastrar') && (
+            <button type="button" className="botao botao-secundario" onClick={() => setJanela({ tipo: 'cto', dp: null })}>
+              <LuPlus size={18} /> Cadastrar CTO
+            </button>
+          )}
+          {pode('ceo_editar') && centro && (
+            <button type="button" className="botao botao-secundario" onClick={() => setJanela({ tipo: 'ceo', ceo: null })}>
+              <LuPlus size={18} /> Cadastrar CEO
+            </button>
+          )}
+        </div>
+      )}
+
+      {janela?.tipo === 'cto' && (
+        <ModalCto
+          dp={janela.dp}
+          existentes={(dps ?? []).map((dp) => dp.name)}
+          referencias={comCoordenada.map((dp) => ({ pk: dp.pk, lat: dp.lat, lng: dp.lng }))}
+          centroInicial={centro}
+          onFechar={() => setJanela(null)}
+          onSalvo={aoSalvar}
+        />
+      )}
+      {janela?.tipo === 'ceo' &&
+        centro &&
+        createPortal(
+          <Suspense fallback={null}>
+            <ModalCeo ceo={janela.ceo} itens={projeto.itens} centro={centro} onFechar={() => setJanela(null)} onSalvo={aoSalvar} />
+          </Suspense>,
+          document.body,
+        )}
     </div>
   )
 }

@@ -47,6 +47,11 @@ export const LONGE_DO_CLIENTE_M = 500
 // Ação recusada: rota → o que o técnico tentou.
 const TENTATIVAS: [RegExp, string][] = [
   [/^mapa\/projeto$/, 'Atualizar o projeto da rede'],
+  [/^mapa\/projeto\/controllr$/, 'Atualizar as CTOs do projeto'],
+  [/^mapa\/projeto\/desfazer$/, 'Desfazer alteração do projeto'],
+  [/^mapa\/ceo\/criar$/, 'Cadastrar CEO'],
+  [/^mapa\/ceo\/editar$/, 'Editar CEO'],
+  [/^mapa\/ceo\/excluir$/, 'Excluir CEO'],
   [/^os\/\d+\/responder$/, 'Responder OS'],
   [/^os\/\d+\/iniciar$/, 'Iniciar OS'],
   [/^os\/\d+\/finalizar$/, 'Finalizar OS'],
