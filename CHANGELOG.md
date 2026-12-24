@@ -13,7 +13,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   - camadas de backbone, derivação, emendas, splitters, reservas e POP;
   - toque em cabo ou caixa com fibras, metragem, descrição e rota;
   - destaque do ramal da CTO escolhida e aviso de CTO só no projeto ou só no Controllr;
-  - busca por CTO, caixa e cabo, e as emendas e reservas mais próximas (só ao tocar em "Buscar perto de mim");
+  - busca por CTO, caixa e cabo, e as emendas e reservas mais próximas (só ao tocar em "Buscar");
   - o admin atualiza o KMZ pelo app, com registro na Auditoria;
   - rompimento pelo OTDR: o técnico informa onde mediu, o sentido e a distância, e o mapa marca o local aproximado, com rota;
   - quedas por fibra: CTOs do mesmo ramal que perderam sinal juntas, com o trecho de cabo suspeito no mapa (falta de energia não conta);

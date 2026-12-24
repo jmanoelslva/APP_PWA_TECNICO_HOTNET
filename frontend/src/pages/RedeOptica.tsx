@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { LuLocateFixed, LuRefreshCw, LuSearch, LuWaypoints } from 'react-icons/lu'
+import { LuLocateFixed, LuRefreshCw, LuSearch, LuWaypoints, LuX } from 'react-icons/lu'
 import { ApiError, listarDps, type DpDto, type ItemProjetoDto } from '../api/client'
 import { usePermissao } from '../auth/usePermissao'
 import CabecalhoTela from '../components/CabecalhoTela'
@@ -226,16 +226,16 @@ export default function RedeOptica() {
 
       {projeto.situacao === 'pronto' && verOffline && dps && (
         <section className="mapa-ctos-proximas">
-          <div className="rede-quedas-topo">
+          <div className="rede-secao-topo">
             <h2>Quedas por fibra</h2>
             <button
               type="button"
-              className="botao-icone botao-icone-fantasma"
+              className="botao botao-secundario botao-pequeno"
               onClick={() => void lerQuedas()}
               disabled={situacaoQuedas === 'lendo'}
-              aria-label="Atualizar as quedas"
+              aria-label="Atualizar as quedas por fibra"
             >
-              <LuRefreshCw size={18} />
+              <LuRefreshCw size={16} /> Atualizar
             </button>
           </div>
           {quedas.length === 0 && (
@@ -273,12 +273,17 @@ export default function RedeOptica() {
 
       {projeto.situacao === 'pronto' && (
         <section className="mapa-ctos-proximas">
-          <h2>Emendas e reservas mais próximas</h2>
-          {!verProximas && (
-            <button type="button" className="botao botao-secundario botao-largo" onClick={() => setVerProximas(true)}>
-              <LuLocateFixed size={18} /> Buscar perto de mim
+          <div className="rede-secao-topo">
+            <h2>Emendas e reservas próximas</h2>
+            <button
+              type="button"
+              className="botao botao-secundario botao-pequeno"
+              onClick={() => setVerProximas(!verProximas)}
+              aria-label={`${verProximas ? 'Ocultar' : 'Buscar'} emendas e reservas próximas`}
+            >
+              {verProximas ? <LuX size={16} /> : <LuLocateFixed size={16} />} {verProximas ? 'Ocultar' : 'Buscar'}
             </button>
-          )}
+          </div>
           {verProximas && !aoVivo && (
             <p className="mapa-ctos-aviso" role="status">
               Aguardando sua localização…

@@ -245,14 +245,22 @@
   color: var(--cor-erro);
 }
 
-.rede-quedas-topo {
+.rede-secao-topo {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
 }
 
-.rede-quedas-topo h2 {
+.rede-secao-topo h2 {
   margin: 0;
+}
+
+/* Mesma largura nas duas seções: os botões ficam alinhados. */
+.rede-secao-topo .botao {
+  flex: none;
+  min-width: 116px;
 }
 
 .rede-quedas-marca {
