@@ -59,6 +59,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Corrigido
 
+- **Leitor de etiqueta:** usa a câmera traseira principal, com foco automático, em alta resolução; ignora o código comercial do produto (EAN/UPC), que não identifica o aparelho.
 - **Lista de OS:** tocar em qualquer parte do cartão abre a OS.
 - **OS certa:** chamado com duas OS abre a que foi tocada (lista, Início, aviso, barra e histórico); chamado com mais de 5 OS mostra todas ao app.
 - **OS e chamado fechados no Controllr:** aparecem com a tela aberta, em até 1 minuto.

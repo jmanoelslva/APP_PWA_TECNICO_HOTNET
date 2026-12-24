@@ -57,6 +57,8 @@ export default function CartaoMaterial({ material, onMudar }: { material: ItemMa
       {outro && (
         <FolhaItem
           codigo={outro.codigo}
+          // Etiqueta lida costuma ser da ONU.
+          nomeInicial={outro.codigo ? 'ONU' : ''}
           onFechar={() => setOutro(null)}
           onIncluir={(item) => {
             onMudar([...material.filter((m) => m.nome !== item.nome), item])
@@ -71,16 +73,17 @@ export default function CartaoMaterial({ material, onMudar }: { material: ItemMa
 export function FolhaItem({
   titulo = 'Outro item',
   codigo,
+  nomeInicial = '',
   onFechar,
   onIncluir,
 }: {
   titulo?: string
   codigo?: string
+  nomeInicial?: string
   onFechar: () => void
   onIncluir: (item: ItemMaterial) => void
 }) {
-  // Etiqueta lida costuma ser da ONU.
-  const [nome, setNome] = useState(codigo ? 'ONU' : '')
+  const [nome, setNome] = useState(nomeInicial)
   const [quantidade, setQuantidade] = useState('1')
   const numero = Number(quantidade.replace(',', '.'))
   const valido = nome.trim().length > 1 && numero > 0 && numero <= 10_000
