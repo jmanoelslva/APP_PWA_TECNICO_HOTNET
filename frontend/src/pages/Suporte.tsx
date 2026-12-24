@@ -290,17 +290,17 @@ export default function Suporte() {
                   <LuX size={16} /> Limpar filtros
                 </button>
               )}
+              <button
+                type="button"
+                className="botao botao-secundario botao-pequeno suporte-perto"
+                aria-pressed={!!posicao}
+                aria-busy={localizando}
+                disabled={localizando}
+                onClick={() => void alternarPerto()}
+              >
+                <LuLocateFixed size={16} aria-hidden="true" /> {localizando ? 'Localizando…' : 'Perto de mim'}
+              </button>
             </div>
-            <button
-              type="button"
-              className="botao botao-secundario botao-pequeno suporte-perto"
-              aria-pressed={!!posicao}
-              aria-busy={localizando}
-              disabled={localizando}
-              onClick={() => void alternarPerto()}
-            >
-              <LuLocateFixed size={16} aria-hidden="true" /> {localizando ? 'Localizando…' : 'Perto de mim'}
-            </button>
           </div>
         )}
 

@@ -901,6 +901,16 @@ export function detalheTicket(ticketPk: number): Promise<{ success: boolean; tic
   return get(`suporte/tickets/${ticketPk}`)
 }
 
+/** Chamados fechados no período (só o admin). */
+export function listarSuportesFechados(filtro: {
+  de: string
+  ate: string
+  busca?: string
+  inicio?: number
+}): Promise<{ results: TicketDto[]; total: number; mais: boolean }> {
+  return get('suporte/fechados', filtro)
+}
+
 export interface OperacaoDto {
   op_pk?: number
   op_desc?: string

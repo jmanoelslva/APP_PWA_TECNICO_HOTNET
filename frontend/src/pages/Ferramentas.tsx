@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { IconType } from 'react-icons'
-import { LuCalculator, LuChevronRight, LuCopy, LuExternalLink, LuFileSearch, LuGauge, LuGlobe, LuHammer, LuHardDriveDownload, LuNetwork, LuRadar, LuScrollText, LuShieldCheck, LuTimer, LuZap } from 'react-icons/lu'
+import { LuArchive, LuCalculator, LuChevronRight, LuCopy, LuExternalLink, LuFileSearch, LuGauge, LuGlobe, LuHammer, LuHardDriveDownload, LuNetwork, LuRadar, LuScrollText, LuShieldCheck, LuTimer, LuZap } from 'react-icons/lu'
 import { acessoAuditoria, ApiError, consultarMeuIp, type MeuIpResponse } from '../api/client'
 import { usePermissao } from '../auth/usePermissao'
 import { useSessao } from '../auth/useSessao'
@@ -104,6 +104,7 @@ export default function Ferramentas() {
 
       {aba === 'admin' && (
         <ul className="ferramentas-lista">
+          {admin && <ItemInterno para="/suportes-fechados" Icone={LuArchive} nome="Suportes fechados" descricao="Chamados encerrados, com conversa e OS" />}
           {podeAuditoria && <ItemInterno para="/auditoria" Icone={LuFileSearch} nome="Auditoria" descricao="Quem fez cada ação no app, e quando" />}
           {admin && <ItemInterno para="/log-controllr" Icone={LuScrollText} nome="Log do Controllr" descricao="Quem fez cada ação no Controllr, e quando" />}
           {admin && <ItemInterno para="/permissoes" Icone={LuShieldCheck} nome="Permissões" descricao="O que cada técnico vê e pode fazer no app" />}

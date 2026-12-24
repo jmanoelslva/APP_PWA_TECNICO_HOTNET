@@ -95,6 +95,7 @@
 
 .suporte-resumo {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -119,7 +120,7 @@
 }
 
 .suporte-perto {
-  align-self: flex-start;
+  margin-left: auto;
 }
 
 .suporte-perto[aria-pressed='true'] {

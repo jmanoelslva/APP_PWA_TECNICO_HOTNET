@@ -963,8 +963,9 @@ h3,
     --largura-conteudo: 720px;
   }
 
-  .bottom-nav,
-  .mapa-ctos-tela {
+  /* :root vence o CSS de cada tela, que carrega depois. */
+  :root .bottom-nav,
+  :root .mapa-ctos-tela {
     max-width: 100%;
   }
 

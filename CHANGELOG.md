@@ -22,6 +22,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Avisos informativos:** não aparecem mais em vermelho, como erro.
 - **Toque:** áreas maiores em copiar, link do roteador e Auditoria.
 
+- **Suportes fechados:** nova tela do admin em Ferramentas, com período, busca, conversa, anexos e OS.
 - **Lista de OS:** o vermelho fica no tempo parado e na hora; "Perto de mim" ordena pela distância em linha reta e mostra as sem localização no fim.
 - **OS:** números da OS e do protocolo no fim do cartão, com cópia; etapas e botões sobem.
 - **CTOs nas buscas:** portas livres ou "Lotada".

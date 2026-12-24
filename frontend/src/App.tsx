@@ -29,6 +29,7 @@ const Login = lazy(() => import('./pages/Login'))
 const OnuStatus = lazy(() => import('./pages/OnuStatus'))
 const LogControllr = lazy(() => import('./pages/LogControllr'))
 const Permissoes = lazy(() => import('./pages/Permissoes'))
+const SuportesFechados = lazy(() => import('./pages/SuportesFechados'))
 const Suporte = lazy(() => import('./pages/Suporte'))
 
 // Telas com sessão; `acao`: a permissão que libera a tela.
@@ -47,6 +48,7 @@ const ROTAS: { path: string; Tela: ComponentType; acao?: AcaoPermissao; comCopia
   { path: '/ferramentas/firmwares', Tela: Firmwares, acao: 'firmwares' },
   { path: '/auditoria', Tela: Auditoria },
   { path: '/log-controllr', Tela: LogControllr },
+  { path: '/suportes-fechados', Tela: SuportesFechados },
   { path: '/permissoes', Tela: Permissoes },
   { path: '/mapa', Tela: MapaCtos, acao: 'tela_mapa' },
   { path: '/rede', Tela: RedeOptica, acao: 'tela_rede', comCopia: true },
