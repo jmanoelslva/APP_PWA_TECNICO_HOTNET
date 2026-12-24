@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import L from 'leaflet'
-import { LuCheck, LuLayers, LuNavigation, LuUpload, LuX } from 'react-icons/lu'
+import { LuCheck, LuGitCompareArrows, LuLayers, LuNavigation, LuUpload, LuX } from 'react-icons/lu'
 import { ApiError, enviarProjetoRede, type DpDto, type ItemProjetoDto } from '../api/client'
 import { useSessao } from '../auth/useSessao'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
@@ -10,17 +10,23 @@ import { distanciaMetros, formatarDistancia } from '../pages/conexao/localizacao
 import { formatarTamanho } from '../utils/firmwares'
 import { formatarData } from '../utils/formatacao'
 import { CAMADAS_REDE, camadaDe, compararCtos, pontoDoItem, ramalDe, resumoDoItem, type CamadaRede, type Coordenada } from '../utils/projetoRede'
+import FolhaConferencia from './FolhaConferencia'
+import FormRompimento, { type MarcaRompimento } from './FormRompimento'
 import { useToast } from './Toast/useToast'
 import './CamadaProjeto.css'
 
 const COR_PADRAO = '#ffcc00'
 const COR_DIVERGENCIA = '#ff9800'
+const COR_FALHA = '#ff1744'
+const SEM_TRECHOS: Coordenadas[] = []
 const OPACIDADE_FORA_DO_RAMAL = 0.25
 // Alcance do dedo, em pixels.
 const TOQUE_PONTO = 20
 const TOQUE_LINHA = 14
 const MAXIMO_NO_TOQUE = 5
 const SEM_DPS: DpDto[] = []
+
+export type Coordenadas = [number, number][]
 
 export interface FocoProjeto {
   item: ItemProjetoDto
@@ -56,6 +62,7 @@ export default function CamadaProjeto({
   ctoSelecionada = null,
   minhaLocalizacao,
   foco = null,
+  trechos = SEM_TRECHOS,
   chavePreferencia,
   ocultasPadrao,
 }: {
@@ -66,6 +73,8 @@ export default function CamadaProjeto({
   minhaLocalizacao: Coordenada | null
   // Item escolhido na busca: centraliza e abre o detalhe.
   foco?: FocoProjeto | null
+  // Trecho suspeito da queda escolhida: destaca e enquadra.
+  trechos?: Coordenadas[]
   chavePreferencia: string
   ocultasPadrao: CamadaRede[]
 }) {
@@ -78,6 +87,9 @@ export default function CamadaProjeto({
   // Itens do toque; o primeiro é o detalhado.
   const [tocados, setTocados] = useState<{ itens: ItemProjetoDto[]; ponto: Coordenada } | null>(null)
   const [destaque, setDestaque] = useState<ItemProjetoDto | null>(null)
+  const [conferindo, setConferindo] = useState(false)
+  const [rompimento, setRompimento] = useState<MarcaRompimento | null>(null)
+  const [rompimentoAberto, setRompimentoAberto] = useState(false)
 
   const divergencias = useMemo(() => compararCtos(itens, dps), [itens, dps])
   const presentes = useMemo(() => new Set(itens.map(camadaDe)), [itens])
@@ -173,6 +185,40 @@ export default function CamadaProjeto({
     }
   }, [desenho, destaque, visiveis, ramal])
 
+  // Trecho suspeito, por cima dos cabos e abaixo das caixas.
+  useEffect(() => {
+    if (trechos.length === 0) return
+    const grupo = L.layerGroup().addTo(mapa)
+    const comum = { renderer: desenho.renderer, pane: 'projeto', interactive: false }
+    for (const coords of trechos) {
+      L.polyline(coords, { ...comum, color: '#ffffff', weight: 13, opacity: 0.9 }).addTo(grupo)
+      L.polyline(coords, { ...comum, color: COR_FALHA, weight: 8 }).addTo(grupo)
+    }
+    mapa.fitBounds(L.latLngBounds(trechos.flat()), { padding: [40, 40], maxZoom: 18 })
+    return () => {
+      grupo.remove()
+    }
+    // Redesenho dos cabos: volta para cima deles.
+  }, [mapa, desenho, trechos, visiveis, ramal])
+
+  useEffect(() => {
+    if (!rompimento) return
+    const simbolo = document.createElement('span')
+    simbolo.className = 'projeto-rompimento'
+    const marcador = L.marker([rompimento.ponto.lat, rompimento.ponto.lng], {
+      icon: L.divIcon({ className: 'projeto-marcador-rompimento', html: simbolo, iconSize: [44, 44] }),
+      title: 'Rompimento',
+      zIndexOffset: 1000,
+      bubblingMouseEvents: false,
+    })
+      .on('click', () => setRompimentoAberto(true))
+      .addTo(mapa)
+    mapa.setView([rompimento.ponto.lat, rompimento.ponto.lng], 18)
+    return () => {
+      marcador.remove()
+    }
+  }, [mapa, rompimento])
+
   // O canvas das CTOs cobre este: o toque é resolvido aqui, pela distância em pixels.
   useEffect(() => {
     const aoTocar = (evento: L.LeafletMouseEvent) => {
@@ -255,14 +301,51 @@ export default function CamadaProjeto({
             soNoProjeto={divergencias.soNoProjeto.map((i) => i.nome)}
             soNoControllr={divergencias.soNoControllr.map((dp) => dp.name)}
             admin={admin}
+            onConferir={() => {
+              setCamadasAbertas(false)
+              setConferindo(true)
+            }}
             onAlternar={alternar}
             onFechar={() => setCamadasAbertas(false)}
+          />,
+          document.body,
+        )}
+      {conferindo &&
+        createPortal(
+          <FolhaConferencia
+            itens={itens}
+            dps={dps}
+            onIr={({ lat, lng }) => {
+              setConferindo(false)
+              mapa.setView([lat, lng], 19)
+            }}
+            onFechar={() => setConferindo(false)}
+          />,
+          document.body,
+        )}
+      {rompimento &&
+        rompimentoAberto &&
+        createPortal(
+          <FolhaRompimento
+            marca={rompimento}
+            minhaLocalizacao={minhaLocalizacao}
+            onApagar={() => {
+              setRompimento(null)
+              setRompimentoAberto(false)
+            }}
+            onFechar={() => setRompimentoAberto(false)}
           />,
           document.body,
         )}
       {tocados &&
         createPortal(
           <FolhaItem
+            projeto={itens}
+            onMarcar={(marca) => {
+              setTocados(null)
+              setRompimento(marca)
+              setRompimentoAberto(true)
+            }}
             itens={tocados.itens}
             ponto={tocados.ponto}
             minhaLocalizacao={minhaLocalizacao}
@@ -278,13 +361,68 @@ export default function CamadaProjeto({
   )
 }
 
+function FolhaRompimento({
+  marca,
+  minhaLocalizacao,
+  onApagar,
+  onFechar,
+}: {
+  marca: MarcaRompimento
+  minhaLocalizacao: Coordenada | null
+  onApagar: () => void
+  onFechar: () => void
+}) {
+  useFecharComVoltar(true, onFechar)
+  const { ponto } = marca
+  return (
+    <div className="folha-fundo folha-fundo-claro" onClick={onFechar}>
+      <div
+        className="folha folha-projeto"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="folha-rompimento-titulo"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="folha-projeto-topo">
+          <h2 id="folha-rompimento-titulo">Rompimento aproximado</h2>
+          <button type="button" className="botao-icone botao-icone-fantasma" onClick={onFechar} aria-label="Fechar">
+            <LuX size={20} />
+          </button>
+        </div>
+        <p className="folha-projeto-resumo">
+          {marca.texto}
+          {minhaLocalizacao &&
+            ` · ${formatarDistancia(distanciaMetros(minhaLocalizacao.lat, minhaLocalizacao.lng, ponto.lat, ponto.lng))} de você`}
+        </p>
+        <div className="folha-projeto-acoes">
+          <button type="button" className="botao botao-secundario" onClick={onApagar}>
+            Apagar marca
+          </button>
+          <a
+            className="botao botao-secundario acao-ir"
+            href={`https://www.google.com/maps/dir/?api=1&destination=${ponto.lat}%2C${ponto.lng}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <LuNavigation size={18} /> Rota
+          </a>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function FolhaItem({
+  projeto,
+  onMarcar,
   itens,
   ponto,
   minhaLocalizacao,
   onEscolher,
   onFechar,
 }: {
+  projeto: ItemProjetoDto[]
+  onMarcar: (marca: MarcaRompimento) => void
   itens: ItemProjetoDto[]
   ponto: Coordenada
   minhaLocalizacao: Coordenada | null
@@ -327,6 +465,7 @@ function FolhaItem({
         >
           <LuNavigation size={18} /> Rota
         </a>
+        {item.tipo === 'linha' && <FormRompimento key={item.nome} cabo={item} itens={projeto} onMarcar={onMarcar} />}
         {outros.length > 0 && (
           <>
             <h3>No mesmo ponto</h3>
@@ -353,6 +492,7 @@ function FolhaCamadas({
   soNoProjeto,
   soNoControllr,
   admin,
+  onConferir,
   onAlternar,
   onFechar,
 }: {
@@ -361,6 +501,7 @@ function FolhaCamadas({
   soNoProjeto: string[]
   soNoControllr: string[]
   admin: boolean
+  onConferir: () => void
   onAlternar: (camada: CamadaRede) => void
   onFechar: () => void
 }) {
@@ -442,6 +583,11 @@ function FolhaCamadas({
               </div>
             ),
         )}
+        {admin && situacao === 'pronto' && !arquivo && (
+          <button type="button" className="botao botao-secundario botao-largo" onClick={onConferir}>
+            <LuGitCompareArrows size={18} /> Conferir com o Controllr
+          </button>
+        )}
         {admin && !arquivo && (
           <button type="button" className="botao botao-secundario botao-largo" onClick={() => seletor.current?.click()}>
             <LuUpload size={18} /> Atualizar KMZ
@@ -456,7 +602,7 @@ function FolhaCamadas({
               <button type="button" className="botao botao-secundario" disabled={enviando} onClick={() => setArquivo(null)}>
                 Cancelar
               </button>
-              <button type="button" className="botao" disabled={enviando} onClick={() => void enviar()}>
+              <button type="button" className="botao botao-primario" disabled={enviando} onClick={() => void enviar()}>
                 {enviando ? 'Enviando…' : 'Trocar'}
               </button>
             </div>

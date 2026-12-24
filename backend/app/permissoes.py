@@ -179,13 +179,15 @@ def estado() -> dict[str, Any]:
             r = dados["usuarios"].get(u) or {}
             admin = eh_admin(u)
             perfil_id = r.get("perfil") if r.get("perfil") in dados["perfis"] else dados.get("padrao")
+            do_perfil = (dados["perfis"].get(perfil_id) or {"acoes": {}})["acoes"]
             usuarios.append({
                 "usuario": u,
                 "nome": r.get("nome"),
                 "admin": admin,
                 "nunca_entrou": not r.get("visto"),
                 "perfil": None if admin else perfil_id,
-                "excecoes": {} if admin else dict(r.get("excecoes") or {}),
+                # Igual ao perfil não é exceção; fica gravada e volta a valer se o perfil mudar.
+                "excecoes": {} if admin else {k: v for k, v in (r.get("excecoes") or {}).items() if v != do_perfil.get(k)},
                 "acoes": _efetivas(dados, u),
             })
         usuarios.sort(key=lambda t: (not t["admin"], (t["nome"] or t["usuario"]).lower()))

@@ -1,6 +1,8 @@
 // Projeto da rede (KMZ do servidor): camadas, ramal e comparação com o Controllr.
 
 import type { DpDto, ItemProjetoDto } from '../api/client'
+import { distanciaMetros, formatarDistancia } from '../pages/conexao/localizacao'
+import { corMaisProxima } from './coresFibra'
 
 export type CamadaRede =
   | 'backbone' | 'derivacao' | 'emendas' | 'splitters' | 'reservas' | 'pop' | 'areas' | 'ctos' | 'outros'
@@ -77,6 +79,39 @@ export function compararCtos(itens: ItemProjetoDto[], dps: DpDto[]): Divergencia
     soNoProjeto: ctos.filter((i) => !noControllr.has(normalizarNome(i.nome))),
     soNoControllr: dps.filter((dp) => !noProjeto.has(normalizarNome(dp.name))),
   }
+}
+
+const POSICAO_DIFERENTE_M = 5
+
+export interface DiferencaCto {
+  dp: DpDto
+  textos: string[]
+}
+
+/** CTOs dos dois lados com posição, capacidade ou cor diferente. Sem cor no KMZ = branco. */
+export function diferencasCtos(itens: ItemProjetoDto[], dps: DpDto[]): DiferencaCto[] {
+  const projeto = new Map(itens.filter((i) => camadaDe(i) === 'ctos').map((i) => [normalizarNome(i.nome), i]))
+  const saida: DiferencaCto[] = []
+  for (const dp of dps) {
+    const item = projeto.get(normalizarNome(dp.name))
+    if (!item) continue
+    const textos: string[] = []
+    if (dp.lat == null || dp.lng == null) textos.push('Sem posição no Controllr')
+    else {
+      const metros = distanciaMetros(...item.coords[0], dp.lat, dp.lng)
+      if (metros > POSICAO_DIFERENTE_M) textos.push(`Posição: ${formatarDistancia(metros)} de diferença`)
+    }
+    const capacidades = [...(item.descricao ?? '').matchAll(/SPL\s*1:(\d+)/gi)].map((m) => Number(m[1]))
+    if (dp.limite != null && capacidades.length > 0 && !capacidades.includes(dp.limite)) {
+      textos.push(`Portas: ${capacidades[0]} no projeto, ${dp.limite} no Controllr`)
+    }
+    const [corProjeto, corControllr] = [corMaisProxima(item.cor || '#ffffff'), corMaisProxima(dp.cor)]
+    if (corControllr && corProjeto && corControllr.nome !== corProjeto.nome) {
+      textos.push(`Fibra: ${corProjeto.nome} no projeto, ${corControllr.nome} no Controllr`)
+    }
+    if (textos.length > 0) saida.push({ dp, textos })
+  }
+  return saida.sort((a, b) => a.dp.name.localeCompare(b.dp.name, 'pt-BR', { numeric: true }))
 }
 
 /** Itens do projeto pelo nome, sem as CTOs (a busca já traz as do Controllr). */

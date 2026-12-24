@@ -1,13 +1,17 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { LuSearch, LuWaypoints } from 'react-icons/lu'
+import { LuRefreshCw, LuSearch, LuWaypoints } from 'react-icons/lu'
 import { ApiError, listarDps, type DpDto, type ItemProjetoDto } from '../api/client'
+import { usePermissao } from '../auth/usePermissao'
 import CabecalhoTela from '../components/CabecalhoTela'
 import EstadoErro from '../components/EstadoErro'
 import Skeleton from '../components/Skeleton'
 import { useToast } from '../components/Toast/useToast'
 import { carregarProjetoRede, useProjetoRede } from '../hooks/useProjetoRede'
+import { useQuedasFibra } from '../hooks/useQuedasFibra'
 import { CORES } from '../utils/cores'
 import { corMaisProxima } from '../utils/coresFibra'
+import { tempoRelativo } from '../utils/formatacao'
+import type { QuedaFibra } from '../utils/quedaFibra'
 import { buscarNoProjeto, camadaDe, nomeCombina, normalizarNome, pontoDoItem, resumoDoItem } from '../utils/projetoRede'
 import { distanciaMetros, formatarDistancia, useLocalizacaoAoVivo } from './conexao/localizacao'
 import CartaoCto from './mapa/CartaoCto'
@@ -35,6 +39,7 @@ export default function RedeOptica() {
   const [erro, setErro] = useState<string | null>(null)
   const [selecionadaPk, setSelecionadaPk] = useState<number | null>(null)
   const [foco, setFoco] = useState<{ item: ItemProjetoDto } | null>(null)
+  const [trechos, setTrechos] = useState<QuedaFibra['trechos']>()
   const [telaCheia, setTelaCheia] = useState(false)
   const [busca, setBusca] = useState('')
   const [listaAberta, setListaAberta] = useState(false)
@@ -75,6 +80,16 @@ export default function RedeOptica() {
         .slice(0, QTD_CAIXAS)
     return [...daCamada('emendas'), ...daCamada('reservas')]
   }, [projeto.itens, aoVivo])
+
+  const verOffline = usePermissao().pode('tela_offline')
+  const { quedas, situacao: situacaoQuedas, ler: lerQuedas } = useQuedasFibra(dps, projeto.itens, verOffline)
+
+  function abrirQueda(queda: QuedaFibra) {
+    setTrechos([...queda.trechos])
+    // Sem trecho no desenho: destaca o ramal pela primeira CTO sem sinal.
+    setSelecionadaPk(queda.trechos.length > 0 ? null : (comCoordenada.find((dp) => dp.name === queda.ctos[0])?.pk ?? null))
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   function fecharBusca() {
     // Fecha o teclado: o campo segue com foco (onMouseDown da lista).
@@ -171,6 +186,7 @@ export default function RedeOptica() {
             aoAmpliar={setTelaCheia}
             rede
             foco={foco}
+            trechos={trechos}
           />
         </Suspense>
       )}
@@ -186,6 +202,53 @@ export default function RedeOptica() {
           flutuante={telaCheia}
           onFechar={() => setSelecionadaPk(null)}
         />
+      )}
+
+      {projeto.situacao === 'pronto' && verOffline && dps && (
+        <section className="mapa-ctos-proximas">
+          <div className="rede-quedas-topo">
+            <h2>Quedas por fibra</h2>
+            <button
+              type="button"
+              className="botao-icone botao-icone-fantasma"
+              onClick={() => void lerQuedas()}
+              disabled={situacaoQuedas === 'lendo'}
+              aria-label="Atualizar as quedas"
+            >
+              <LuRefreshCw size={18} />
+            </button>
+          </div>
+          {quedas.length === 0 && (
+            <p className="mapa-ctos-aviso" role="status">
+              {situacaoQuedas === 'lendo'
+                ? 'Consultando os clientes offline…'
+                : situacaoQuedas === 'erro'
+                  ? 'Não foi possível consultar os clientes offline.'
+                  : 'Nenhum ramal com duas ou mais CTOs sem sinal.'}
+            </p>
+          )}
+          <ul>
+            {quedas.map((queda) => (
+              <li key={queda.ramal}>
+                <button type="button" className="mapa-ctos-item" onClick={() => abrirQueda(queda)}>
+                  <span className="rede-quedas-marca" aria-hidden="true" />
+                  <span className="mapa-ctos-nome">
+                    <strong>
+                      {queda.ramal.replace(/H(\d)$/, 'H0$1')}: {queda.ctos.length} CTOs sem sinal
+                    </strong>
+                    <span>{queda.ctos.join(', ')}</span>
+                    {queda.ramalInteiro && <span>Ramal inteiro: verificar também o splitter e o backbone.</span>}
+                    {queda.trechos.length === 0 && <span>Sem trecho em comum no projeto.</span>}
+                  </span>
+                  <span className="mapa-ctos-distancia">
+                    {queda.clientes} {queda.clientes === 1 ? 'cliente' : 'clientes'}
+                    <small>{tempoRelativo(queda.desde)}</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {projeto.situacao === 'pronto' && (

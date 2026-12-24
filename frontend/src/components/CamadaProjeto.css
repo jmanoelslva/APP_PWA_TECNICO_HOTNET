@@ -197,3 +197,68 @@
 .folha-projeto-lista button[aria-checked='false'] > span {
   color: var(--cor-texto-terciario);
 }
+
+/* Rompimento: alvo com X, área de toque de 44 px. */
+.leaflet-marker-icon.projeto-marcador-rompimento {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.projeto-rompimento {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background:
+    linear-gradient(45deg, transparent 43%, #ffffff 43% 57%, transparent 57%),
+    linear-gradient(-45deg, transparent 43%, #ffffff 43% 57%, transparent 57%),
+    #ff1744;
+  box-shadow: 0 0 0 2px #1b2a33;
+}
+
+/* O mapa continua visível atrás da janela. */
+.folha-fundo.folha-fundo-claro {
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.form-rompimento label {
+  display: block;
+  margin-top: 10px;
+}
+
+.form-rompimento label > span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cor-texto-secundario);
+}
+
+.form-rompimento-erro {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--cor-erro);
+}
+
+.rede-quedas-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rede-quedas-topo h2 {
+  margin: 0;
+}
+
+.rede-quedas-marca {
+  flex: none;
+  width: 18px;
+  height: 6px;
+  border-radius: 3px;
+  background: #ff1744;
+}

@@ -14,7 +14,11 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   - toque em cabo ou caixa com fibras, metragem, descrição e rota;
   - destaque do ramal da CTO escolhida e aviso de CTO só no projeto ou só no Controllr;
   - busca por CTO, caixa e cabo, e as emendas e reservas mais próximas;
-  - o admin atualiza o KMZ pelo app, com registro na Auditoria.
+  - o admin atualiza o KMZ pelo app, com registro na Auditoria;
+  - rompimento pelo OTDR: o técnico informa onde mediu, o sentido e a distância, e o mapa marca o local aproximado, com rota;
+  - quedas por fibra: CTOs do mesmo ramal que perderam sinal juntas, com o trecho de cabo suspeito no mapa (falta de energia não conta);
+  - conferência com o Controllr (só admin): CTOs com posição, portas ou cor da fibra diferentes, ou em só um dos lados.
+- Permissões: exceção igual ao perfil não aparece mais como exceção.
 - **Log do Controllr (só admin):** log geral do sistema em Ferramentas e log de cada cliente na aba Log do cadastro, com filtro por período, área, origem, usuário e texto.
 - **Equipamentos do contrato:** a aba Contratos do cliente mostra os equipamentos vinculados (roteador, ONU etc.), com MAC, número e comodato.
 - **Permissões de firmware:** "Enviar firmware" (enviar, criar pasta e renomear) e "Excluir firmware" podem ser liberadas por perfil ou por técnico em Permissões; começam bloqueadas e o admin continua com tudo.

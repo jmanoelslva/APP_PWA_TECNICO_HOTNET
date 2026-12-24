@@ -3,7 +3,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { LuExternalLink, LuLocateFixed, LuMaximize2, LuMinimize2 } from 'react-icons/lu'
 import type { DpDto } from '../../api/client'
-import CamadaProjeto, { DataProjeto, type FocoProjeto } from '../../components/CamadaProjeto'
+import CamadaProjeto, { DataProjeto, type Coordenadas, type FocoProjeto } from '../../components/CamadaProjeto'
 import type { CamadaRede } from '../../utils/projetoRede'
 import { distanciaMetros, formatarDistancia } from './localizacao'
 import { corMaisProxima } from '../../utils/coresFibra'
@@ -76,6 +76,7 @@ export default function MapaCto({
   aoAmpliar,
   rede = false,
   foco = null,
+  trechos,
 }: {
   centro: Ponto
   dps: DpDto[]
@@ -97,6 +98,8 @@ export default function MapaCto({
   rede?: boolean
   // Item do projeto escolhido na busca (Rede óptica).
   foco?: FocoProjeto | null
+  // Trecho suspeito da queda escolhida (Rede óptica).
+  trechos?: Coordenadas[]
 }) {
   const divRef = useRef<HTMLDivElement>(null)
   const mapaRef = useRef<L.Map | null>(null)
@@ -406,6 +409,7 @@ export default function MapaCto({
             ctoSelecionada={dps.find((dp) => dp.pk === selecionadaPk)?.name ?? null}
             minhaLocalizacao={minhaLocalizacao}
             foco={foco}
+            trechos={trechos}
             chavePreferencia="hotnet-mapa-camadas-ocultas"
             ocultasPadrao={CAMADAS_OCULTAS}
           />
