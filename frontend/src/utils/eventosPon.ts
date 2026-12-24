@@ -1,11 +1,7 @@
-// Início: queda em massa numa PON (várias ONUs da mesma porta caíram juntas).
+// Clientes offline: queda em massa numa PON (várias ONUs da mesma porta caíram juntas).
 
 import type { CpeDto, MotivoOfflineDto } from '../api/client'
 import { motivoOffline } from './motivoOffline'
-import { instanteDaQueda } from './offline'
-
-// Só quem caiu há pouco pode estar num evento (a regra da PON usa 30 min).
-const JANELA_RECENTES_MS = 60 * 60_000
 
 export interface EventoPon {
   chave: string
@@ -16,14 +12,6 @@ export interface EventoPon {
   caidas15min: number
   clientes: number
   ctos: string[]
-}
-
-/** PPPoE offline que caíram dentro da janela (os únicos que o Início consulta). */
-export function offlineRecentes(cpes: CpeDto[], agora: number = Date.now()): CpeDto[] {
-  return cpes.filter((c) => {
-    const caiu = instanteDaQueda(c)
-    return !!c.username && caiu != null && agora - caiu <= JANELA_RECENTES_MS
-  })
 }
 
 /** Agrupa por OLT + porta os clientes cujo motivo é queda na PON; mais quedas primeiro. */

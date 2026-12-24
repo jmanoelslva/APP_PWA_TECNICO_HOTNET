@@ -15,6 +15,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Voltar** no topo das telas fora do rodapé (Ferramentas, mapas, estoque, preventivas e demais), na OS, no cliente e no chamado, para o iPhone, que não tem botão do sistema.
 - **Início** com atalhos em grade: estoque, potência, rompimentos, preventivas, sinal piorando e firmwares a um toque, com o número do que pede atenção.
 - **Ferramentas**: a aba Campo virou Rede e Estoque.
+- **Clientes offline**: aviso de queda em PON na própria tela (saiu do Início) e lista sem os títulos de período, que repetiam o filtro.
 
 ## [1.49.0] - 2026-12-24
 
