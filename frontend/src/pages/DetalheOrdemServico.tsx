@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { LuCamera, LuCircleCheck, LuClipboardCheck, LuHandHelping, LuPhone, LuCopy, LuEye, LuEyeOff, LuLocateFixed, LuMapPin, LuMessageCircle, LuMinus, LuNavigation, LuPaperclip, LuPencil, LuPlay, LuRefreshCw, LuRotateCcw, LuWifiOff } from 'react-icons/lu'
+import { LuCamera, LuCircleCheck, LuClipboardCheck, LuHandHelping, LuPhone, LuCopy, LuEye, LuEyeOff, LuLink, LuLocateFixed, LuMapPin, LuMessageCircle, LuMinus, LuNavigation, LuPaperclip, LuPencil, LuPlay, LuRefreshCw, LuRotateCcw, LuWifiOff } from 'react-icons/lu'
 import { usePermissao } from '../auth/usePermissao'
 import ModalConfirmarExclusao from '../components/ModalConfirmarExclusao'
 import ModalEditarEndereco, { type AbaEndereco } from '../components/ModalEditarEndereco'
@@ -574,11 +574,13 @@ function DetalheOrdemServicoConteudo() {
   }
 
   // Atalho de cada item pendente do "Antes de finalizar" para a tela que corrige.
-  function acaoFechamento(item: ItemFechamento) {
+  // `mini`: só o ícone, como os demais botões do roteiro.
+  function acaoFechamento(item: ItemFechamento, mini = false) {
+    const classe = (cor: string) => (mini ? 'campo-mini' : `pronto-fechar-acao ${cor}`)
     if (item.situacao === 'falha') {
       return (
-        <button type="button" className="pronto-fechar-acao acao-registro" onClick={() => tentarDeNovo(item)}>
-          Repetir
+        <button type="button" className={classe('acao-registro')} aria-label={mini ? 'Consultar de novo' : undefined} onClick={() => tentarDeNovo(item)}>
+          {mini ? <LuRefreshCw size={20} /> : 'Repetir'}
         </button>
       )
     }
@@ -592,8 +594,8 @@ function DetalheOrdemServicoConteudo() {
     if (item.chave === 'endereco') {
       if (!endereco) return null
       return (
-        <button type="button" className="pronto-fechar-acao acao-ir" onClick={() => abrirEndereco(endereco, 'localizacao')}>
-          Marcar local
+        <button type="button" className={classe('acao-ir')} aria-label={mini ? 'Marcar local' : undefined} onClick={() => abrirEndereco(endereco, 'localizacao')}>
+          {mini ? <LuLocateFixed size={20} /> : 'Marcar local'}
         </button>
       )
     }
@@ -609,10 +611,11 @@ function DetalheOrdemServicoConteudo() {
       return (
         <Link
           to={`/onu?${busca ? `${busca}&` : ''}aba=${abaOnu}${item.chave === 'onu' ? `&voltar_os=${pk}` : ''}`}
-          className="pronto-fechar-acao acao-rede"
+          className={classe('acao-rede')}
+          aria-label={mini ? 'Associar ONU' : undefined}
           viewTransition
         >
-          {item.chave === 'sinal' ? 'Sinal' : 'ONU'}
+          {mini ? <LuLink size={20} /> : item.chave === 'sinal' ? 'Sinal' : 'ONU'}
         </Link>
       )
     }
@@ -621,10 +624,11 @@ function DetalheOrdemServicoConteudo() {
     return (
       <Link
         to={`/conexao?cpe_pk=${cpe.pk}&aba=${abaConexao}${item.chave === 'cto' ? `&voltar_os=${pk}` : ''}`}
-        className="pronto-fechar-acao acao-rede"
+        className={classe('acao-rede')}
+        aria-label={mini ? 'Associar CTO' : undefined}
         viewTransition
       >
-        {item.chave === 'cto' ? 'CTO' : 'Conexão'}
+        {mini ? <LuLink size={20} /> : item.chave === 'cto' ? 'CTO' : 'Conexão'}
       </Link>
     )
   }
@@ -1278,7 +1282,7 @@ function DetalheOrdemServicoConteudo() {
                     onMarcar={marcarPasso}
                     acao={(item) => {
                       const conferido = itensFechamento.find((i) => i.chave === (item.como === 'local' ? 'endereco' : item.como))
-                      return conferido && acaoFechamento(conferido)
+                      return conferido && acaoFechamento(conferido, true)
                     }}
                   />
                 )}

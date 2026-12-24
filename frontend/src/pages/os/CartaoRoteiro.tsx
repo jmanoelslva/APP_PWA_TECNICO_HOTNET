@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { IconType } from 'react-icons'
-import { LuBox, LuCable, LuCamera, LuCheck, LuGauge, LuMapPin, LuPackageCheck, LuSatelliteDish, LuUnplug, LuWifi } from 'react-icons/lu'
+import { LuBox, LuCable, LuCamera, LuCheck, LuGauge, LuMapPin, LuPackageCheck, LuSatelliteDish, LuUndo2, LuUnplug, LuWifi } from 'react-icons/lu'
 import { Cartao, IconePasso, Item } from '../../components/Campo'
 import type { ItemRoteiro, Roteiro } from '../../utils/registroOs'
 
@@ -50,8 +50,8 @@ export default function CartaoRoteiro({
                 ))}
               {item.como === 'manual' &&
                 (ok ? (
-                  <button type="button" className="botao botao-secundario botao-pequeno" onClick={() => onMarcar(item.chave, false)}>
-                    Desfazer
+                  <button type="button" className="campo-mini" aria-label={`Desfazer: ${rotulo}`} onClick={() => onMarcar(item.chave, false)}>
+                    <LuUndo2 size={20} />
                   </button>
                 ) : (
                   <button type="button" className="campo-mini" aria-label={`Marcar: ${rotulo}`} onClick={() => onMarcar(item.chave, true)}>
