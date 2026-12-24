@@ -431,7 +431,7 @@ export default function ClientesOffline() {
             })}
 
             {exibicao === 'lista' && visiveis > mostrar && (
-              <button type="button" className="botao botao-secundario botao-bloco" onClick={verMais}>
+              <button type="button" className="botao botao-secundario botao-bloco clientes-offline-ver-mais" onClick={verMais}>
                 Ver mais ({visiveis - mostrar})
               </button>
             )}

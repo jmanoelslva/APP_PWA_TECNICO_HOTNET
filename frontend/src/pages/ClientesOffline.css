@@ -146,6 +146,10 @@
   color: var(--cor-erro);
 }
 
+.clientes-offline-ver-mais {
+  margin-top: 18px;
+}
+
 .clientes-offline-erro-mais {
   color: var(--cor-erro);
   font-size: 13px;
