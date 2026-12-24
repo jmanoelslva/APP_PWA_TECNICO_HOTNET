@@ -3,9 +3,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { LuExternalLink, LuLocateFixed, LuMaximize2, LuMinimize2 } from 'react-icons/lu'
 import type { DpDto } from '../../api/client'
-import CamadaProjeto, { type FocoProjeto } from '../../components/CamadaProjeto'
-import { useProjetoRede } from '../../hooks/useProjetoRede'
-import { formatarData } from '../../utils/formatacao'
+import CamadaProjeto, { DataProjeto, type FocoProjeto } from '../../components/CamadaProjeto'
 import type { CamadaRede } from '../../utils/projetoRede'
 import { distanciaMetros, formatarDistancia } from './localizacao'
 import { corMaisProxima } from '../../utils/coresFibra'
@@ -76,6 +74,7 @@ export default function MapaCto({
   onSemLocalizacao,
   telaCheia = false,
   aoAmpliar,
+  rede = false,
   foco = null,
 }: {
   centro: Ponto
@@ -94,7 +93,9 @@ export default function MapaCto({
   // Mapa de CTOs: tela inteira; na Conexão só aumenta a altura.
   telaCheia?: boolean
   aoAmpliar?: (ampliado: boolean) => void
-  // Item do projeto escolhido na busca.
+  // Rede óptica: projeto completo, com camadas e detalhes.
+  rede?: boolean
+  // Item do projeto escolhido na busca (Rede óptica).
   foco?: FocoProjeto | null
 }) {
   const divRef = useRef<HTMLDivElement>(null)
@@ -110,7 +111,6 @@ export default function MapaCto({
   const rendererCtosRef = useRef<L.Canvas | null>(null)
   const [mapaPronto, setMapaPronto] = useState<L.Map | null>(null)
   const [ampliado, setAmpliado] = useState(false)
-  const projeto = useProjetoRede()
 
   useEffect(() => {
     onSelecionarRef.current = onSelecionar
@@ -397,9 +397,9 @@ export default function MapaCto({
               <i className="mapa-cto-legenda-ligacao" /> Até a CTO
             </span>
           )}
-          {projeto.atualizadoEm && <span>Projeto {formatarData(projeto.atualizadoEm)}</span>}
+          {rede && <DataProjeto />}
         </div>
-        {mapaPronto && (
+        {rede && mapaPronto && (
           <CamadaProjeto
             mapa={mapaPronto}
             dps={dps}
@@ -411,7 +411,6 @@ export default function MapaCto({
           />
         )}
       </div>
-      {projeto.situacao === 'erro' && <span className="mapa-cto-aviso">Projeto da rede indisponível.</span>}
     </div>
   )
 }

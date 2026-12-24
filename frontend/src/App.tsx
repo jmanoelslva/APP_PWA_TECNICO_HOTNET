@@ -23,6 +23,7 @@ const Ferramentas = lazy(() => import('./pages/Ferramentas'))
 const Financeiro = lazy(() => import('./pages/Financeiro'))
 const Home = lazy(() => import('./pages/Home'))
 const MapaCtos = lazy(() => import('./pages/MapaCtos'))
+const RedeOptica = lazy(() => import('./pages/RedeOptica'))
 const Login = lazy(() => import('./pages/Login'))
 const OnuStatus = lazy(() => import('./pages/OnuStatus'))
 const LogControllr = lazy(() => import('./pages/LogControllr'))
@@ -182,6 +183,16 @@ function App() {
               <RotaProtegida>
                 <RotaPermitida acao="tela_mapa">
                   <MapaCtos />
+                </RotaPermitida>
+              </RotaProtegida>
+            }
+          />
+          <Route
+            path="/rede"
+            element={
+              <RotaProtegida>
+                <RotaPermitida acao="tela_rede">
+                  <RedeOptica />
                 </RotaPermitida>
               </RotaProtegida>
             }

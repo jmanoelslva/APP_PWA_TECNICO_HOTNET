@@ -1,0 +1,216 @@
+import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { LuSearch, LuWaypoints } from 'react-icons/lu'
+import { ApiError, listarDps, type DpDto, type ItemProjetoDto } from '../api/client'
+import CabecalhoTela from '../components/CabecalhoTela'
+import EstadoErro from '../components/EstadoErro'
+import Skeleton from '../components/Skeleton'
+import { useToast } from '../components/Toast/useToast'
+import { carregarProjetoRede, useProjetoRede } from '../hooks/useProjetoRede'
+import { CORES } from '../utils/cores'
+import { corMaisProxima } from '../utils/coresFibra'
+import { buscarNoProjeto, camadaDe, nomeCombina, normalizarNome, pontoDoItem, resumoDoItem } from '../utils/projetoRede'
+import { distanciaMetros, formatarDistancia, useLocalizacaoAoVivo } from './conexao/localizacao'
+import CartaoCto from './mapa/CartaoCto'
+import './Conexao.css'
+import './Home.css'
+import './MapaCtos.css'
+import '../components/CamadaProjeto.css'
+
+// Leaflet só é baixado quando a tela abre.
+const MapaCto = lazy(() => import('./conexao/MapaCto'))
+
+// Emendas e reservas mais próximas: quantas de cada.
+const QTD_CAIXAS = 3
+const QTD_CTOS_BUSCA = 5
+
+/** Projeto da rede para a infraestrutura: cabos, caixas, ramal da CTO e o que está mais perto do técnico. */
+export default function RedeOptica() {
+  const { toast } = useToast()
+  const projeto = useProjetoRede()
+  const aoVivo = useLocalizacaoAoVivo()
+  // Centraliza só na primeira leitura.
+  const [primeiraPosicao, setPrimeiraPosicao] = useState<{ lat: number; lng: number } | null>(null)
+  if (aoVivo && !primeiraPosicao) setPrimeiraPosicao({ lat: aoVivo.lat, lng: aoVivo.lng })
+  const [dps, setDps] = useState<DpDto[] | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const [selecionadaPk, setSelecionadaPk] = useState<number | null>(null)
+  const [foco, setFoco] = useState<{ item: ItemProjetoDto } | null>(null)
+  const [telaCheia, setTelaCheia] = useState(false)
+  const [busca, setBusca] = useState('')
+  const [listaAberta, setListaAberta] = useState(false)
+
+  function carregarCtos() {
+    setErro(null)
+    listarDps()
+      .then((resposta) => setDps(resposta.results))
+      .catch((excecao) => setErro(excecao instanceof ApiError ? excecao.message : 'Não foi possível carregar as CTOs.'))
+  }
+  useEffect(() => {
+    carregarCtos()
+  }, [])
+
+  const comCoordenada = useMemo(
+    () => (dps ?? []).filter((dp): dp is DpDto & { lat: number; lng: number } => dp.lat != null && dp.lng != null),
+    [dps],
+  )
+  const selecionada = comCoordenada.find((dp) => dp.pk === selecionadaPk) ?? null
+  const centro = selecionada ?? primeiraPosicao ?? comCoordenada[0] ?? null
+
+  const ctosDaBusca = useMemo(() => {
+    if (normalizarNome(busca).length < 2) return []
+    return comCoordenada.filter((dp) => nomeCombina(dp.name, busca)).slice(0, QTD_CTOS_BUSCA)
+  }, [busca, comCoordenada])
+  const itensDaBusca = useMemo(() => buscarNoProjeto(projeto.itens, busca, 8), [projeto.itens, busca])
+
+  const caixasProximas = useMemo(() => {
+    if (!aoVivo) return []
+    const daCamada = (camada: 'emendas' | 'reservas') =>
+      projeto.itens
+        .filter((item) => item.tipo === 'ponto' && camadaDe(item) === camada)
+        .map((item) => {
+          const ponto = pontoDoItem(item)
+          return { item, camada, distanciaM: distanciaMetros(aoVivo.lat, aoVivo.lng, ponto.lat, ponto.lng) }
+        })
+        .sort((a, b) => a.distanciaM - b.distanciaM)
+        .slice(0, QTD_CAIXAS)
+    return [...daCamada('emendas'), ...daCamada('reservas')]
+  }, [projeto.itens, aoVivo])
+
+  function fecharBusca() {
+    // Fecha o teclado: o campo segue com foco (onMouseDown da lista).
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    setListaAberta(false)
+    setBusca('')
+  }
+
+  function abrirItem(item: ItemProjetoDto) {
+    fecharBusca()
+    setFoco({ item })
+  }
+
+  function abrirCto(dp: DpDto) {
+    fecharBusca()
+    setSelecionadaPk(dp.pk)
+  }
+
+  function aoBuscar(evento: FormEvent) {
+    evento.preventDefault()
+    if (ctosDaBusca.length + itensDaBusca.length !== 1) (document.activeElement as HTMLElement | null)?.blur()
+    else if (ctosDaBusca[0]) abrirCto(ctosDaBusca[0])
+    else abrirItem(itensDaBusca[0])
+  }
+
+  return (
+    <div className="mapa-ctos-tela tela-entrada">
+      <CabecalhoTela icone={LuWaypoints} cor={CORES.endereco} titulo="Rede óptica" />
+
+      <form className="home-busca home-combobox mapa-ctos-busca" onSubmit={aoBuscar} role="search">
+        <div className="home-busca-campo">
+          <LuSearch size={20} className="home-busca-icone" aria-hidden="true" />
+          <input
+            enterKeyHint="search"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            onFocus={() => setListaAberta(true)}
+            onBlur={() => setTimeout(() => setListaAberta(false), 150)}
+            placeholder="CTO, caixa ou cabo"
+            aria-label="Buscar CTO, caixa ou cabo"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+          />
+        </div>
+        {listaAberta && busca.trim().length >= 2 && (
+          <ul className="home-combobox-lista">
+            {ctosDaBusca.map((dp) => (
+              <li key={`cto-${dp.pk}`}>
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => abrirCto(dp)}>
+                  <i className="mapa-ctos-ponto" style={{ background: corMaisProxima(dp.cor)?.hex ?? '#555555' }} aria-hidden="true" />
+                  <span className="item-duas-linhas">
+                    <strong>{dp.name}</strong>
+                    <small>CTO{dp.limite != null && dp.ativos != null ? ` · ${dp.ativos}/${dp.limite} portas` : ''}</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+            {itensDaBusca.map((item, i) => (
+              <li key={`projeto-${i}-${item.nome}`}>
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => abrirItem(item)}>
+                  <i className={`projeto-simbolo projeto-simbolo-${camadaDe(item)}`} aria-hidden="true" />
+                  <span className="item-duas-linhas">
+                    <strong>{item.nome}</strong>
+                    <small>{resumoDoItem(item)}</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+            {ctosDaBusca.length + itensDaBusca.length === 0 && <li className="home-combobox-vazio">Nada encontrado.</li>}
+          </ul>
+        )}
+      </form>
+
+      {projeto.situacao === 'erro' && (
+        <EstadoErro mensagem="Projeto da rede indisponível." onTentarDeNovo={() => void carregarProjetoRede(true)} />
+      )}
+      {projeto.situacao === 'ausente' && <p className="mapa-ctos-aviso">Nenhum projeto no servidor.</p>}
+      {erro && <EstadoErro mensagem={erro} onTentarDeNovo={carregarCtos} />}
+      {!erro && !dps && <Skeleton height={260} className="mapa-ctos-carregando" />}
+
+      {dps && centro && (
+        <Suspense fallback={<Skeleton height={260} className="mapa-ctos-carregando" />}>
+          <MapaCto
+            centro={{ lat: centro.lat, lng: centro.lng }}
+            dps={dps}
+            selecionadaPk={selecionadaPk}
+            minhaLocalizacao={aoVivo}
+            precisaoM={aoVivo?.precisaoM ?? null}
+            cliente={null}
+            onSelecionar={(dp) => setSelecionadaPk(dp.pk)}
+            onSemLocalizacao={() => toast('Aguardando a localização do GPS. Verifique se a permissão está liberada.')}
+            telaCheia
+            aoAmpliar={setTelaCheia}
+            rede
+            foco={foco}
+          />
+        </Suspense>
+      )}
+
+      {selecionada && (
+        <CartaoCto
+          key={selecionada.pk}
+          dp={selecionada}
+          distanciaM={aoVivo ? distanciaMetros(aoVivo.lat, aoVivo.lng, selecionada.lat, selecionada.lng) : null}
+          cpesDaCto={null}
+          conexoesCliente={[]}
+          nomeCliente={null}
+          flutuante={telaCheia}
+          onFechar={() => setSelecionadaPk(null)}
+        />
+      )}
+
+      {projeto.situacao === 'pronto' && (
+        <section className="mapa-ctos-proximas">
+          <h2>Emendas e reservas mais próximas</h2>
+          {!aoVivo && <p className="mapa-ctos-aviso">Aguardando sua localização…</p>}
+          <ul>
+            {caixasProximas.map(({ item, camada, distanciaM }, i) => (
+              <li key={`${camada}-${i}`}>
+                <button type="button" className="mapa-ctos-item" onClick={() => abrirItem(item)}>
+                  <span className={`projeto-simbolo projeto-simbolo-${camada}`} aria-hidden="true" />
+                  <span className="mapa-ctos-nome">
+                    <strong>{item.nome}</strong>
+                    <span>{resumoDoItem(item)}</span>
+                  </span>
+                  <span className="mapa-ctos-distancia">
+                    {formatarDistancia(distanciaM)}
+                    <small>em linha reta</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}

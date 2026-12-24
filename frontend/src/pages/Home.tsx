@@ -12,6 +12,7 @@ import {
   LuSearch,
   LuServer,
   LuUser,
+  LuWaypoints,
   LuWifi,
   LuWifiOff,
 } from 'react-icons/lu'
@@ -423,6 +424,18 @@ export default function Home() {
               <span className="home-atalho-texto">
                 <strong>Mapa de CTOs</strong>
                 <span>Perto de você ou do cliente</span>
+              </span>
+              <LuChevronRight size={20} className="home-atalho-seta" aria-hidden="true" />
+            </Link>
+            )}
+            {pode('tela_rede') && (
+            <Link to="/rede" className="home-atalho" viewTransition>
+              <span className="home-atalho-icone" style={{ background: comAlpha(CORES.endereco, 14), color: CORES.endereco }}>
+                <LuWaypoints size={22} />
+              </span>
+              <span className="home-atalho-texto">
+                <strong>Rede óptica</strong>
+                <span>Cabos, emendas, splitters e reservas</span>
               </span>
               <LuChevronRight size={20} className="home-atalho-seta" aria-hidden="true" />
             </Link>

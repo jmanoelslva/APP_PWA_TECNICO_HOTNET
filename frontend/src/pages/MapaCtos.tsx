@@ -12,7 +12,6 @@ import {
   type CpeDto,
   type DpDto,
   type EnderecoDto,
-  type ItemProjetoDto,
 } from '../api/client'
 import CabecalhoTela from '../components/CabecalhoTela'
 import EstadoErro from '../components/EstadoErro'
@@ -22,14 +21,12 @@ import { CORES } from '../utils/cores'
 import { detectarTipoBusca, formatarDocumento } from '../utils/formatacao'
 import { ocupaPorta } from '../utils/portasCto'
 import { corMaisProxima } from '../utils/coresFibra'
-import { buscarNoProjeto, camadaDe, normalizarNome, pontoDoItem, resumoDoItem } from '../utils/projetoRede'
-import { useProjetoRede } from '../hooks/useProjetoRede'
+import { normalizarNome } from '../utils/projetoRede'
 import CartaoCto, { type ConexaoDoCliente } from './mapa/CartaoCto'
 import ModalCto from './mapa/ModalCto'
 import { distanciaMetros, formatarDistancia, useLocalizacaoAoVivo } from './conexao/localizacao'
 import './Conexao.css'
 import './Home.css'
-import '../components/CamadaProjeto.css'
 import './MapaCtos.css'
 
 // Leaflet só é baixado quando a tela abre.
@@ -38,8 +35,6 @@ const MapaCto = lazy(() => import('./conexao/MapaCto'))
 const QTD_MAIS_PROXIMAS = 5
 // "Mostrar mais": até quantas na lista.
 const QTD_MOSTRAR_MAIS = 20
-// Emendas e reservas mais próximas: quantas de cada.
-const QTD_CAIXAS = 3
 
 type JanelaCto = { tipo: 'editar'; dp: DpDto; lerPosicao: boolean } | { tipo: 'nova' } | null
 
@@ -302,24 +297,6 @@ export default function MapaCtos() {
     if (termo.length < 2 || !dps) return []
     return dps.filter((dp) => normalizarNome(dp.name).includes(termo)).slice(0, 5)
   }, [busca, dps])
-  const projeto = useProjetoRede()
-  const [foco, setFoco] = useState<{ item: ItemProjetoDto } | null>(null)
-  const itensDaBusca = useMemo(() => buscarNoProjeto(projeto.itens, busca), [projeto.itens, busca])
-  const caixasProximas = useMemo(() => {
-    if (!referencia) return []
-    const daCamada = (camada: 'emendas' | 'reservas') =>
-      projeto.itens
-        .filter((item) => item.tipo === 'ponto' && camadaDe(item) === camada)
-        .map((item) => {
-          const ponto = pontoDoItem(item)
-          return { item, camada, distanciaM: distanciaMetros(referencia.lat, referencia.lng, ponto.lat, ponto.lng) }
-        })
-        .sort((a, b) => a.distanciaM - b.distanciaM)
-        .slice(0, QTD_CAIXAS)
-    return [...daCamada('emendas'), ...daCamada('reservas')]
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projeto.itens, referencia?.lat, referencia?.lng])
-  const achouNaRede = ctosDaBusca.length > 0 || itensDaBusca.length > 0
   // Traçado do endereço do cliente até as CTOs já gravadas nas conexões dele.
   const ligacoes = useMemo(
     () =>
@@ -355,8 +332,8 @@ export default function MapaCtos() {
             onChange={(e) => setBusca(e.target.value)}
             onFocus={() => setListaAberta(true)}
             onBlur={() => setTimeout(() => setListaAberta(false), 150)}
-            placeholder="Cliente, CPF, CTO, caixa ou cabo"
-            aria-label="Buscar cliente, CTO, caixa ou cabo"
+            placeholder="Cliente, CPF, contrato ou CTO"
+            aria-label="Buscar cliente ou CTO"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
@@ -388,28 +365,8 @@ export default function MapaCtos() {
                 </button>
               </li>
             ))}
-            {itensDaBusca.map((item, i) => (
-              <li key={`projeto-${i}-${item.nome}`}>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    ;(document.activeElement as HTMLElement | null)?.blur()
-                    setListaAberta(false)
-                    setBusca('')
-                    setFoco({ item })
-                  }}
-                >
-                  <i className={`projeto-simbolo projeto-simbolo-${camadaDe(item)}`} aria-hidden="true" />
-                  <span className="item-duas-linhas">
-                    <strong>{item.nome}</strong>
-                    <small>{resumoDoItem(item)}</small>
-                  </span>
-                </button>
-              </li>
-            ))}
-            {(buscando || !resultados) && !achouNaRede && <li className="home-combobox-vazio">Buscando…</li>}
-            {!buscando && resultados?.length === 0 && !achouNaRede && <li className="home-combobox-vazio">Nada encontrado.</li>}
+            {(buscando || !resultados) && ctosDaBusca.length === 0 && <li className="home-combobox-vazio">Buscando…</li>}
+            {!buscando && resultados?.length === 0 && ctosDaBusca.length === 0 && <li className="home-combobox-vazio">Nada encontrado.</li>}
             {!buscando &&
               resultados?.map((resultado) => (
                 <li key={resultado.client_pk}>
@@ -489,8 +446,7 @@ export default function MapaCtos() {
         <Suspense fallback={<Skeleton height={260} className="mapa-ctos-carregando" />}>
           <MapaCto
             centro={centro}
-            dps={dps}
-            foco={foco}
+            dps={comCoordenada}
             selecionadaPk={selecionadaPk}
             minhaLocalizacao={aoVivo}
             precisaoM={aoVivo?.precisaoM ?? null}
@@ -577,29 +533,6 @@ export default function MapaCtos() {
               Mostrar mais
             </button>
           )}
-        </section>
-      )}
-
-      {caixasProximas.length > 0 && (
-        <section className="mapa-ctos-proximas">
-          <h2>Emendas e reservas mais próximas</h2>
-          <ul>
-            {caixasProximas.map(({ item, camada, distanciaM }, i) => (
-              <li key={`${camada}-${i}`}>
-                <button type="button" className="mapa-ctos-item" onClick={() => setFoco({ item })}>
-                  <span className={`projeto-simbolo projeto-simbolo-${camada}`} aria-hidden="true" />
-                  <span className="mapa-ctos-nome">
-                    <strong>{item.nome}</strong>
-                    <span>{resumoDoItem(item)}</span>
-                  </span>
-                  <span className="mapa-ctos-distancia">
-                    {formatarDistancia(distanciaM)}
-                    <small>em linha reta</small>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
         </section>
       )}
 

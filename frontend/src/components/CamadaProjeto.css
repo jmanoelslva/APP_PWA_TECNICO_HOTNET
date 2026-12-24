@@ -100,15 +100,6 @@
   top: calc(94px + env(safe-area-inset-top, 0px));
 }
 
-/* No mapa de offline há um botão a menos em cima. */
-.mapa-offline-mapa ~ .mapa-cto-camadas {
-  top: 52px;
-}
-
-.mapa-cto-tela-cheia .mapa-offline-mapa ~ .mapa-cto-camadas {
-  top: calc(52px + env(safe-area-inset-top, 0px));
-}
-
 .folha-projeto-topo {
   display: flex;
   align-items: center;

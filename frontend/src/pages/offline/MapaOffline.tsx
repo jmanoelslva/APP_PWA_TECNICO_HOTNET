@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { LuLocateFixed, LuMaximize2, LuMinimize2 } from 'react-icons/lu'
-import CamadaProjeto from '../../components/CamadaProjeto'
-import type { CamadaRede } from '../../utils/projetoRede'
 import { corMaisProxima, textoSobre } from '../../utils/coresFibra'
 import { raioBolha, type ClienteNoMapa, type CtoNoMapa, type PontoMapa } from '../../utils/mapaOffline'
 import '../Conexao.css'
@@ -13,8 +11,6 @@ import './MapaOffline.css'
 const URL_SATELITE = 'https://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}'
 const COR_OFFLINE = '#d9463c'
 const COR_PADRAO_CTO = '#555555'
-// Aqui o assunto são os clientes: abre só com cabos e splitters.
-const CAMADAS_OCULTAS: CamadaRede[] = ['emendas', 'reservas', 'pop', 'areas', 'outros']
 // Vista inicial antes de enquadrar os pontos.
 const CENTRO_PADRAO: [number, number] = [-9.6, -36.5]
 
@@ -50,7 +46,6 @@ export default function MapaOffline({
   const onEscolherRef = useRef(onEscolher)
   const enquadradoRef = useRef('')
   const [ampliado, setAmpliado] = useState(false)
-  const [mapaPronto, setMapaPronto] = useState<L.Map | null>(null)
 
   useEffect(() => {
     onEscolherRef.current = onEscolher
@@ -67,7 +62,6 @@ export default function MapaOffline({
     }).addTo(mapa)
     camadaRef.current = L.layerGroup().addTo(mapa)
     mapaRef.current = mapa
-    setMapaPronto(mapa)
     return () => {
       mapa.remove()
       mapaRef.current = null
@@ -75,7 +69,6 @@ export default function MapaOffline({
       vocePontoRef.current = null
       voceCirculoRef.current = null
       enquadradoRef.current = ''
-      setMapaPronto(null)
     }
   }, [])
 
@@ -223,14 +216,6 @@ export default function MapaOffline({
           <i style={{ background: '#1a73e8' }} /> Você
         </span>
       </div>
-      {mapaPronto && (
-        <CamadaProjeto
-          mapa={mapaPronto}
-          minhaLocalizacao={minhaLocalizacao}
-          chavePreferencia="hotnet-offline-camadas-ocultas"
-          ocultasPadrao={CAMADAS_OCULTAS}
-        />
-      )}
     </div>
   )
 }

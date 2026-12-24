@@ -15,6 +15,7 @@ export type AcaoPermissao =
   | 'os_desfazer'
   | 'tela_offline'
   | 'tela_mapa'
+  | 'tela_rede'
   | 'firmwares'
   | 'firmware_enviar'
   | 'firmware_excluir'
@@ -33,6 +34,7 @@ export const NOME_ACAO: Record<AcaoPermissao, string> = {
   os_desfazer: 'Desfazer etapa da OS',
   tela_offline: 'Clientes offline',
   tela_mapa: 'Mapa de CTOs',
+  tela_rede: 'Rede óptica',
   firmwares: 'Firmwares',
   firmware_enviar: 'Enviar firmware',
   firmware_excluir: 'Excluir firmware',
@@ -48,6 +50,7 @@ export const DESCRICAO_ACAO: Partial<Record<AcaoPermissao, string>> = {
   fin_ver: 'Faturas do cliente',
   fin_liberar: 'Libera a internet de cliente em atraso',
   os_desfazer: 'Resposta, início ou finalização',
+  tela_rede: 'Projeto da rede: cabos, fibras, emendas e reservas',
   firmwares: 'Baixar firmwares de equipamentos',
   firmware_enviar: 'Enviar, mover e renomear arquivos, criar pastas e escrever observações',
   firmware_excluir: 'Excluir arquivos e pastas vazias',

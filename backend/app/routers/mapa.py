@@ -29,10 +29,15 @@ _PASTAS_SEM_DESCRICAO = {"POP"}
 _LINHA_SENSIVEL = re.compile(r"\d{1,3}(?:\.\d{1,3}){3}|\b(?:vlan|senha|password|passwd|usu[aá]rio|user|login)\b|_VLAN_", re.IGNORECASE)
 
 
+def _rede(session: TechnicianSession = Depends(get_current_session)) -> TechnicianSession:
+    if not permissoes.pode(session.username, "tela_rede"):
+        raise HTTPException(403, f"Bloqueado pelo administrador: {permissoes.NOME['tela_rede']}.")
+    return session
+
+
 @router.get("/projeto")
-async def projeto(
-    _sessao: TechnicianSession = Depends(get_current_session),
-) -> dict[str, Any]:
+async def projeto(_sessao: TechnicianSession = Depends(_rede)) -> dict[str, Any]:
+    """Projeto completo, só para quem tem a tela Rede óptica."""
     caminho = config.MAPA_PROJETO_PATH
     if not caminho or not os.path.isfile(caminho):
         raise HTTPException(status_code=404, detail="Projeto da rede não configurado neste servidor.")

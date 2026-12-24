@@ -624,6 +624,7 @@ export interface ProjetoRedeResponse {
   atualizado_em?: string
 }
 
+// Exige a permissão Rede óptica.
 export function buscarProjetoRede(): Promise<ProjetoRedeResponse> {
   return get<ProjetoRedeResponse>('mapa/projeto')
 }

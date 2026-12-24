@@ -59,22 +59,24 @@ def test_kml_sem_namespace_e_kml_puro():
 
 
 def test_rota_sem_arquivo_responde_404(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "ADMIN_USUARIOS", {"chefe"})
     monkeypatch.setattr(config, "MAPA_PROJETO_PATH", str(tmp_path / "nao-existe.kmz"))
-    app.dependency_overrides[get_current_session] = lambda: object()
+    cliente = _como("chefe")
     try:
-        resposta = TestClient(app).get("/mapa/projeto")
+        resposta = cliente.get("/mapa/projeto")
     finally:
         app.dependency_overrides.clear()
     assert resposta.status_code == 404
 
 
 def test_rota_devolve_o_projeto_inteiro(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "ADMIN_USUARIOS", {"chefe"})
     arquivo = tmp_path / "projeto.kmz"
     arquivo.write_bytes(kmz())
     monkeypatch.setattr(config, "MAPA_PROJETO_PATH", str(arquivo))
-    app.dependency_overrides[get_current_session] = lambda: object()
+    cliente = _como("chefe")
     try:
-        resposta = TestClient(app).get("/mapa/projeto")
+        resposta = cliente.get("/mapa/projeto")
     finally:
         app.dependency_overrides.clear()
     assert resposta.status_code == 200
@@ -141,3 +143,20 @@ def test_projeto_acima_do_limite_e_recusado(tmp_path, monkeypatch):
         assert _como("chefe").put("/mapa/projeto", content=kmz()).status_code == 413
     finally:
         app.dependency_overrides.clear()
+
+
+def test_projeto_exige_a_permissao_rede_optica(tmp_path, monkeypatch):
+    arquivo = tmp_path / "projeto.kmz"
+    arquivo.write_bytes(kmz(KML_DESCRICAO))
+    monkeypatch.setattr(config, "MAPA_PROJETO_PATH", str(arquivo))
+    monkeypatch.setattr(mapa.permissoes, "pode", lambda usuario, acao: usuario == "infra" and acao == "tela_rede")
+    try:
+        assert _como("joao").get("/mapa/projeto").status_code == 403
+        completo = _como("infra").get("/mapa/projeto").json()["results"]
+    finally:
+        app.dependency_overrides.clear()
+    assert any("descricao" in i for i in completo)
+
+
+def test_rede_optica_comeca_bloqueada():
+    assert "tela_rede" in mapa.permissoes.FECHADAS and "tela_rede" in mapa.permissoes.CHAVES

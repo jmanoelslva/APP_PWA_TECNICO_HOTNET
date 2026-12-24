@@ -26,6 +26,12 @@ export interface FocoProjeto {
   item: ItemProjetoDto
 }
 
+/** Data do KMZ, na legenda do mapa. */
+export function DataProjeto() {
+  const { atualizadoEm } = useProjetoRede()
+  return atualizadoEm ? <span>Projeto {formatarData(atualizadoEm)}</span> : null
+}
+
 function lerOcultas(chave: string, padrao: CamadaRede[]): Set<CamadaRede> {
   try {
     const salvo = JSON.parse(localStorage.getItem(chave) ?? 'null')

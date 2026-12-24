@@ -32,14 +32,15 @@ ACOES: list[tuple[str, str, str]] = [
     ("os_desfazer", "Desfazer etapa da OS", "OS"),
     ("tela_offline", "Clientes offline", "Telas"),
     ("tela_mapa", "Mapa de CTOs", "Telas"),
+    ("tela_rede", "Rede óptica", "Telas"),
     ("firmwares", "Firmwares", "Firmwares"),
     ("firmware_enviar", "Enviar firmware", "Firmwares"),
     ("firmware_excluir", "Excluir firmware", "Firmwares"),
 ]
 CHAVES = [a[0] for a in ACOES]
 NOME = {a[0]: a[1] for a in ACOES}
-# Ferramentas sensíveis, excluir CTO e alterar firmwares começam fechados; o resto começa liberado (nada muda até o admin bloquear).
-FECHADAS = {"coletor", "auditoria", "cto_excluir", "firmware_enviar", "firmware_excluir"}
+# Ferramentas sensíveis, Rede óptica, excluir CTO e alterar firmwares começam fechados; o resto começa liberado (nada muda até o admin bloquear).
+FECHADAS = {"coletor", "auditoria", "cto_excluir", "tela_rede", "firmware_enviar", "firmware_excluir"}
 LIBERA_TODOS = {"*", "todos"}
 HISTORICO_MAX = 300
 PERFIL_INICIAL = "completo"

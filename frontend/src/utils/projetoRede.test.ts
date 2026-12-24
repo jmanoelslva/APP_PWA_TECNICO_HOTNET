@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DpDto, ItemProjetoDto } from '../api/client'
-import { buscarNoProjeto, camadaDe, compararCtos, ramalDe, resumoDoItem } from './projetoRede'
+import { buscarNoProjeto, nomeCombina, camadaDe, compararCtos, ramalDe, resumoDoItem } from './projetoRede'
 
 const item = (nome: string, pasta: string, tipo: ItemProjetoDto['tipo'] = 'ponto'): ItemProjetoDto => ({
   tipo, nome, pasta, cor: null, coords: [[-9.6, -36.6]],
@@ -40,4 +40,11 @@ describe('projetoRede', () => {
     expect(buscarNoProjeto(itens, 'bdi')).toHaveLength(1)
     expect(buscarNoProjeto(itens, 'b')).toEqual([])
   })
+})
+
+it('busca de CTO aceita o nome sem o meio', () => {
+  expect(nomeCombina('BDI-CTO-3.7', 'bdi 3.7')).toBe(true)
+  expect(nomeCombina('BDI-CTO-3.7', 'bdicto3.7')).toBe(true)
+  expect(nomeCombina('BDI-CTO-13.7', 'bdi 3.7')).toBe(false)
+  expect(nomeCombina('AMP-CTO-3.7', 'bdi 3.7')).toBe(false)
 })

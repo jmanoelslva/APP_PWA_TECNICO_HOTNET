@@ -91,3 +91,10 @@ export function pontoDoItem(item: ItemProjetoDto): Coordenada {
   const [lat, lng] = item.coords[Math.floor((item.coords.length - 1) / 2)]
   return { lat, lng }
 }
+
+/** Nome corrido ("bdi cto 3.7") ou só as partes ("bdi 3.7"). */
+export function nomeCombina(nome: string, busca: string): boolean {
+  if (normalizarNome(nome).includes(normalizarNome(busca))) return true
+  const partes = nome.toLowerCase().split(/[\s\-_]+/)
+  return busca.trim().toLowerCase().split(/[\s\-_]+/).every((p) => partes.some((parte) => parte.startsWith(p)))
+}
