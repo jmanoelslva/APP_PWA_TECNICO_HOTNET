@@ -211,7 +211,9 @@ ANTIGAS = [
     {**ATUAL, "op_pk": 2, "ticket_pk": 20, "op_date_create": dia(20), "op_date_sched": dia(20), "op_date_close": dia(20)},
     {**ATUAL, "op_pk": 3, "ticket_pk": 30, "op_date_create": dia(75), "op_date_sched": dia(75), "op_date_close": dia(75)},
     {**ATUAL, "op_pk": 4, "ticket_pk": 40, "op_date_create": dia(10), "op_date_sched": dia(10), "op_date_cancel": dia(9)},
-    {**ATUAL, "op_pk": 5, "ticket_pk": 50, "op_date_create": dia(5), "op_date_sched": dia(5), "task_name": "Viabilidade"},
+    {**ATUAL, "op_pk": 5, "ticket_pk": 50, "op_date_create": dia(5), "op_date_sched": dia(5), "op_date_close": dia(5), "task_name": "Viabilidade"},
+    # Ainda aberta: não é atendimento anterior.
+    {**ATUAL, "op_pk": 6, "ticket_pk": 60, "op_date_create": dia(3), "op_date_sched": dia(3)},
 ]
 
 

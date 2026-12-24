@@ -109,7 +109,8 @@ async def anteriores(
     corte_reincidente = (hoje - timedelta(days=_DIAS_REINCIDENTE)).strftime("%Y-%m-%d")
     antes_desta = str(atual.get("op_date_create") or "9999")
     velhas = [o for o in ordens
-              if o.get("op_pk") != op_os_pk and not o.get("op_date_cancel") and _dia_da_os(o) >= corte
+              if o.get("op_pk") != op_os_pk and not o.get("op_date_cancel")
+              and (o.get("op_date_finish") or o.get("op_date_close")) and _dia_da_os(o) >= corte
               and str(o.get("op_date_create") or "") <= antes_desta
               and not _SEM_DEFEITO.search(str(o.get("task_name") or ""))]
     velhas.sort(key=_dia_da_os, reverse=True)

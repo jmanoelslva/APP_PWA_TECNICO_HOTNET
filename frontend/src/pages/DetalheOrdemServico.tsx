@@ -569,7 +569,9 @@ function DetalheOrdemServicoConteudo() {
     toast(`Falta no roteiro: ${primeiro.rotulo}${demais.length ? ` e mais ${demais.length}` : ''}.`, 'info')
     setAcaoConfirmando(null)
     setAba('checklist')
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    // As abas grudam no topo: a posição vem do cartão acima delas. 66 px: a barra fixa.
+    const acima = document.querySelector('[aria-label="Partes da OS"]')?.previousElementSibling
+    if (acima) window.scrollTo({ top: acima.getBoundingClientRect().bottom + window.scrollY - 66, behavior: 'smooth' })
     return true
   }
 
@@ -835,6 +837,8 @@ function DetalheOrdemServicoConteudo() {
   // Próxima etapa pendente vira o botão do rodapé.
   const concluidas = osAtual?.op_pk ? concluidasDe(osAtual) : []
   const encerrada = !!(osAtual?.op_date_close || osAtual?.op_date_cancel)
+  // Finalizada: o texto já foi para o Controllr; material e recolhidos só mudam desfazendo a etapa.
+  const finalizada = concluidas.length > 0 && concluidas.every(Boolean)
   const situacao = cpe
     ? situacaoAgora({ contratoStatus: contrato?.contract_status, online: cpeOnline, rx: onuOs?.omddm_rx_power, motivo: motivoOs })
     : null
@@ -1290,10 +1294,10 @@ function DetalheOrdemServicoConteudo() {
                   <ProntoParaFechar itens={itensFechamento} acao={(item: ItemFechamento) => acaoFechamento(item)} />
                 )}
 
-                {!encerrada && retirada && osAtual.op_pk && (
+                {!encerrada && !finalizada && retirada && osAtual.op_pk && (
                   <CartaoRecolhidos ticketPk={pk} osPk={osAtual.op_pk} recolhidos={registro.material} onMudar={mudarRecolhidos} />
                 )}
-                {!encerrada && comMaterial && (
+                {!encerrada && !finalizada && comMaterial && (
                   <CartaoMaterial material={registro.material} onMudar={(material) => mudarRegistro({ material })} />
                 )}
                 {!encerrada && !retirada && copiaDe == null && cpe && osAtual.op_pk && (
@@ -1482,7 +1486,7 @@ function DetalheOrdemServicoConteudo() {
               {finalizando && pendencias.length > 0 && (
                 <div className="detalhe-ordem-pendencias" role="status">
                   <strong>
-                    {pendencias.length === 1 ? '1 item' : `${pendencias.length} itens`} de "Antes de finalizar" sem conferir
+                    {pendencias.length === 1 ? '1 item' : `${pendencias.length} itens`} {roteiro ? '' : 'de "Antes de finalizar" '}sem conferir
                   </strong>
                   <ul>
                     {pendencias.map((item) => (
@@ -1491,17 +1495,20 @@ function DetalheOrdemServicoConteudo() {
                       </li>
                     ))}
                   </ul>
-                  <button
-                    type="button"
-                    className="botao botao-secundario botao-largo"
-                    onClick={() => {
-                      // O texto fica no rascunho da finalização.
-                      setAcaoConfirmando(null)
-                      setAba('checklist')
-                    }}
-                  >
-                    Ver na aba Finalizar
-                  </button>
+                  {/* Com roteiro, o quadro "Antes de finalizar" não aparece na aba. */}
+                  {!roteiro && (
+                    <button
+                      type="button"
+                      className="botao botao-secundario botao-largo"
+                      onClick={() => {
+                        // O texto fica no rascunho da finalização.
+                        setAcaoConfirmando(null)
+                        setAba('checklist')
+                      }}
+                    >
+                      Ver na aba Finalizar
+                    </button>
+                  )}
                 </div>
               )}
               {finalizando && comCausa && (
