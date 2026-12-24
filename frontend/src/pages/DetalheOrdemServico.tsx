@@ -857,7 +857,8 @@ function DetalheOrdemServicoConteudo() {
   const anexos = anexosDoChamado(eventos)
   const temFoto =
     temFotoDoAtendimento(anexos, osAtual ? dataEtapa(eventos, osAtual, ETAPAS[1]) : undefined) ||
-    anexosEnviados.some((a) => a.previa && (a.situacao === 'enviado' || a.situacao === 'fila'))
+    anexosEnviados.some((a) => a.previa && a.situacao === 'enviado')
+  const fotoNaFila = anexosEnviados.some((a) => a.previa && a.situacao === 'fila')
   const itensFechamento =
     osAtual && !encerrada && !retirada
       ? verificarFechamento({
@@ -873,7 +874,7 @@ function DetalheOrdemServicoConteudo() {
           falhaOnu: falhas.onu,
           falhaOnline: falhas.online,
           falhaCliente: falhas.cliente,
-          temFoto: temFoto || (anexosLidos ? false : null),
+          temFoto: temFoto || (fotoNaFila ? 'fila' : anexosLidos ? false : null),
           falhaAnexos: falhas.anexos && !anexosLidos,
         })
       : []

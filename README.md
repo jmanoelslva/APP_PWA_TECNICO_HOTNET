@@ -13,6 +13,9 @@ navegador nunca acessa o Controllr direto.
 - **ONU:** sinal da ONU e da OLT, portas LAN, histórico do sinal e quedas (Coletor de OLTs e as guardadas pela OLT), subida, falta de energia e tempo online, credenciais com QR Code do Wi-Fi, renomear, reiniciar, remover e vincular a um cliente.
 - **OS:** situação do cliente no topo (conectado, bloqueado ou motivo do offline), etapas (responder, iniciar e finalizar), "Antes de finalizar", mensagens prontas para o cliente e anexos com fila sem internet.
 - **Mapa de CTOs:** CTOs mais próximas, portas livres, rota e cadastro, edição ou exclusão de CTO (com permissão); posição pelo GPS, por toque no mapa ou por coordenadas.
+- **Registros de campo:** rompimentos (ponto pelo OTDR, causa, fotos e clientes afetados), ficha da CTO e da caixa de emenda, potência por porta, sinal piorando, preventivas e, para o admin, indicadores.
+- **Atendimento:** roteiros com fotos, causa e solução, material usado, equipamentos recolhidos, conferência do cadastro, pedido de apoio e rota do dia.
+- **Sem internet:** OS salvas no celular; etapas e fotos ficam em fila e são enviadas quando a conexão volta.
 - **Clientes offline:** lista e mapa com o motivo de cada queda (queda na PON, sem energia, sem sinal, falha OMCC, sem PPPoE), filtros por motivo e por CTO e aviso de queda na PON no Início.
 - **Auditoria:** técnico, IP e ação; as ações de campo (OS, conexão, ONU, CTO e endereço) registram a localização do técnico. A permissão é pedida uma vez após o login e fica em Configurações › Localização.
 - **Outras telas:** Financeiro (atrasadas primeiro, conforme a permissão no Controllr), chamados de suporte e Ferramentas (Meu IP, potência óptica e firmwares para download; o admin e os técnicos com a permissão "Enviar firmware" ou "Excluir firmware" organizam os arquivos, gravados em `/opt/hotnet-tecnico/firmwares`, até `FIRMWARE_MAX_MB`, padrão 1024).

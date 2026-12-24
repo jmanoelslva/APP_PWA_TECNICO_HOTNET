@@ -7,6 +7,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.49.0] - 2026-12-24
+
 ### Adicionado
 
 - **Foto da câmera com carimbo:** número da OS, data, hora (HH:mm:ss) e coordenadas do GPS com a precisão no rodapé da foto, no chamado e na aba Finalizar da OS. Sem GPS, o carimbo informa "Localização indisponível". Galeria e arquivo seguem sem carimbo.
@@ -29,6 +31,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 ### Alterado
 
 - **Rede óptica, rompimento pelo OTDR:** faixa provável destacada no mapa, conforme as reservas do cabo; leitura que passa do fim continua no cabo seguinte, escolhido pelo técnico; segunda leitura opcional (caixa identificada no traço ou medição pelo outro lado) para estreitar a faixa; aviso quando a metragem do nome difere do traçado; envio do local pelo WhatsApp. Distância aceita ponto de milhar ("1.234").
+
+### Corrigido
+
+- **Leitor de etiqueta:** usa a câmera traseira principal, com foco automático, em alta resolução; ignora o código comercial do produto (EAN/UPC), que não identifica o aparelho.
 
 ## [1.48.0] - 2026-12-24
 
@@ -59,7 +65,6 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Corrigido
 
-- **Leitor de etiqueta:** usa a câmera traseira principal, com foco automático, em alta resolução; ignora o código comercial do produto (EAN/UPC), que não identifica o aparelho.
 - **Lista de OS:** tocar em qualquer parte do cartão abre a OS.
 - **OS certa:** chamado com duas OS abre a que foi tocada (lista, Início, aviso, barra e histórico); chamado com mais de 5 OS mostra todas ao app.
 - **OS e chamado fechados no Controllr:** aparecem com a tela aberta, em até 1 minuto.
@@ -1598,7 +1603,8 @@ aplicativo.
   inferior.
 - Link de Contrato na tela de ONU.
 
-[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.48.0...HEAD
+[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.49.0...HEAD
+[1.49.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.48.0...v1.49.0
 [1.48.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.47.0...v1.48.0
 [1.47.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.46.0...v1.47.0
 [1.46.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.45.0...v1.46.0
