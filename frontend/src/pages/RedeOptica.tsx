@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { LuRefreshCw, LuSearch, LuWaypoints } from 'react-icons/lu'
+import { LuLocateFixed, LuRefreshCw, LuSearch, LuWaypoints } from 'react-icons/lu'
 import { ApiError, listarDps, type DpDto, type ItemProjetoDto } from '../api/client'
 import { usePermissao } from '../auth/usePermissao'
 import CabecalhoTela from '../components/CabecalhoTela'
@@ -40,6 +40,8 @@ export default function RedeOptica() {
   const [selecionadaPk, setSelecionadaPk] = useState<number | null>(null)
   const [foco, setFoco] = useState<{ item: ItemProjetoDto } | null>(null)
   const [trechos, setTrechos] = useState<QuedaFibra['trechos']>()
+  // Emendas e reservas próximas: só quando o técnico pede.
+  const [verProximas, setVerProximas] = useState(false)
   const [telaCheia, setTelaCheia] = useState(false)
   const [busca, setBusca] = useState('')
   const [listaAberta, setListaAberta] = useState(false)
@@ -68,7 +70,7 @@ export default function RedeOptica() {
   const itensDaBusca = useMemo(() => buscarNoProjeto(projeto.itens, busca, 8), [projeto.itens, busca])
 
   const caixasProximas = useMemo(() => {
-    if (!aoVivo) return []
+    if (!verProximas || !aoVivo) return []
     const daCamada = (camada: 'emendas' | 'reservas') =>
       projeto.itens
         .filter((item) => item.tipo === 'ponto' && camadaDe(item) === camada)
@@ -79,7 +81,7 @@ export default function RedeOptica() {
         .sort((a, b) => a.distanciaM - b.distanciaM)
         .slice(0, QTD_CAIXAS)
     return [...daCamada('emendas'), ...daCamada('reservas')]
-  }, [projeto.itens, aoVivo])
+  }, [projeto.itens, aoVivo, verProximas])
 
   const verOffline = usePermissao().pode('tela_offline')
   const { quedas, situacao: situacaoQuedas, ler: lerQuedas } = useQuedasFibra(dps, projeto.itens, verOffline)
@@ -254,7 +256,16 @@ export default function RedeOptica() {
       {projeto.situacao === 'pronto' && (
         <section className="mapa-ctos-proximas">
           <h2>Emendas e reservas mais próximas</h2>
-          {!aoVivo && <p className="mapa-ctos-aviso">Aguardando sua localização…</p>}
+          {!verProximas && (
+            <button type="button" className="botao botao-secundario botao-largo" onClick={() => setVerProximas(true)}>
+              <LuLocateFixed size={18} /> Buscar perto de mim
+            </button>
+          )}
+          {verProximas && !aoVivo && (
+            <p className="mapa-ctos-aviso" role="status">
+              Aguardando sua localização…
+            </p>
+          )}
           <ul>
             {caixasProximas.map(({ item, camada, distanciaM }, i) => (
               <li key={`${camada}-${i}`}>
