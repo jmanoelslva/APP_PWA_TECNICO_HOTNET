@@ -21,6 +21,7 @@ from .routers import (
     conexao,
     dp,
     enderecos,
+    estoque,
     ferramentas,
     firmwares,
     financeiro,
@@ -106,6 +107,7 @@ app.include_router(campo_os.router)
 app.include_router(campo_rede.router)
 app.include_router(clientes.router)
 app.include_router(enderecos.router)
+app.include_router(estoque.router)
 app.include_router(financeiro.router)
 app.include_router(ferramentas.router)
 app.include_router(firmwares.router)

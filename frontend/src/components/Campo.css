@@ -146,6 +146,13 @@
   color: var(--cor-erro);
 }
 
+.campo-numero {
+  flex: none;
+  width: 88px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 .campo-selo {
   flex: none;
   padding: 4px 10px;

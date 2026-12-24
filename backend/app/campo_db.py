@@ -49,6 +49,15 @@ CREATE TABLE IF NOT EXISTS conexoes (
 CREATE TABLE IF NOT EXISTS sinais (
   dia TEXT NOT NULL, cpe_pk INTEGER NOT NULL, rx REAL, quedas INTEGER,
   PRIMARY KEY (dia, cpe_pk)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS estoque_depositos (tecnico TEXT PRIMARY KEY, storage_pk INTEGER NOT NULL UNIQUE, nome TEXT);
+CREATE TABLE IF NOT EXISTS estoque_pedidos (
+  id INTEGER PRIMARY KEY, tecnico TEXT NOT NULL, itens TEXT NOT NULL, observacao TEXT NOT NULL, criado_em TEXT NOT NULL,
+  situacao TEXT NOT NULL DEFAULT 'aberto', resposta TEXT, por TEXT, em TEXT);
+CREATE TABLE IF NOT EXISTS estoque_baixas (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, tecnico TEXT NOT NULL, ticket_pk INTEGER NOT NULL, op_pk INTEGER NOT NULL,
+  product_pk INTEGER NOT NULL, nome TEXT NOT NULL, quantidade REAL NOT NULL, storage_pk INTEGER NOT NULL, em TEXT NOT NULL,
+  control_pk INTEGER, erro TEXT, tentativas INTEGER NOT NULL DEFAULT 0, estornar INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS estoque_baixas_op ON estoque_baixas(op_pk);
 """
 
 _trava = threading.Lock()

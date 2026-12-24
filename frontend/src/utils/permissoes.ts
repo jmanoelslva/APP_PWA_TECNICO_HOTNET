@@ -21,6 +21,7 @@ export type AcaoPermissao =
   | 'ceo_editar'
   | 'ficha_editar'
   | 'preventiva_agendar'
+  | 'estoque_gerir'
   | 'firmwares'
   | 'firmware_enviar'
   | 'firmware_excluir'
@@ -45,6 +46,7 @@ export const NOME_ACAO: Record<AcaoPermissao, string> = {
   ceo_editar: 'Editar CEO do projeto',
   ficha_editar: 'Editar ficha da CTO e da CEO',
   preventiva_agendar: 'Agendar preventiva',
+  estoque_gerir: 'Setor de estoque',
   firmwares: 'Firmwares',
   firmware_enviar: 'Enviar firmware',
   firmware_excluir: 'Excluir firmware',
@@ -65,6 +67,7 @@ export const DESCRICAO_ACAO: Partial<Record<AcaoPermissao, string>> = {
   tela_sinal: 'CTOs e clientes com o sinal em queda e a lista de preventivas',
   ficha_editar: 'Fotos, observações, serviços e potência por porta',
   preventiva_agendar: 'Escolher o técnico e a data da preventiva',
+  estoque_gerir: 'Abastecer técnicos, responder pedidos e escolher o depósito de cada um',
   ceo_editar: 'Cadastrar, mover, editar e excluir caixas de emenda',
   firmwares: 'Baixar firmwares de equipamentos',
   firmware_enviar: 'Enviar, mover e renomear arquivos, criar pastas e escrever observações',

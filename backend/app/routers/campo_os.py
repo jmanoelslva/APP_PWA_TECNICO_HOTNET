@@ -140,6 +140,8 @@ class ItemMaterial(BaseModel):
     quantidade: float = Field(gt=0, le=10_000)
     unidade: str = Field(default="", max_length=4)
     codigo: str | None = Field(default=None, max_length=60)
+    # Produto do estoque do Controllr; None = item digitado.
+    product_pk: int | None = Field(default=None, gt=0)
 
 
 class PassoRoteiro(BaseModel):

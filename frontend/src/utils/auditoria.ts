@@ -81,6 +81,8 @@ const TENTATIVAS: [RegExp, string][] = [
   [/^campo\/cto\/\d+\/portas$/, 'Gravar potência da porta'],
   [/^campo\/preventivas/, 'Alterar preventiva'],
   [/^campo\/apoio$/, 'Pedir apoio'],
+  [/^estoque\/pedidos/, 'Pedido de material'],
+  [/^estoque\//, 'Alterar estoque'],
   [/^campo\/os\/\d+\/registro$/, 'Gravar registro da OS'],
 ]
 

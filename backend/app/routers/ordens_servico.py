@@ -7,11 +7,11 @@ import re
 import time
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from .. import contexto_auditoria as contexto
-from .. import campo_db, limites_sinal, permissoes
+from .. import campo_db, estoque, limites_sinal, permissoes
 from ..audit import registrar_auditoria, ultimo_evento
 from ..deps import AuthContext, get_auth_context, get_current_session
 from .permissoes import exigir
@@ -438,6 +438,8 @@ def _guardar_registro(ctx: AuthContext, ticket_pk: int, linha: dict[str, Any], p
         quando = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(_feito_em(payload) or time.time()))
         gravar_registro(ctx.session.username, ticket_pk, linha, dados, finalizado_em=quando)
         rotulo = "recolhido" if _RETIRADA.search(str(linha.get("task_name") or "")) else "material"
+        if rotulo == "material":
+            estoque.registrar_baixas(ctx.session.username, ticket_pk, payload.op_os_pk, [m.model_dump() for m in dados.material or []], quando)
         extra = {"causa": dados.causa, "solucao": dados.solucao, rotulo: texto_material(dados.material)}
         return {k: v for k, v in extra.items() if v}
     except Exception:  # noqa: BLE001
@@ -447,7 +449,7 @@ def _guardar_registro(ctx: AuthContext, ticket_pk: int, linha: dict[str, Any], p
 
 @router.post("/{ticket_pk}/finalizar")
 async def finalizar_ordem_servico(
-    ticket_pk: int, payload: AcaoOSPayload, request: Request, ctx: AuthContext = Depends(get_auth_context)
+    ticket_pk: int, payload: AcaoOSPayload, request: Request, depois: BackgroundTasks, ctx: AuthContext = Depends(get_auth_context)
 ) -> dict[str, Any]:
     cliente, linha = await contexto.os_do_chamado(ctx, ticket_pk, payload.op_os_pk)
     corpo_req = corpo(None, op_os_pk=payload.op_os_pk, op_desc=_descricao(payload))
@@ -461,6 +463,7 @@ async def finalizar_ordem_servico(
     if pendencias:
         alvo["pendencias"] = pendencias
     registrar_auditoria(request, ctx.session, "os.finalizar", alvo, referencia=ref)
+    depois.add_task(estoque.baixar_da_os, ctx.controllr, ctx.session.username, payload.op_os_pk)
     return {"success": True, "results": resposta.results}
 
 
@@ -483,6 +486,7 @@ async def desfazer_etapa_ordem_servico(
     etapa: Literal["resposta", "inicio", "finalizacao"],
     payload: DesfazerEtapaPayload,
     request: Request,
+    depois: BackgroundTasks,
     ctx: AuthContext = Depends(exigir("os_desfazer")),
 ) -> dict[str, Any]:
     chamada, acao, texto = _DESFAZER[etapa]
@@ -493,5 +497,7 @@ async def desfazer_etapa_ordem_servico(
         raise HTTPException(status_code=400, detail=detalhe_erro(f"Não foi possível desfazer {texto} da OS.", resposta))
     if etapa == "finalizacao":
         campo_db.executar("UPDATE registros_os SET finalizado_em = NULL WHERE op_pk = ?", payload.op_os_pk)
+        if estoque.estornar_os(payload.op_os_pk):
+            depois.add_task(estoque.processar, ctx.controllr)
     registrar_auditoria(request, ctx.session, acao, {**_alvo_os(ticket_pk, payload), **cliente})
     return {"success": True, "results": resposta.results}

@@ -183,12 +183,12 @@ export const MATERIAIS: MaterialPadrao[] = [
   { nome: 'ONU', detalhe: '', unidade: '', passo: 1 },
 ]
 
-export function mudarQuantidade(itens: ItemMaterial[], nome: string, unidade: string, soma: number): ItemMaterial[] {
+export function mudarQuantidade(itens: ItemMaterial[], nome: string, unidade: string, soma: number, produto?: number): ItemMaterial[] {
   const atual = itens.find((i) => i.nome === nome)
   const quantidade = Math.max(0, (atual?.quantidade ?? 0) + soma)
   if (quantidade === 0) return itens.filter((i) => i !== atual)
   if (atual) return itens.map((i) => (i === atual ? { ...i, quantidade } : i))
-  return [...itens, { nome, quantidade, unidade }]
+  return [...itens, { nome, quantidade, unidade, ...(produto ? { product_pk: produto } : {}) }]
 }
 
 export function textoMaterial(itens: ItemMaterial[]): string {

@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import type { IconType } from 'react-icons'
-import { LuArrowRight, LuBan, LuBanknote, LuCamera, LuClipboardList, LuGauge, LuHandHelping, LuUnplug, LuWrench, LuX, LuDownload, LuFolderInput, LuFolderPlus, LuUpload, LuCircleX, LuClipboardCheck, LuFileSearch, LuLink, LuLocateFixed, LuLogIn, LuMapPin, LuMapPinOff, LuMapPinPlus, LuNetwork, LuPencil, LuPhone, LuPlay, LuRotateCcw, LuRotateCw, LuRouter, LuShieldCheck, LuStickyNote, LuTrash2, LuUndo2, LuWifi } from 'react-icons/lu'
+import { LuArrowRight, LuBan, LuBanknote, LuCamera, LuClipboardList, LuGauge, LuHandHelping, LuUnplug, LuWrench, LuX, LuDownload, LuFolderInput, LuFolderPlus, LuUpload, LuCircleX, LuClipboardCheck, LuFileSearch, LuLink, LuLocateFixed, LuLogIn, LuMapPin, LuMapPinOff, LuMapPinPlus, LuNetwork, LuPackage, LuPencil, LuPhone, LuPlay, LuRotateCcw, LuRotateCw, LuRouter, LuShieldCheck, LuStickyNote, LuTrash2, LuUndo2, LuWifi } from 'react-icons/lu'
 import { ApiError, listarAuditoria, type CampoFiltroAuditoria, type EventoAuditoria, type ProblemaAuditoria } from '../api/client'
 import { Link } from 'react-router-dom'
 import EstadoErro from '../components/EstadoErro'
@@ -280,6 +280,11 @@ const ACOES: { valor: string; rotulo: string; icone: IconType; cor: string }[] =
   { valor: 'campo.preventiva_agendar', rotulo: 'Agendou preventiva', icone: LuShieldCheck, cor: CORES.ferramentas },
   { valor: 'campo.preventiva_concluir', rotulo: 'Concluiu preventiva', icone: LuShieldCheck, cor: CORES.sucesso },
   { valor: 'campo.preventiva_cancelar', rotulo: 'Cancelou preventiva', icone: LuShieldCheck, cor: CORES.erro },
+  { valor: 'estoque.pedir', rotulo: 'Pediu material', icone: LuPackage, cor: CORES.ferramentas },
+  { valor: 'estoque.cancelar_pedido', rotulo: 'Cancelou pedido de material', icone: LuPackage, cor: CORES.erro },
+  { valor: 'estoque.abastecer', rotulo: 'Abasteceu técnico', icone: LuPackage, cor: CORES.sucesso },
+  { valor: 'estoque.recusar', rotulo: 'Recusou pedido de material', icone: LuPackage, cor: CORES.erro },
+  { valor: 'estoque.vincular', rotulo: 'Mudou depósito do técnico', icone: LuPackage, cor: CORES.ferramentas },
   { valor: 'falha', rotulo: 'Ação recusada', icone: LuBan, cor: CORES.erro },
 ]
 const POR_ACAO = Object.fromEntries(ACOES.map((a) => [a.valor, a]))

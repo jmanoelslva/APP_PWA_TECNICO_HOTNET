@@ -7,6 +7,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Meu estoque** (Ferramentas): saldo do depósito do técnico no Controllr, item acabando e pedido de material.
+- **Setor de estoque** (permissão nova, fechada por padrão): pedidos, abastecimento por transferência entre depósitos, depósito e consumo de cada técnico, baixas não lançadas.
+- **Material usado** na OS lista o estoque do técnico e dá baixa no Controllr ao finalizar, com ou sem saldo; desfazer a finalização devolve o material. Técnico sem depósito segue com a lista padrão.
+
 ## [1.49.0] - 2026-12-24
 
 ### Adicionado

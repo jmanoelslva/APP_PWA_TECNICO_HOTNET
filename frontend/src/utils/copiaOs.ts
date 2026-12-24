@@ -2,6 +2,7 @@
 
 import { buscarCpe, buscarDetalheCliente, type EnderecoDto, type OrdemServicoDto } from '../api/client'
 import { escolherEndereco } from './dadosDaOs'
+import { atualizarEstoque } from './estoque'
 import { osDoDia, telefonesDoCliente } from './minhasOs'
 
 const CHAVE = 'hotnet-os-copia'
@@ -60,6 +61,7 @@ export function apagarCopiaOs(): void {
 export async function guardarOsDoDia(todas: OrdemServicoDto[], usuario: string | undefined): Promise<void> {
   const dono = usuario?.trim().toLowerCase()
   if (!dono) return
+  void atualizarEstoque(dono)
   const minhaSessao = sessao
   const minhas = todas.filter((os) => os.staff_username?.trim().toLowerCase() === dono)
   // As de hoje primeiro: atraso antigo não ocupa o lugar delas.

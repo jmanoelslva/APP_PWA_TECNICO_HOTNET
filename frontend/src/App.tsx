@@ -41,6 +41,8 @@ const PotenciaPortas = lazy(() => import('./pages/campo/PotenciaPortas'))
 const SinalPiorando = lazy(() => import('./pages/campo/SinalPiorando'))
 const Preventivas = lazy(() => import('./pages/campo/Preventivas'))
 const PreventivaDetalhe = lazy(() => import('./pages/campo/PreventivaDetalhe'))
+const MeuEstoque = lazy(() => import('./pages/campo/MeuEstoque'))
+const SetorEstoque = lazy(() => import('./pages/campo/SetorEstoque'))
 const Indicadores = lazy(() => import('./pages/campo/Indicadores'))
 const RotaDoDia = lazy(() => import('./pages/os/RotaDoDia'))
 const Conferir = lazy(() => import('./pages/os/Conferir'))
@@ -81,6 +83,8 @@ const ROTAS: { path: string; Tela: ComponentType; acao?: AcaoPermissao; comCopia
   { path: '/preventivas', Tela: Preventivas, acao: 'tela_sinal' },
   { path: '/preventivas/detalhe', Tela: PreventivaDetalhe, acao: 'tela_sinal' },
   { path: '/indicadores', Tela: Indicadores },
+  { path: '/estoque', Tela: MeuEstoque },
+  { path: '/estoque/setor', Tela: SetorEstoque, acao: 'estoque_gerir' },
   { path: '/financeiro', Tela: Financeiro, acao: 'fin_ver' },
 ]
 

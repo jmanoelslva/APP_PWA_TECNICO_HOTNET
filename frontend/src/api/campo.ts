@@ -37,6 +37,8 @@ export interface ItemMaterial {
   quantidade: number
   unidade: string
   codigo?: string | null
+  // Produto do estoque do técnico; ausente = item digitado.
+  product_pk?: number | null
 }
 
 export interface RegistroOs {

@@ -7,6 +7,7 @@ import { limparAtendimento } from '../utils/atendimento'
 import { SessionContext, type TecnicoLogado } from './session-context'
 import { lembrarNome } from '../utils/nomeTecnico'
 import { apagarCopiaOs } from '../utils/copiaOs'
+import { apagarCopiaEstoque } from '../utils/estoque'
 import { definirDonoFila } from '../utils/filaAnexos'
 import { definirDonoEtapas } from '../utils/filaEtapas'
 import { esquecerProjetoRede } from '../hooks/useProjetoRede'
@@ -56,6 +57,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (expirou) {
           esquecerProjetoRede()
           apagarCopiaOs()
+          apagarCopiaEstoque()
         }
         setSemConexao(!expirou)
       })
@@ -109,6 +111,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       limparRecentes()
       limparAtendimento()
       apagarCopiaOs()
+      apagarCopiaEstoque()
       esquecerProjetoRede()
       setLogado(false)
       setTecnico(null)

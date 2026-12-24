@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { IconType } from 'react-icons'
-import { LuArchive, LuCalculator, LuChartColumn, LuChevronRight, LuCopy, LuExternalLink, LuFileSearch, LuGauge, LuGlobe, LuHammer, LuHardDriveDownload, LuNetwork, LuRadar, LuScrollText, LuShieldCheck, LuTimer, LuTrendingDown, LuUnplug, LuZap } from 'react-icons/lu'
+import { LuArchive, LuCalculator, LuChartColumn, LuChevronRight, LuCopy, LuExternalLink, LuFileSearch, LuGauge, LuGlobe, LuHammer, LuHardDriveDownload, LuNetwork, LuPackage, LuRadar, LuScrollText, LuShieldCheck, LuTimer, LuTrendingDown, LuUnplug, LuWarehouse, LuZap } from 'react-icons/lu'
 import { acessoAuditoria, ApiError, consultarMeuIp, type MeuIpResponse } from '../api/client'
 import { usePermissao } from '../auth/usePermissao'
 import { useSessao } from '../auth/useSessao'
@@ -73,6 +73,8 @@ export default function Ferramentas() {
 
       {aba === 'campo' && (
         <ul className="ferramentas-lista">
+          <ItemInterno para="/estoque" Icone={LuPackage} nome="Meu estoque" descricao="Saldo e pedido de material" />
+          {pode('estoque_gerir') && <ItemInterno para="/estoque/setor" Icone={LuWarehouse} nome="Setor de estoque" descricao="Pedidos, saldo e abastecimento dos técnicos" />}
           <ItemInterno para="/ferramentas/potencia" Icone={LuCalculator} nome="Potência óptica" descricao="Sinal esperado, por cliente ou CTO" />
           {pode('tela_rede') && <ItemInterno para="/rompimentos" Icone={LuUnplug} nome="Rompimentos" descricao="Do ponto localizado ao reparo" />}
           {pode('tela_sinal') && <ItemInterno para="/sinal" Icone={LuTrendingDown} nome="Sinal piorando" descricao="CTOs e clientes com o sinal em queda" />}
