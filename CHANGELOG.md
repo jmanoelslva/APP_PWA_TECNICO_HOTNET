@@ -12,6 +12,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Foto da câmera com carimbo:** número da OS, data, hora (HH:mm:ss) e coordenadas do GPS com a precisão no rodapé da foto, no chamado e na aba Finalizar da OS. Sem GPS, o carimbo informa "Localização indisponível". Galeria e arquivo seguem sem carimbo.
 - **Chamado e aba Finalizar da OS:** botão para excluir mensagem ou anexo enviado pelo próprio técnico, com confirmação e só com o chamado aberto; o admin exclui de qualquer um. Nova ação em Permissões ("Excluir mensagem e anexo"), bloqueada até o admin liberar, e registro na Auditoria.
 
+### Alterado
+
+- **Rede óptica, rompimento pelo OTDR:** faixa provável destacada no mapa, conforme as reservas do cabo; leitura que passa do fim continua no cabo seguinte, escolhido pelo técnico; segunda leitura opcional (caixa identificada no traço ou medição pelo outro lado) para estreitar a faixa; aviso quando a metragem do nome difere do traçado; envio do local pelo WhatsApp. Distância aceita ponto de milhar ("1.234").
+
 ## [1.48.0] - 2026-12-24
 
 ### Adicionado
