@@ -21,9 +21,14 @@ it('mostra o IP mesmo sem a localização e avisa que não há IPv6', async () =
       <Ferramentas />
     </MemoryRouter>,
   )
-  expect(screen.queryByText('Administração')).toBeNull()
+  expect(screen.queryByRole('tab', { name: 'Admin' })).toBeNull()
+  fireEvent.click(screen.getByRole('tab', { name: 'Testes' }))
   fireEvent.click(screen.getByRole('button', { name: 'Consultar' }))
   expect(await screen.findByText('203.0.113.7')).toBeTruthy()
   expect(screen.getByText(/o serviço não respondeu/)).toBeTruthy()
   expect(screen.getByText('IPv6 não detectado nesta rede.')).toBeTruthy()
+  // Trocar de guia não perde o resultado.
+  fireEvent.click(screen.getByRole('tab', { name: 'Campo' }))
+  fireEvent.click(screen.getByRole('tab', { name: 'Testes' }))
+  expect(screen.getByText('203.0.113.7')).toBeTruthy()
 })

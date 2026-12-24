@@ -5,6 +5,7 @@ import { LuCalculator, LuChevronRight, LuCopy, LuExternalLink, LuFileSearch, LuG
 import { acessoAuditoria, ApiError, consultarMeuIp, type MeuIpResponse } from '../api/client'
 import { usePermissao } from '../auth/usePermissao'
 import { useSessao } from '../auth/useSessao'
+import Abas, { useAbaLembrada, type Aba } from '../components/Abas'
 import CabecalhoTela from '../components/CabecalhoTela'
 import { useCopiar } from '../hooks/useCopiar'
 import { CORES } from '../utils/cores'
@@ -32,6 +33,13 @@ const FERRAMENTAS: Ferramenta[] = [
   { nome: 'ISP Focus (IPv4)', descricao: 'tcp4.ispfocus.net.br', url: 'https://tcp4.ispfocus.net.br/', Icone: LuNetwork },
 ]
 
+type AbaFerramentas = 'campo' | 'testes' | 'admin'
+const ABAS: Aba<AbaFerramentas>[] = [
+  { chave: 'campo', rotulo: 'Campo' },
+  { chave: 'testes', rotulo: 'Testes' },
+  { chave: 'admin', rotulo: 'Admin' },
+]
+
 interface IpDaRede {
   versao: 'IPv4' | 'IPv6' | 'IP'
   ip: string
@@ -49,6 +57,9 @@ export default function Ferramentas() {
       .then((r) => setPodeAuditoria(r.permitido))
       .catch(() => setPodeAuditoria(false))
   }, [])
+  const veAdmin = podeAuditoria || admin
+  const [escolhida, setAba] = useAbaLembrada('aba-ferramentas', ABAS)
+  const aba = escolhida === 'admin' && !veAdmin ? 'campo' : escolhida
 
   return (
     <div className="ferramentas-tela tela-entrada">
@@ -58,43 +69,45 @@ export default function Ferramentas() {
         titulo="Ferramentas"
       />
 
-      <h2 className="ferramentas-grupo">Campo</h2>
-      <ul className="ferramentas-lista">
-        <ItemInterno para="/ferramentas/potencia" Icone={LuCalculator} nome="Potência óptica" descricao="Sinal esperado, por cliente ou CTO" />
-        {pode('firmwares') && (
-          <ItemInterno para="/ferramentas/firmwares" Icone={LuHardDriveDownload} nome="Firmwares" descricao="Arquivos para atualizar ONU, roteador e OLT" />
-        )}
-      </ul>
+      <Abas abas={veAdmin ? ABAS : ABAS.slice(0, 2)} ativa={aba} onEscolher={setAba} rotulo="Tipos de ferramenta" />
 
-      <h2 className="ferramentas-grupo">Testes de internet</h2>
-      <MeuIp />
-      <TesteConexao />
-      <ul className="ferramentas-lista">
-        {FERRAMENTAS.map((ferramenta) => (
-          <li key={ferramenta.url}>
-            <a href={ferramenta.url} target="_blank" rel="noreferrer" className="ferramentas-item">
-              <span className="ferramentas-item-icone">
-                <ferramenta.Icone size={22} />
-              </span>
-              <span className="ferramentas-item-texto">
-                <strong>{ferramenta.nome}</strong>
-                <span>{ferramenta.descricao}</span>
-              </span>
-              <LuExternalLink size={20} className="ferramentas-item-seta" />
-            </a>
-          </li>
-        ))}
-      </ul>
+      {aba === 'campo' && (
+        <ul className="ferramentas-lista">
+          <ItemInterno para="/ferramentas/potencia" Icone={LuCalculator} nome="Potência óptica" descricao="Sinal esperado, por cliente ou CTO" />
+          {pode('firmwares') && (
+            <ItemInterno para="/ferramentas/firmwares" Icone={LuHardDriveDownload} nome="Firmwares" descricao="Arquivos para atualizar ONU, roteador e OLT" />
+          )}
+        </ul>
+      )}
 
-      {(podeAuditoria || admin) && (
-        <>
-          <h2 className="ferramentas-grupo">Administração</h2>
-          <ul className="ferramentas-lista">
-            {podeAuditoria && <ItemInterno para="/auditoria" Icone={LuFileSearch} nome="Auditoria" descricao="Quem fez cada ação no app, e quando" />}
-            {admin && <ItemInterno para="/log-controllr" Icone={LuScrollText} nome="Log do Controllr" descricao="Quem fez cada ação no Controllr, e quando" />}
-            {admin && <ItemInterno para="/permissoes" Icone={LuShieldCheck} nome="Permissões" descricao="O que cada técnico vê e pode fazer no app" />}
-          </ul>
-        </>
+      {/* Oculta em vez de desmontar: o resultado do teste continua ao voltar. */}
+      <div hidden={aba !== 'testes'}>
+        <MeuIp />
+        <TesteConexao />
+        <ul className="ferramentas-lista">
+          {FERRAMENTAS.map((ferramenta) => (
+            <li key={ferramenta.url}>
+              <a href={ferramenta.url} target="_blank" rel="noreferrer" className="ferramentas-item">
+                <span className="ferramentas-item-icone">
+                  <ferramenta.Icone size={22} />
+                </span>
+                <span className="ferramentas-item-texto">
+                  <strong>{ferramenta.nome}</strong>
+                  <span>{ferramenta.descricao}</span>
+                </span>
+                <LuExternalLink size={20} className="ferramentas-item-seta" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {aba === 'admin' && (
+        <ul className="ferramentas-lista">
+          {podeAuditoria && <ItemInterno para="/auditoria" Icone={LuFileSearch} nome="Auditoria" descricao="Quem fez cada ação no app, e quando" />}
+          {admin && <ItemInterno para="/log-controllr" Icone={LuScrollText} nome="Log do Controllr" descricao="Quem fez cada ação no Controllr, e quando" />}
+          {admin && <ItemInterno para="/permissoes" Icone={LuShieldCheck} nome="Permissões" descricao="O que cada técnico vê e pode fazer no app" />}
+        </ul>
       )}
     </div>
   )
