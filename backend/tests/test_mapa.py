@@ -111,7 +111,9 @@ def _como(nome):
 
 def test_so_o_admin_troca_o_projeto_e_o_anterior_fica_guardado(tmp_path, monkeypatch):
     arquivo = tmp_path / "projeto.kmz"
-    arquivo.write_bytes(kmz())
+    # Gerado uma vez: o zip leva a hora, e outra chamada pode dar bytes diferentes.
+    original = kmz()
+    arquivo.write_bytes(original)
     monkeypatch.setattr(config, "MAPA_PROJETO_PATH", str(arquivo))
     monkeypatch.setattr(config, "ADMIN_USUARIOS", {"chefe"})
     eventos = []
@@ -121,13 +123,13 @@ def test_so_o_admin_troca_o_projeto_e_o_anterior_fica_guardado(tmp_path, monkeyp
         admin = _como("chefe")
         for ruim in (b"", b"PK quebrado", b"<kml/>", b"<!DOCTYPE x [<!ENTITY a 'b'>]><kml/>"):
             assert admin.put("/mapa/projeto", content=ruim).status_code == 400
-        assert arquivo.read_bytes() == kmz()
+        assert arquivo.read_bytes() == original
         assert admin.put("/mapa/projeto", content=kmz(KML_DESCRICAO)).json() == {"success": True, "itens": 2}
         lido = admin.get("/mapa/projeto").json()
     finally:
         app.dependency_overrides.clear()
     assert {i["nome"] for i in lido["results"]} == {"OLT", "BDI-BKB-06FO-30M"} and lido["atualizado_em"]
-    assert (tmp_path / "projeto.kmz.anterior").read_bytes() == kmz()
+    assert (tmp_path / "projeto.kmz.anterior").read_bytes() == original
     assert eventos == [("mapa.projeto", 2)]
 
 
