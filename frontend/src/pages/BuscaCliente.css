@@ -8,74 +8,11 @@
   margin-bottom: 20px;
 }
 
-.busca-cliente-erro,
-.busca-cliente-mais {
+.busca-cliente-erro {
   margin: 10px 2px 0;
   font-size: 13px;
-  color: var(--cor-texto-secundario);
-}
-
-.busca-cliente-erro {
   color: var(--cor-erro);
   font-weight: 600;
-}
-
-.busca-cliente-grupo {
-  margin-bottom: 20px;
-}
-
-.busca-cliente-grupo h2 {
-  margin: 0 0 8px 2px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--cor-texto-secundario);
-}
-
-.busca-cliente-grupo h2 b {
-  color: var(--cor-texto);
-}
-
-/* Um cartão por grupo, linhas separadas por um fio. */
-.busca-cliente-lista {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  background: var(--cor-superficie);
-  border-radius: 16px;
-  box-shadow: var(--sombra-card);
-}
-
-.busca-cliente-lista li + li {
-  border-top: 1px solid var(--cor-borda-suave);
-}
-
-.busca-cliente-link {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 60px;
-  padding: 8px 16px;
-  color: var(--cor-texto);
-  font-size: 15px;
-  text-decoration: none;
-}
-
-.busca-cliente-link:focus-visible {
-  outline: 3px solid var(--cor-primaria);
-  outline-offset: -3px;
-}
-
-.busca-cliente-link svg {
-  flex-shrink: 0;
-}
-
-.busca-cliente-link .item-duas-linhas {
-  flex: 1;
-}
-
-.busca-cliente-seta {
-  color: var(--cor-texto-terciario);
 }
 
 .busca-cliente-carregando {

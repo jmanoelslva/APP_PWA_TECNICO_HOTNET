@@ -195,6 +195,7 @@
 }
 
 .home-combobox-vazio {
+  margin: 0;
   padding: 12px;
   font-size: 14px;
   color: var(--cor-texto-terciario);

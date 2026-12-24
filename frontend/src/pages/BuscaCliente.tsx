@@ -1,50 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import type { IconType } from 'react-icons'
-import { LuCable, LuChevronRight, LuUser, LuUsers, LuWifi } from 'react-icons/lu'
+import { useSearchParams } from 'react-router-dom'
+import { LuUser, LuUsers } from 'react-icons/lu'
 import CabecalhoTela from '../components/CabecalhoTela'
 import CampoBusca from '../components/CampoBusca'
 import EstadoVazio from '../components/EstadoVazio'
+import GruposBusca, { GrupoBusca } from '../components/GruposBusca'
 import LeitorCodigoBarras from '../components/LeitorCodigoBarras'
 import Skeleton from '../components/Skeleton'
 import { useBuscaUnica } from '../hooks/useBuscaUnica'
 import { lerRecentes, limparRecentes, type ClienteRecente } from '../utils/buscaUnica'
 import { CORES } from '../utils/cores'
-import { detalheCliente, detalheConexao, detalheOnu, nomeDoResultado } from '../utils/linhasBusca'
 import './Home.css'
 import './BuscaCliente.css'
-
-interface Linha {
-  chave: string
-  para: string
-  titulo: string
-  detalhe?: string
-}
-
-function Grupo({ titulo, quantidade, icone: Icone, cor, linhas }: { titulo: string; quantidade?: string; icone: IconType; cor: string; linhas: Linha[] }) {
-  if (linhas.length === 0) return null
-  return (
-    <section className="busca-cliente-grupo">
-      <h2>
-        {titulo} {quantidade && <b>{quantidade}</b>}
-      </h2>
-      <ul className="busca-cliente-lista">
-        {linhas.map((linha) => (
-          <li key={linha.chave}>
-            <Link to={linha.para} className="busca-cliente-link" viewTransition>
-              <Icone size={20} style={{ color: cor }} aria-hidden="true" />
-              <span className="item-duas-linhas">
-                <strong>{linha.titulo}</strong>
-                {linha.detalhe && <small>{linha.detalhe}</small>}
-              </span>
-              <LuChevronRight size={20} className="busca-cliente-seta" aria-hidden="true" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
 
 /** Busca completa (Enter no Início). Termo em ?busca=. */
 export default function BuscaCliente() {
@@ -91,11 +58,6 @@ export default function BuscaCliente() {
             {mensagem}
           </p>
         )}
-        {!buscando && mais && (
-          <p className="busca-cliente-mais" role="status">
-            Mais de {clientes.length} clientes. Digite o sobrenome, o CPF ou o contrato.
-          </p>
-        )}
       </form>
 
       {buscando && (
@@ -121,7 +83,7 @@ export default function BuscaCliente() {
           >
             Limpar
           </button>
-          <Grupo
+          <GrupoBusca
             titulo="Abertos por último"
             icone={LuUser}
             cor={CORES.cliente}
@@ -134,46 +96,7 @@ export default function BuscaCliente() {
         <EstadoVazio icone={LuUsers} titulo="Nada encontrado" subtitulo="Confira os dados e tente novamente." />
       )}
 
-      {!buscando && (
-        <>
-          <Grupo
-            titulo="Clientes"
-            quantidade={`${clientes.length}${mais ? '+' : ''}`}
-            icone={LuUser}
-            cor={CORES.cliente}
-            linhas={clientes.map((r) => ({
-              chave: String(r.client_pk),
-              para: `/clientes/${r.client_pk}`,
-              titulo: nomeDoResultado(r),
-              detalhe: detalheCliente(r, true),
-            }))}
-          />
-          <Grupo
-            titulo="Conexões PPPoE"
-            quantidade={String(conexoes.length)}
-            icone={LuWifi}
-            cor={CORES.conexao}
-            linhas={conexoes.map((cpe) => ({
-              chave: String(cpe.pk),
-              para: `/conexao?cpe_pk=${cpe.pk}`,
-              titulo: cpe.username ?? `Conexão #${cpe.pk}`,
-              detalhe: detalheConexao(cpe),
-            }))}
-          />
-          <Grupo
-            titulo="ONU"
-            quantidade={String(onus.length)}
-            icone={LuCable}
-            cor={CORES.onu}
-            linhas={onus.map((onu) => ({
-              chave: String(onu.pk),
-              para: `/onu?serial=${encodeURIComponent(onu.sn ?? '')}`,
-              titulo: onu.sn ?? `ONU #${onu.pk}`,
-              detalhe: detalheOnu(onu),
-            }))}
-          />
-        </>
-      )}
+      {!buscando && <GruposBusca clientes={clientes} conexoes={conexoes} onus={onus} mais={mais} />}
 
       {lendoCodigo && (
         <LeitorCodigoBarras

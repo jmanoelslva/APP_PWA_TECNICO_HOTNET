@@ -11,7 +11,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 - **Código:** cerca de 800 linhas sem uso retiradas, sem mudança nas telas; saíram as chamadas do cliente do Controllr que o app não usava, entre elas criar cliente e contrato.
 
-- **Buscar:** resultados em cartões por grupo, em ordem alfabética, com leitor de código; avisa quando há mais de 15 clientes com o nome.
+- **Buscar e lista do Início:** resultados por grupo, clientes primeiro, em ordem alfabética, com leitor de código; avisa quando há mais de 15 clientes com o nome.
 - **Lista de OS:** filtros em uma linha, dia da semana e tempo parado em cada data; o cartão abre também pelo teclado e pelo leitor de tela.
 - **OS:** mesmo título e mesmo selo da lista; a aba "Acesso" passa a "Conexão".
 - **Chamado:** mostra quem escreveu, separa por dia e põe as mensagens do técnico à direita; explica quando está fechado ou não carregou.

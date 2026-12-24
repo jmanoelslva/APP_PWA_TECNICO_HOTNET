@@ -3,15 +3,12 @@ import { Link, useNavigate } from 'react-router-dom'
 import { nomeExibicao } from '../utils/nomeTecnico'
 import { limparRascunhosFinalizacao } from '../utils/rascunhoFinalizacao'
 import {
-  LuCable,
   LuCalendarClock,
   LuChevronRight,
   LuHammer,
   LuMap,
   LuServer,
-  LuUser,
   LuWaypoints,
-  LuWifi,
   LuWifiOff,
 } from 'react-icons/lu'
 // Atalhos com ícones Lucide, iguais aos da barra de baixo.
@@ -23,7 +20,7 @@ import { useColetorOlt } from '../hooks/useColetorOlt'
 import { suspenderAvisos, useAvisos } from '../hooks/useAvisos'
 import { useBuscaUnica } from '../hooks/useBuscaUnica'
 import CampoBusca from '../components/CampoBusca'
-import { detalheCliente, detalheConexao, detalheOnu, nomeDoResultado } from '../utils/linhasBusca'
+import GruposBusca from '../components/GruposBusca'
 import ModalInstalarIos from '../components/ModalInstalarIos'
 import FolhaPermitirLocalizacao from '../components/FolhaPermitirLocalizacao'
 import ModalConfirmarLogout from '../components/ModalConfirmarLogout'
@@ -207,73 +204,14 @@ export default function Home() {
               onLer={() => setLendoCodigo(true)}
             />
             {listaAberta && busca.trim().length >= 2 && (
-              <ul className="home-combobox-lista">
-                {buscando && <li className="home-combobox-vazio">Buscando…</li>}
-                {!buscando && totalBusca === 0 && (
-                  <li className="home-combobox-vazio">{erroBusca ?? 'Nada encontrado.'}</li>
+              // Tocar não tira o foco do campo: a lista fecharia antes de abrir o resultado.
+              <div className="home-combobox-lista" onMouseDown={(e) => e.preventDefault()}>
+                {buscando && <p className="home-combobox-vazio">Buscando…</p>}
+                {!buscando && (erroBusca || totalBusca === 0) && (
+                  <p className="home-combobox-vazio">{erroBusca ?? 'Nada encontrado.'}</p>
                 )}
-                {!buscando &&
-                  onusBusca.map((onu) => (
-                    <li key={`onu-${onu.pk}`}>
-                      <button
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          setListaAberta(false)
-                          navigate(`/onu?serial=${encodeURIComponent(onu.sn ?? '')}`, { viewTransition: true })
-                        }}
-                      >
-                        <LuCable size={20} style={{ color: CORES.onu }} aria-label="ONU" />
-                        <span className="item-duas-linhas">
-                          <strong>{onu.sn ?? `ONU #${onu.pk}`}</strong>
-                          <small>{detalheOnu(onu)}</small>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                {!buscando &&
-                  conexoesBusca.map((cpe) => (
-                    <li key={`cpe-${cpe.pk}`}>
-                      <button
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          setListaAberta(false)
-                          navigate(`/conexao?cpe_pk=${cpe.pk}`, { viewTransition: true })
-                        }}
-                      >
-                        <LuWifi size={20} style={{ color: CORES.conexao }} aria-label="PPPoE" />
-                        <span className="item-duas-linhas">
-                          <strong>{cpe.username ?? `Conexão #${cpe.pk}`}</strong>
-                          <small>{detalheConexao(cpe)}</small>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                {!buscando &&
-                  resultadosBusca.map((resultado) => (
-                    <li key={resultado.client_pk}>
-                      <button
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          setListaAberta(false)
-                          navigate(`/clientes/${resultado.client_pk}`, { viewTransition: true })
-                        }}
-                      >
-                        <LuUser size={20} style={{ color: CORES.cliente }} aria-label="Cliente" />
-                        <span className="item-duas-linhas">
-                          <strong>{nomeDoResultado(resultado)}</strong>
-                          <small>{detalheCliente(resultado)}</small>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                {!buscando && maisClientes && (
-                  <li className="home-combobox-vazio">Mais de {resultadosBusca.length} clientes. Digite o sobrenome, o CPF ou o contrato.</li>
-                )}
-                {!buscando && erroBusca && totalBusca > 0 && <li className="home-combobox-vazio">{erroBusca}</li>}
-              </ul>
+                {!buscando && <GruposBusca clientes={resultadosBusca} conexoes={conexoesBusca} onus={onusBusca} mais={maisClientes} />}
+              </div>
             )}
           </form>
 
