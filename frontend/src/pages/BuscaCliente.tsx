@@ -85,6 +85,7 @@ export default function BuscaCliente() {
           </button>
           <GrupoBusca
             titulo="Abertos por último"
+            contar={false}
             icone={LuUser}
             cor={CORES.cliente}
             linhas={recentes.map((c) => ({ chave: String(c.pk), para: `/clientes/${c.pk}`, titulo: c.nome }))}

@@ -6,7 +6,13 @@ import { itensDoProjeto } from '../hooks/useProjetoRede'
 import { caminhoDaCto, caminhoDoCliente, camposSemDado, type CaminhoLido } from '../utils/caminhoOptico'
 import { detectarTipoBusca } from '../utils/formatacao'
 import { nomeCombina } from '../utils/projetoRede'
+import { CORES } from '../utils/cores'
+import { linhaCto } from '../utils/linhasBusca'
+import { GrupoBusca, ListaBusca } from './GruposBusca'
 import '../pages/Conexao.css'
+
+const QTD_CTOS = 5
+const QTD_CONEXOES = 20
 
 interface Conexao {
   pk: number
@@ -52,10 +58,10 @@ export default function PreencherCaminho({ aoPreencher }: { aoPreencher: (caminh
           for (const c of lista) if (c.cpe_pk && c.cpe_username) achadas.set(c.cpe_pk, { pk: c.cpe_pk, usuario: c.cpe_username, cliente: cliente.client_complete_name ?? '' })
         }
       }
-      setCtos(dps.status === 'fulfilled' ? dps.value.filter((d) => nomeCombina(d.name, termo)).slice(0, 5) : [])
+      setCtos(dps.status === 'fulfilled' ? dps.value.filter((d) => nomeCombina(d.name, termo)) : [])
       // PPPoE idêntico primeiro: um trecho dele pode estar em outros usuários.
       const identico = (c: Conexao) => Number(c.usuario.toLowerCase() === termo.toLowerCase())
-      setConexoes([...achadas.values()].sort((a, b) => identico(b) - identico(a)).slice(0, 20))
+      setConexoes([...achadas.values()].sort((a, b) => identico(b) - identico(a)))
       setFalhou([dps, clientes, cpes].some((r) => r.status === 'rejected'))
       setBuscando(false)
     }, 350)
@@ -104,46 +110,38 @@ export default function PreencherCaminho({ aoPreencher }: { aoPreencher: (caminh
           />
         </label>
         {aberta && busca.trim().length >= 2 && (
-          <ul className="conexao-combobox-lista">
-            {buscando && <li className="conexao-combobox-vazio">Buscando…</li>}
-            {ctos.map((dp) => (
-              <li key={`cto-${dp.pk}`}>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => escolher(dp.name, async () => ({ detalhe: `Dados da ${dp.name}`, caminho: await caminhoDaCto(dp, projeto()), comSinal: false }))}
-                >
-                  <LuBox size={20} aria-hidden />
-                  <span className="item-duas-linhas">
-                    <strong>{dp.name}</strong>
-                    <small>CTO</small>
-                  </span>
-                </button>
-              </li>
-            ))}
-            {conexoes.map((c) => (
-              <li key={c.pk}>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() =>
-                    escolher(c.usuario, async () => {
-                      const { cto, caminho } = await caminhoDoCliente(c.pk, projeto())
-                      return { detalhe: `Dados de ${c.usuario}, ${cto ? `na ${cto}` : 'sem CTO gravada'}`, caminho, comSinal: true }
-                    })
-                  }
-                >
-                  <LuWifi size={20} aria-hidden />
-                  <span className="item-duas-linhas">
-                    <strong>{c.cliente || c.usuario}</strong>
-                    <small>{c.usuario}</small>
-                  </span>
-                </button>
-              </li>
-            ))}
-            {!buscando && ctos.length + conexoes.length === 0 && !falhou && <li className="conexao-combobox-vazio">Nada encontrado.</li>}
-            {!buscando && falhou && <li className="conexao-combobox-vazio">Parte da busca não respondeu. Tente novamente.</li>}
-          </ul>
+          <ListaBusca>
+            {buscando && <p className="lista-busca-aviso">Buscando…</p>}
+            <GrupoBusca
+              titulo="CTOs"
+              icone={LuBox}
+              cor={CORES.conexao}
+              limite={QTD_CTOS}
+              linhas={ctos.map((dp) => ({
+                ...linhaCto(dp),
+                aoTocar: () =>
+                  void escolher(dp.name, async () => ({ detalhe: `Dados da ${dp.name}`, caminho: await caminhoDaCto(dp, projeto()), comSinal: false })),
+              }))}
+            />
+            <GrupoBusca
+              titulo="Conexões PPPoE"
+              icone={LuWifi}
+              cor={CORES.conexao}
+              limite={QTD_CONEXOES}
+              linhas={conexoes.map((c) => ({
+                chave: `cpe-${c.pk}`,
+                titulo: c.usuario,
+                detalhe: c.cliente,
+                aoTocar: () =>
+                  void escolher(c.usuario, async () => {
+                    const { cto, caminho } = await caminhoDoCliente(c.pk, projeto())
+                    return { detalhe: `Dados de ${c.usuario}, ${cto ? `na ${cto}` : 'sem CTO gravada'}`, caminho, comSinal: true }
+                  }),
+              }))}
+            />
+            {!buscando && ctos.length + conexoes.length === 0 && !falhou && <p className="lista-busca-aviso">Nada encontrado.</p>}
+            {!buscando && falhou && <p className="lista-busca-aviso">Parte da busca não respondeu. Tente novamente.</p>}
+          </ListaBusca>
         )}
       </div>
       <p className={`potencia-aviso${situacao?.erro ? ' potencia-aviso-ruim' : ''}`} aria-live="polite" aria-busy={situacao?.lendo}>

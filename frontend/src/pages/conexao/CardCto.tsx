@@ -1,8 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useVoltarParaOs } from '../../hooks/useVoltarParaOs'
-import { LuLocateFixed, LuSave, LuX } from 'react-icons/lu'
+import { LuLocateFixed, LuMapPin, LuSave, LuX } from 'react-icons/lu'
 import { ApiError, atualizarDetalhesCpe, type CpeDto, type DpDto } from '../../api/client'
+import { GrupoBusca, ListaBusca } from '../../components/GruposBusca'
+import { CORES } from '../../utils/cores'
+import { linhaCto } from '../../utils/linhasBusca'
 import { useToast } from '../../components/Toast/useToast'
 import {
   distanciaMetros,
@@ -275,35 +278,24 @@ export default function CardCto({
           </span>
         )}
         {dpListaAberta && (
-          <ul className="conexao-combobox-lista">
-            {dpsFiltradas.length === 0 && <li className="conexao-combobox-vazio">Nenhuma CTO encontrada.</li>}
-            {dpsFiltradas.map((dp) => (
-              <li key={dp.pk}>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    ;(document.activeElement as HTMLElement | null)?.blur()
-                    setDpPk(String(dp.pk))
-                    setDpBusca(dp.name)
-                    setRetirarCto(false)
-                    setDpListaAberta(false)
-                  }}
-                >
-                  {dp.name}
-                  {dp.ativos != null && dp.limite != null && (
-                    <span className="conexao-combobox-distancia">
-                      {' '}
-                      ({dp.ativos}/{dp.limite})
-                    </span>
-                  )}
-                  {dp.distanciaM != null && (
-                    <span className="conexao-combobox-distancia"> — {formatarDistancia(dp.distanciaM)}</span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <ListaBusca>
+            {dpsFiltradas.length === 0 && <p className="lista-busca-aviso">Nenhuma CTO encontrada.</p>}
+            <GrupoBusca
+              titulo="CTOs"
+              icone={LuMapPin}
+              cor={CORES.conexao}
+              linhas={dpsFiltradas.map((dp) => ({
+                ...linhaCto(dp, dp.distanciaM != null && formatarDistancia(dp.distanciaM)),
+                aoTocar: () => {
+                  ;(document.activeElement as HTMLElement | null)?.blur()
+                  setDpPk(String(dp.pk))
+                  setDpBusca(dp.name)
+                  setRetirarCto(false)
+                  setDpListaAberta(false)
+                },
+              }))}
+            />
+          </ListaBusca>
         )}
       </div>
       {retirarCto && !!cpe.dp_pk && (

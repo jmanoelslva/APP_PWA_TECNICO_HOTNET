@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { LuCable, LuChevronRight, LuUser, LuWifi, LuX } from 'react-icons/lu'
+import { LuCable, LuUser, LuWifi, LuX } from 'react-icons/lu'
 import {
   ApiError,
   associarClienteOnu,
@@ -10,8 +10,11 @@ import {
   type CpeDto,
   type OnuDto,
 } from '../../api/client'
+import { AvisoMaisClientes, GrupoBusca } from '../../components/GruposBusca'
+import { CORES } from '../../utils/cores'
+import { linhaCliente, linhaConexao } from '../../utils/linhasBusca'
 import { useToast } from '../../components/Toast/useToast'
-import { detectarTipoBusca, formatarDocumento } from '../../utils/formatacao'
+import { detectarTipoBusca } from '../../utils/formatacao'
 import { useFecharComVoltar } from '../../hooks/useFecharComVoltar'
 
 /** Conexão achada pelo login PPPoE no formato da lista de conexões do cliente. */
@@ -42,6 +45,7 @@ export default function ModalRegistrarCliente({
   useFecharComVoltar(true, onFechar)
   const [busca, setBusca] = useState('')
   const [clientes, setClientes] = useState<BuscaClienteResultado[]>([])
+  const [maisClientes, setMaisClientes] = useState(false)
   const [conexoes, setConexoes] = useState<CpeDto[]>([])
   const [buscando, setBuscando] = useState(false)
   const [jaBuscou, setJaBuscou] = useState(false)
@@ -52,7 +56,7 @@ export default function ModalRegistrarCliente({
   const [associando, setAssociando] = useState(false)
   // Campo com foco = teclado aberto: mostra a dica "toque em Buscar".
   const [digitando, setDigitando] = useState(false)
-  const listaRef = useRef<HTMLUListElement>(null)
+  const listaRef = useRef<HTMLDivElement>(null)
   const { toast } = useToast()
 
   const pppoeDaOnu = onu.wancfg_pppoe_username?.trim()
@@ -79,6 +83,7 @@ export default function ModalRegistrarCliente({
         .then(([achadosClientes, achadasConexoes]) => {
           if (cancelado) return
           setClientes(achadosClientes.status === 'fulfilled' ? achadosClientes.value.results : [])
+          setMaisClientes(achadosClientes.status === 'fulfilled' && !!achadosClientes.value.mais)
           setConexoes(
             achadasConexoes.status === 'fulfilled'
               ? achadasConexoes.value.results.filter((cpe) => cpe.pk && cpe.client_pk)
@@ -238,58 +243,35 @@ export default function ModalRegistrarCliente({
                 </span>
               </button>
             )}
-            <ul ref={listaRef} className="onu-modal-lista registrar-lista" aria-label="Resultados">
-              {buscando && <li className="onu-combobox-vazio">Buscando…</li>}
+            <div ref={listaRef} className="registrar-lista" role="group" aria-label="Resultados">
+              {buscando && <p className="lista-busca-aviso">Buscando…</p>}
               {!buscando && jaBuscou && clientes.length === 0 && conexoes.length === 0 && (
-                <li className="onu-combobox-vazio">
+                <p className="lista-busca-aviso">
                   {falhou ? 'Não foi possível consultar. Tente novamente.' : 'Nada encontrado. Confira o nome, CPF, contrato ou PPPoE.'}
-                </li>
+                </p>
               )}
               {!buscando && falhou && clientes.length + conexoes.length > 0 && (
-                <li className="onu-combobox-vazio">Parte da busca não respondeu.</li>
+                <p className="lista-busca-aviso">Parte da busca não respondeu.</p>
               )}
-              {!buscando && conexoes.length > 0 && (
-                <li className="registrar-grupo">Conexões (PPPoE) · {conexoes.length}</li>
+              {!buscando && (
+                <>
+                  {maisClientes && <AvisoMaisClientes quantidade={clientes.length} />}
+                  <GrupoBusca
+                    titulo="Clientes"
+                    icone={LuUser}
+                    cor={CORES.cliente}
+                    mais={maisClientes}
+                    linhas={clientes.map((resultado) => ({ ...linhaCliente(resultado), aoTocar: () => escolherCliente(resultado) }))}
+                  />
+                  <GrupoBusca
+                    titulo="Conexões PPPoE"
+                    icone={LuWifi}
+                    cor={CORES.conexao}
+                    linhas={conexoes.map((cpe) => ({ ...linhaConexao(cpe), aoTocar: () => escolherConexao(cpe) }))}
+                  />
+                </>
               )}
-              {!buscando &&
-                conexoes.map((cpe) => (
-                  <li key={`cpe-${cpe.pk}`}>
-                    <button type="button" onClick={() => escolherConexao(cpe)}>
-                      <LuWifi size={20} aria-hidden />
-                      <span className="item-duas-linhas">
-                        <strong>{cpe.username}</strong>
-                        <small>
-                          {[cpe.client_complete_name, cpe.contract_number != null && `Contrato ${cpe.contract_number}`]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </small>
-                      </span>
-                      <LuChevronRight size={18} aria-hidden className="registrar-seta" />
-                    </button>
-                  </li>
-                ))}
-              {!buscando && clientes.length > 0 && <li className="registrar-grupo">Clientes · {clientes.length}</li>}
-              {!buscando &&
-                clientes.map((resultado) => (
-                  <li key={resultado.client_pk}>
-                    <button type="button" onClick={() => escolherCliente(resultado)}>
-                      <LuUser size={20} aria-hidden />
-                      <span className="item-duas-linhas">
-                        <strong>{resultado.cliente.client_complete_name ?? `Cliente #${resultado.client_pk}`}</strong>
-                        <small>
-                          {[
-                            resultado.cliente.client_doc1 && formatarDocumento(resultado.cliente.client_doc1),
-                            resultado.cpes.length === 1 ? '1 conexão' : `${resultado.cpes.length} conexões`,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </small>
-                      </span>
-                      <LuChevronRight size={18} aria-hidden className="registrar-seta" />
-                    </button>
-                  </li>
-                ))}
-            </ul>
+            </div>
             {digitando && !buscando && clientes.length + conexoes.length > 0 && (
               <p className="registrar-dica">
                 {clientes.length + conexoes.length === 1 ? '1 resultado' : `${clientes.length + conexoes.length} resultados`} · toque em{' '}
@@ -307,28 +289,25 @@ export default function ModalRegistrarCliente({
             {selecionado.cpes.length === 0 ? (
               <p className="onu-modal-texto">Este cliente não tem nenhuma conexão (PPPoE) cadastrada.</p>
             ) : (
-              <ul className="onu-modal-lista registrar-lista">
-                {selecionado.cpes.map((cpe) => (
-                  <li key={cpe.cpe_pk}>
-                    <button type="button" onClick={() => setCpeEscolhida(cpe)}>
-                      <LuWifi size={20} aria-hidden />
-                      <span className="item-duas-linhas">
-                        <strong>{cpe.cpe_username ?? `Conexão #${cpe.cpe_pk}`}</strong>
-                        <small>
-                          {[
-                            cpe.contract_number != null && `Contrato ${cpe.contract_number}`,
-                            cpe.dp_name && `CTO ${cpe.dp_name}`,
-                            pppoeDaOnu && cpe.cpe_username === pppoeDaOnu && 'configurado nesta ONU',
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </small>
-                      </span>
-                      <LuChevronRight size={18} aria-hidden className="registrar-seta" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <div className="registrar-lista">
+                <GrupoBusca
+                  titulo="Conexões PPPoE"
+                  icone={LuWifi}
+                  cor={CORES.conexao}
+                  linhas={selecionado.cpes.map((cpe) => ({
+                    chave: String(cpe.cpe_pk),
+                    titulo: cpe.cpe_username ?? `Conexão #${cpe.cpe_pk}`,
+                    detalhe: [
+                      cpe.contract_number != null && `Contrato ${cpe.contract_number}`,
+                      cpe.dp_name && `CTO ${cpe.dp_name}`,
+                      pppoeDaOnu && cpe.cpe_username === pppoeDaOnu && 'configurado nesta ONU',
+                    ]
+                      .filter(Boolean)
+                      .join(' · '),
+                    aoTocar: () => setCpeEscolhida(cpe),
+                  }))}
+                />
+              </div>
             )}
             <div className="onu-modal-acoes">
               <button className="botao botao-secundario" onClick={() => setSelecionado(null)}>Voltar</button>

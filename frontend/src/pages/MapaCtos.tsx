@@ -14,11 +14,13 @@ import {
   type EnderecoDto,
 } from '../api/client'
 import CabecalhoTela from '../components/CabecalhoTela'
+import { AvisoMaisClientes, GrupoBusca, ListaBusca } from '../components/GruposBusca'
+import { linhaCliente, linhaCto } from '../utils/linhasBusca'
 import EstadoErro from '../components/EstadoErro'
 import Skeleton from '../components/Skeleton'
 import { useToast } from '../components/Toast/useToast'
 import { CORES } from '../utils/cores'
-import { detectarTipoBusca, formatarDocumento } from '../utils/formatacao'
+import { detectarTipoBusca } from '../utils/formatacao'
 import { ocupaPorta } from '../utils/portasCto'
 import { corMaisProxima } from '../utils/coresFibra'
 import { normalizarNome } from '../utils/projetoRede'
@@ -33,6 +35,7 @@ import './MapaCtos.css'
 const MapaCto = lazy(() => import('./conexao/MapaCto'))
 
 const QTD_MAIS_PROXIMAS = 5
+const QTD_CTOS_BUSCA = 5
 // "Mostrar mais": até quantas na lista.
 const QTD_MOSTRAR_MAIS = 20
 
@@ -82,6 +85,7 @@ export default function MapaCtos() {
   const [buscando, setBuscando] = useState(false)
   const [listaAberta, setListaAberta] = useState(false)
   const [resultados, setResultados] = useState<BuscaClienteResultado[] | null>(null)
+  const [maisClientes, setMaisClientes] = useState(false)
   const [enderecos, setEnderecos] = useState<EnderecoNoMapa[] | null>(null)
   const [enderecoCliente, setEnderecoCliente] = useState<EnderecoNoMapa | null>(null)
   const [ctosCliente, setCtosCliente] = useState<CtoDoCliente[] | null>(null)
@@ -112,6 +116,7 @@ export default function MapaCtos() {
           if (cancelado) return
           setEnderecos(null)
           setResultados(resposta.results)
+          setMaisClientes(!!resposta.mais)
         })
         .catch((excecao) => {
           if (!cancelado) toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível buscar o cliente.')
@@ -295,7 +300,7 @@ export default function MapaCtos() {
   const ctosDaBusca = useMemo(() => {
     const termo = normalizarNome(busca.trim())
     if (termo.length < 2 || !dps) return []
-    return dps.filter((dp) => normalizarNome(dp.name).includes(termo)).slice(0, 5)
+    return dps.filter((dp) => normalizarNome(dp.name).includes(termo))
   }, [busca, dps])
   // Traçado do endereço do cliente até as CTOs já gravadas nas conexões dele.
   const ligacoes = useMemo(
@@ -340,59 +345,46 @@ export default function MapaCtos() {
           />
         </div>
         {listaAberta && busca.trim().length >= 2 && (
-          <ul className="home-combobox-lista">
-            {ctosDaBusca.map((dp) => (
-              <li key={`cto-${dp.pk}`}>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    ;(document.activeElement as HTMLElement | null)?.blur()
-                    setListaAberta(false)
-                    setBusca('')
-                    if (dp.lat == null) abrirJanela({ tipo: 'editar', dp, lerPosicao: false })
-                    else setSelecionadaPk(dp.pk)
-                  }}
-                >
-                  <i className="mapa-ctos-ponto" style={{ background: corMaisProxima(dp.cor)?.hex ?? '#555555' }} aria-hidden="true" />
-                  <span className="item-duas-linhas">
-                    <strong>{dp.name}</strong>
-                    <small>
-                      CTO{dp.limite != null && dp.ativos != null ? ` · ${dp.ativos}/${dp.limite} portas` : ''}
-                      {dp.lat == null ? ' · sem localização' : ''}
-                    </small>
-                  </span>
-                </button>
-              </li>
-            ))}
-            {(buscando || !resultados) && ctosDaBusca.length === 0 && <li className="home-combobox-vazio">Buscando…</li>}
-            {!buscando && resultados?.length === 0 && ctosDaBusca.length === 0 && <li className="home-combobox-vazio">Nada encontrado.</li>}
-            {!buscando &&
-              resultados?.map((resultado) => (
-                <li key={resultado.client_pk}>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      // Fecha o teclado: o campo segue com foco (onMouseDown acima).
+          <ListaBusca>
+            <GrupoBusca
+              titulo="CTOs"
+              icone={LuMapPin}
+              cor={CORES.conexao}
+              limite={QTD_CTOS_BUSCA}
+              linhas={ctosDaBusca.map((dp) => ({
+                ...linhaCto(dp, dp.lat == null && 'sem localização'),
+                aoTocar: () => {
+                  ;(document.activeElement as HTMLElement | null)?.blur()
+                  setListaAberta(false)
+                  setBusca('')
+                  if (dp.lat == null) abrirJanela({ tipo: 'editar', dp, lerPosicao: false })
+                  else setSelecionadaPk(dp.pk)
+                },
+              }))}
+            />
+            {(buscando || !resultados) && ctosDaBusca.length === 0 && <p className="lista-busca-aviso">Buscando…</p>}
+            {!buscando && resultados?.length === 0 && ctosDaBusca.length === 0 && <p className="lista-busca-aviso">Nada encontrado.</p>}
+            {!buscando && resultados && (
+              <>
+                {maisClientes && <AvisoMaisClientes quantidade={resultados.length} />}
+                <GrupoBusca
+                  titulo="Clientes"
+                  icone={LuUser}
+                  cor={CORES.cliente}
+                  mais={maisClientes}
+                  linhas={resultados.map((resultado) => ({
+                    ...linhaCliente(resultado),
+                    aoTocar: () => {
+                      // Fecha o teclado: o campo segue com foco (ListaBusca).
                       ;(document.activeElement as HTMLElement | null)?.blur()
                       setListaAberta(false)
                       void escolherCliente(resultado)
-                    }}
-                  >
-                    <LuUser size={20} style={{ color: CORES.cliente }} aria-hidden />
-                    <span className="item-duas-linhas">
-                      <strong>
-                        {resultado.cliente.client_complete_name ??
-                          resultado.cliente.client_name ??
-                          `Cliente #${resultado.client_pk}`}
-                      </strong>
-                      {resultado.cliente.client_doc1 && <small>{formatarDocumento(resultado.cliente.client_doc1)}</small>}
-                    </span>
-                  </button>
-                </li>
-              ))}
-          </ul>
+                    },
+                  }))}
+                />
+              </>
+            )}
+          </ListaBusca>
         )}
       </form>
 

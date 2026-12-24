@@ -1,26 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { LuCable, LuScanQrCode, LuWifi } from 'react-icons/lu'
 import { buscarCpe, buscarOnu, type CpeDto, type OnuDto } from '../../api/client'
+import { GrupoBusca, ListaBusca } from '../../components/GruposBusca'
 import LeitorCodigoBarras from '../../components/LeitorCodigoBarras'
+import { CORES } from '../../utils/cores'
+import { linhaConexao, linhaOnu } from '../../utils/linhasBusca'
 
 type ResultadoCombo = { tipo: 'serial'; item: OnuDto } | { tipo: 'usuario'; item: CpeDto }
-
-/** "Cliente · OLT · 1/2:3" — sem cliente, avisa. */
-function detalheOnu(onu: OnuDto): string {
-  const posicao = [onu.slot, onu.pon, onu.id].every((v) => v != null) ? `${onu.slot}/${onu.pon}:${onu.id}` : null
-  return [onu.client_name || 'Sem cliente', onu.olt_name, posicao].filter(Boolean).join(' · ')
-}
-
-/** "Cliente · Contrato 123 · CTO X" */
-function detalheConexao(cpe: CpeDto): string {
-  return [
-    cpe.client_complete_name,
-    cpe.contract_number != null && `Contrato ${cpe.contract_number}`,
-    cpe.dp_name && `CTO ${cpe.dp_name}`,
-  ]
-    .filter(Boolean)
-    .join(' · ')
-}
 
 /** Busca por serial (prefixo) e por PPPoE (trecho) em paralelo, num só combobox. Lê o serial pela câmera. */
 export default function BuscaOnu({
@@ -126,35 +112,29 @@ export default function BuscaOnu({
           </button>
         </div>
         {listaAberta && busca.trim().length >= 2 && (
-          <ul className="onu-combobox-lista">
-            {buscando && <li className="onu-combobox-vazio">Buscando…</li>}
-            {!buscando && resultados.length === 0 && <li className="onu-combobox-vazio">{falhou ? 'Não foi possível consultar. Tente novamente.' : 'Nada encontrado.'}</li>}
-            {!buscando &&
-              resultados.map((resultado) => (
-                <li key={`${resultado.tipo}-${resultado.item.pk}`}>
-                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => selecionar(resultado)}>
-                    {resultado.tipo === 'serial' ? (
-                      <>
-                        <LuCable size={20} aria-hidden />
-                        <span className="item-duas-linhas">
-                          <strong>{resultado.item.sn}</strong>
-                          <small>{detalheOnu(resultado.item)}</small>
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <LuWifi size={20} aria-hidden />
-                        <span className="item-duas-linhas">
-                          <strong>{resultado.item.username}</strong>
-                          <small>{detalheConexao(resultado.item)}</small>
-                        </span>
-                      </>
-                    )}
-                  </button>
-                </li>
-              ))}
-            {!buscando && falhou && resultados.length > 0 && <li className="onu-combobox-vazio">Parte da busca não respondeu.</li>}
-          </ul>
+          <ListaBusca>
+            {buscando && <p className="lista-busca-aviso">Buscando…</p>}
+            {!buscando && resultados.length === 0 && (
+              <p className="lista-busca-aviso">{falhou ? 'Não foi possível consultar. Tente novamente.' : 'Nada encontrado.'}</p>
+            )}
+            {!buscando && (
+              <>
+                <GrupoBusca
+                  titulo="ONU"
+                  icone={LuCable}
+                  cor={CORES.onu}
+                  linhas={resultados.flatMap((r) => (r.tipo === 'serial' ? [{ ...linhaOnu(r.item), aoTocar: () => selecionar(r) }] : []))}
+                />
+                <GrupoBusca
+                  titulo="Conexões PPPoE"
+                  icone={LuWifi}
+                  cor={CORES.conexao}
+                  linhas={resultados.flatMap((r) => (r.tipo === 'usuario' ? [{ ...linhaConexao(r.item), aoTocar: () => selecionar(r) }] : []))}
+                />
+              </>
+            )}
+            {!buscando && falhou && resultados.length > 0 && <p className="lista-busca-aviso">Parte da busca não respondeu.</p>}
+          </ListaBusca>
         )}
       </form>
       {lendoCodigo && <LeitorCodigoBarras onDetectado={aoLerCodigo} onFechar={() => setLendoCodigo(false)} />}

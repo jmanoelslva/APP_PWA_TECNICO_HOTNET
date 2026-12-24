@@ -20,7 +20,7 @@ import { useColetorOlt } from '../hooks/useColetorOlt'
 import { suspenderAvisos, useAvisos } from '../hooks/useAvisos'
 import { useBuscaUnica } from '../hooks/useBuscaUnica'
 import CampoBusca from '../components/CampoBusca'
-import GruposBusca from '../components/GruposBusca'
+import GruposBusca, { ListaBusca } from '../components/GruposBusca'
 import ModalInstalarIos from '../components/ModalInstalarIos'
 import FolhaPermitirLocalizacao from '../components/FolhaPermitirLocalizacao'
 import ModalConfirmarLogout from '../components/ModalConfirmarLogout'
@@ -204,14 +204,13 @@ export default function Home() {
               onLer={() => setLendoCodigo(true)}
             />
             {listaAberta && busca.trim().length >= 2 && (
-              // Tocar não tira o foco do campo: a lista fecharia antes de abrir o resultado.
-              <div className="home-combobox-lista" onMouseDown={(e) => e.preventDefault()}>
-                {buscando && <p className="home-combobox-vazio">Buscando…</p>}
+              <ListaBusca>
+                {buscando && <p className="lista-busca-aviso">Buscando…</p>}
                 {!buscando && (erroBusca || totalBusca === 0) && (
-                  <p className="home-combobox-vazio">{erroBusca ?? 'Nada encontrado.'}</p>
+                  <p className="lista-busca-aviso">{erroBusca ?? 'Nada encontrado.'}</p>
                 )}
                 {!buscando && <GruposBusca clientes={resultadosBusca} conexoes={conexoesBusca} onus={onusBusca} mais={maisClientes} />}
-              </div>
+              </ListaBusca>
             )}
           </form>
 

@@ -4,6 +4,7 @@ import { LuLocateFixed, LuPlus, LuRefreshCw, LuSearch, LuWaypoints, LuX } from '
 import { ApiError, listarDps, type DpDto, type ItemProjetoDto } from '../api/client'
 import { usePermissao } from '../auth/usePermissao'
 import CabecalhoTela from '../components/CabecalhoTela'
+import { GrupoBusca, ListaBusca } from '../components/GruposBusca'
 import EstadoErro from '../components/EstadoErro'
 import Skeleton from '../components/Skeleton'
 import { useToast } from '../components/Toast/useToast'
@@ -11,7 +12,7 @@ import { carregarProjetoRede, useProjetoRede } from '../hooks/useProjetoRede'
 import { useOnline } from '../hooks/useOnline'
 import { useQuedasFibra } from '../hooks/useQuedasFibra'
 import { CORES } from '../utils/cores'
-import { corMaisProxima } from '../utils/coresFibra'
+import { linhaCto } from '../utils/linhasBusca'
 import { copiaDasCtos, guardarCtos } from '../utils/copiaRede'
 import { tempoRelativo } from '../utils/formatacao'
 import type { QuedaFibra } from '../utils/quedaFibra'
@@ -31,6 +32,7 @@ const ModalCeo = lazy(() => import('../components/ModalCeo'))
 // Emendas e reservas mais próximas: quantas de cada.
 const QTD_CAIXAS = 3
 const QTD_CTOS_BUSCA = 5
+const QTD_ITENS_BUSCA = 8
 
 type Janela = { tipo: 'cto'; dp: DpDto | null } | { tipo: 'ceo'; ceo: ItemProjetoDto | null }
 
@@ -83,9 +85,9 @@ export default function RedeOptica() {
 
   const ctosDaBusca = useMemo(() => {
     if (normalizarNome(busca).length < 2) return []
-    return comCoordenada.filter((dp) => nomeCombina(dp.name, busca)).slice(0, QTD_CTOS_BUSCA)
+    return comCoordenada.filter((dp) => nomeCombina(dp.name, busca))
   }, [busca, comCoordenada])
-  const itensDaBusca = useMemo(() => buscarNoProjeto(projeto.itens, busca, 8), [projeto.itens, busca])
+  const itensDaBusca = useMemo(() => buscarNoProjeto(projeto.itens, busca, QTD_ITENS_BUSCA + 1), [projeto.itens, busca])
 
   const caixasProximas = useMemo(() => {
     if (!verProximas || !aoVivo) return []
@@ -166,31 +168,29 @@ export default function RedeOptica() {
           />
         </div>
         {listaAberta && busca.trim().length >= 2 && (
-          <ul className="home-combobox-lista">
-            {ctosDaBusca.map((dp) => (
-              <li key={`cto-${dp.pk}`}>
-                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => abrirCto(dp)}>
-                  <i className="mapa-ctos-ponto" style={{ background: corMaisProxima(dp.cor)?.hex ?? '#555555' }} aria-hidden="true" />
-                  <span className="item-duas-linhas">
-                    <strong>{dp.name}</strong>
-                    <small>CTO{dp.limite != null && dp.ativos != null ? ` · ${dp.ativos}/${dp.limite} portas` : ''}</small>
-                  </span>
-                </button>
-              </li>
-            ))}
-            {itensDaBusca.map((item, i) => (
-              <li key={`projeto-${i}-${item.nome}`}>
-                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => abrirItem(item)}>
-                  <i className={`projeto-simbolo projeto-simbolo-${camadaDe(item)}`} aria-hidden="true" />
-                  <span className="item-duas-linhas">
-                    <strong>{item.nome}</strong>
-                    <small>{resumoDoItem(item)}</small>
-                  </span>
-                </button>
-              </li>
-            ))}
-            {ctosDaBusca.length + itensDaBusca.length === 0 && <li className="home-combobox-vazio">Nada encontrado.</li>}
-          </ul>
+          <ListaBusca>
+            <GrupoBusca
+              titulo="CTOs"
+              icone={LuWaypoints}
+              cor={CORES.endereco}
+              limite={QTD_CTOS_BUSCA}
+              linhas={ctosDaBusca.map((dp) => ({ ...linhaCto(dp), aoTocar: () => abrirCto(dp) }))}
+            />
+            <GrupoBusca
+              titulo="Caixas e cabos"
+              icone={LuWaypoints}
+              cor={CORES.endereco}
+              limite={QTD_ITENS_BUSCA}
+              linhas={itensDaBusca.map((item, i) => ({
+                chave: `projeto-${i}-${item.nome}`,
+                titulo: item.nome,
+                detalhe: resumoDoItem(item),
+                simbolo: `projeto-simbolo projeto-simbolo-${camadaDe(item)}`,
+                aoTocar: () => abrirItem(item),
+              }))}
+            />
+            {ctosDaBusca.length + itensDaBusca.length === 0 && <p className="lista-busca-aviso">Nada encontrado.</p>}
+          </ListaBusca>
         )}
       </form>
 

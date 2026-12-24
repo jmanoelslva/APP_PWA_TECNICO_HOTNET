@@ -1,6 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { LuSearch, LuWifi } from 'react-icons/lu'
 import { ApiError, buscarCpe, type CpeDto } from '../../api/client'
+import { GrupoBusca, ListaBusca } from '../../components/GruposBusca'
+import { CORES } from '../../utils/cores'
+import { linhaConexao } from '../../utils/linhasBusca'
 import { useToast } from '../../components/Toast/useToast'
 
 /** Busca ao vivo por usuário PPPoE (debounce no backend). */
@@ -92,37 +95,26 @@ export default function BuscaUsuarioPppoe({
         </button>
       </div>
       {listaAberta && busca.trim().length >= 2 && (
-        <ul className="conexao-combobox-lista">
-          {buscando && <li className="conexao-combobox-vazio">Buscando…</li>}
-          {!buscando && resultados.length === 0 && <li className="conexao-combobox-vazio">{falhou ? 'Não foi possível consultar. Tente novamente.' : 'Nenhum usuário encontrado.'}</li>}
-          {!buscando &&
-            resultados.map((resultado) => (
-              <li key={resultado.pk}>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    setListaAberta(false)
-                    if (resultado.pk) onEscolher({ cpe_pk: String(resultado.pk) })
-                  }}
-                >
-                  <LuWifi size={20} aria-hidden />
-                  <span className="item-duas-linhas">
-                    <strong>{resultado.username}</strong>
-                    <small>
-                      {[
-                        resultado.client_complete_name,
-                        resultado.contract_number != null && `Contrato ${resultado.contract_number}`,
-                        resultado.dp_name && `CTO ${resultado.dp_name}`,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </small>
-                  </span>
-                </button>
-              </li>
-            ))}
-        </ul>
+        <ListaBusca>
+          {buscando && <p className="lista-busca-aviso">Buscando…</p>}
+          {!buscando && resultados.length === 0 && (
+            <p className="lista-busca-aviso">{falhou ? 'Não foi possível consultar. Tente novamente.' : 'Nenhum usuário encontrado.'}</p>
+          )}
+          {!buscando && (
+            <GrupoBusca
+              titulo="Conexões PPPoE"
+              icone={LuWifi}
+              cor={CORES.conexao}
+              linhas={resultados.map((resultado) => ({
+                ...linhaConexao(resultado),
+                aoTocar: () => {
+                  setListaAberta(false)
+                  if (resultado.pk) onEscolher({ cpe_pk: String(resultado.pk) })
+                },
+              }))}
+            />
+          )}
+        </ListaBusca>
       )}
     </form>
   )
