@@ -51,11 +51,14 @@ async def depositos(controllr: AsyncControllr) -> list[dict[str, Any]]:
 
 async def saldo(controllr: AsyncControllr, storage_pk: int) -> list[dict[str, Any]]:
     """Produtos ativos com o saldo do depósito."""
-    achados = await _chamar(
-        controllr, "stock_product/list_combo", corpo(None, start=0, limit=500, storage_pk=storage_pk), "Não foi possível ler o estoque.")
+    # Com depósito, o Controllr só devolve o que já passou por ele; os demais entram com saldo zero.
+    todos, do_deposito = await asyncio.gather(*(
+        _chamar(controllr, "stock_product/list_combo", corpo(None, start=0, limit=500, **filtro), "Não foi possível ler o estoque.")
+        for filtro in ({}, {"storage_pk": storage_pk})))
+    achados = list({p["product_pk"]: p for p in [*todos, *do_deposito] if p.get("product_pk")}.values())
     itens = [{"product_pk": p["product_pk"], "nome": str(p.get("product_name") or "").strip(),
               "unidade": _UNIDADES.get(p.get("product_unit"), ""), "unidade_pk": p.get("product_unit"),
-              "saldo": _numero(p.get("product_storage_qnt"))} for p in achados if p.get("product_pk")]
+              "saldo": _numero(p.get("product_storage_qnt"))} for p in achados]
     return sorted(itens, key=lambda i: i["nome"].lower())
 
 

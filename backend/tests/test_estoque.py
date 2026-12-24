@@ -46,9 +46,13 @@ class Controllr:
         if rota == "stock_storage/list":
             return ok([{"storage_pk": n, "storage_name": nome, "storage_active": True} for n, nome in ((1, "ESCRITORIO"), (5, "RAFAEL"))])
         if rota == "stock_product/list_combo":
+            produtos = [{"product_pk": pk, "product_name": nome, "product_unit": u}
+                        for pk, nome, u in ((45, "Conector", 58), (46, "Cabo drop", 38))]
+            if "storage_pk" not in c:
+                return ok(produtos)
             d = int(c["storage_pk"])
-            return ok([{"product_pk": pk, "product_name": nome, "product_unit": u, "product_storage_qnt": str(self.saldo(d, pk))}
-                       for pk, nome, u in ((45, "Conector", 58), (46, "Cabo drop", 38))])
+            passou = {m["product_pk"] for m in self.movimentos.values() if m["storage_pk"] == d}
+            return ok([{**p, "product_storage_qnt": str(self.saldo(d, p["product_pk"]))} for p in produtos if p["product_pk"] in passou])
         if rota == "stock_control/transfer":
             q = float(c["control_qnt"])
             return ok([self.mover(int(c["from_storage_pk"]), -1, int(c["product_pk"]), q),
@@ -162,6 +166,12 @@ def test_baixa_reenvio_e_desfazer(com_deposito, controllr):
     assert controllr.saldo(5) == 10 and baixas() == []
     finalizar(c, {**CONECTOR, "quantidade": 3})
     assert controllr.saldo(5) == 7
+
+
+def test_deposito_novo_pode_pedir_qualquer_produto(com_deposito, controllr):
+    c = com_deposito("rafael")
+    assert [(i["nome"], i["saldo"]) for i in c.get("/estoque/meu").json()["itens"]] == [("Cabo drop", 0), ("Conector", 0)]
+    assert c.post("/estoque/pedidos", json={"itens": [{"product_pk": 46, "quantidade": 500}]}).status_code == 200
 
 
 def test_finaliza_sem_saldo(com_deposito, controllr):
