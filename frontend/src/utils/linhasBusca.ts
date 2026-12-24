@@ -22,6 +22,6 @@ export function detalheCliente(r: BuscaClienteResultado, comContratos = false): 
   return juntar([
     r.cliente.client_doc1 && formatarDocumento(r.cliente.client_doc1),
     r.cpes.length === 1 ? '1 conexão' : `${r.cpes.length} conexões`,
-    comContratos && contratos.length > 0 && `${contratos.length === 1 ? 'Contrato' : 'Contratos'} ${contratos.join(', ')}`,
+    comContratos && contratos.length > 0 && `${contratos.length === 1 ? 'Contrato' : 'Contratos'}\u00a0${contratos.join(', ')}`,
   ])
 }
