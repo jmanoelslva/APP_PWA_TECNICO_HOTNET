@@ -31,7 +31,8 @@ const MAXIMO_FATURAS = 300
 export default function Financeiro() {
   const { pode, bloquear } = usePermissao()
   const [params] = useSearchParams()
-  const clientPk = Number(params.get('client_pk'))
+  // Sem o parâmetro, Number(null) daria 0.
+  const clientPk = Number(params.get('client_pk') || NaN)
   const contractPk = params.get('contract_pk') ? Number(params.get('contract_pk')) : null
   const { toast } = useToast()
 
@@ -78,16 +79,19 @@ export default function Financeiro() {
   const visiveis = filtro === 'todas' ? faturas : faturas.filter((f) => statusFatura(f) === filtro)
 
   if (!Number.isFinite(clientPk)) {
-    return <p className="financeiro-status">Cliente não informado.</p>
+    return (
+      <div className="financeiro-tela tela-entrada">
+        <CabecalhoTela icone={LuWallet} cor={CORES.financeiro} titulo="Financeiro" />
+        <EstadoVazio icone={LuReceipt} titulo="Cliente não informado" />
+      </div>
+    )
   }
 
   return (
     <>
     <PullToRefresh aoAtualizar={carregar}>
       <div className="financeiro-tela tela-entrada">
-        <BarraAtendimento tela="financeiro" dados={clientPk ? { clientPk } : null} />
-        {/* Com cliente, a barra do atendimento já marca a tela; sem ele, título. */}
-        {!clientPk && <CabecalhoTela icone={LuWallet} cor={CORES.financeiro} titulo="Financeiro" />}
+        <BarraAtendimento tela="financeiro" dados={{ clientPk }} />
 
         {carregando && (
           <ul className="financeiro-lista">

@@ -26,6 +26,7 @@ import {
   type DiaAuditoria,
   type PeriodoAuditoria,
 } from '../utils/auditoria'
+import { PASSO_VER_MAIS, useVerMais } from '../hooks/useVerMais'
 import { CORES } from '../utils/cores'
 import './Auditoria.css'
 
@@ -489,6 +490,14 @@ export default function Auditoria() {
     setFiltro(FILTRO_VAZIO)
   }
 
+  const [mostrar, verMais] = useVerMais('auditoria', JSON.stringify(filtro))
+  // Cartões por dia; o CSV continua com tudo o que foi carregado.
+  const cartoes = (dias ?? []).map((grupo) => ({
+    grupo,
+    itens: agrupar ? agruparPorChamado(grupo.eventos) : grupo.eventos.map((evento) => ({ tipo: 'evento' as const, evento })),
+  }))
+  const totalCartoes = cartoes.reduce((soma, c) => soma + c.itens.length, 0)
+
   const comFiltro = !!(filtro.tecnico || filtro.acao || filtro.de || filtro.ate || filtro.busca || filtro.campo || filtro.problema)
   const totalEventos = dias?.reduce((soma, dia) => soma + dia.eventos.length, 0) ?? 0
 
@@ -616,14 +625,17 @@ export default function Auditoria() {
         {!erro && dias?.length === 0 && <EstadoVazio icone={LuFileSearch} titulo="Nenhuma ação encontrada" />}
 
         {!erro &&
-          dias?.map((grupo) => (
+          cartoes.map(({ grupo, itens }, d) => {
+            const antes = cartoes.slice(0, d).reduce((soma, c) => soma + c.itens.length, 0)
+            if (antes >= mostrar) return null
+            return (
             <section key={grupo.dia} className="auditoria-dia">
               <h2 className="auditoria-dia-titulo">
                 <span>{grupo.titulo}</span>
                 <span>{plural(grupo.eventos.length)}</span>
               </h2>
               <ul className="auditoria-lista">
-                {(agrupar ? agruparPorChamado(grupo.eventos) : grupo.eventos.map((evento) => ({ tipo: 'evento' as const, evento }))).map(
+                {itens.slice(0, mostrar - antes).map(
                   (item, i) =>
                     item.tipo === 'chamado' ? (
                       <CartaoChamado key={`c-${item.ticket}-${i}`} ticket={item.ticket} eventos={item.eventos} aoFiltrar={filtrarPor} />
@@ -633,15 +645,19 @@ export default function Auditoria() {
                 )}
               </ul>
             </section>
-          ))}
+            )
+          })}
 
-        {!erro && mais && (
+        {!erro && (mais || totalCartoes > mostrar) && (
           <button
             className="botao botao-secundario botao-bloco"
-            onClick={() => setLimite((l) => l + PASSO)}
+            onClick={() => {
+              verMais()
+              if (mais && totalCartoes <= mostrar + PASSO_VER_MAIS) setLimite((l) => l + PASSO)
+            }}
             disabled={carregando}
           >
-            {carregando ? 'Carregando…' : 'Carregar mais'}
+            {carregando ? 'Carregando…' : 'Ver mais'}
           </button>
         )}
       </div>

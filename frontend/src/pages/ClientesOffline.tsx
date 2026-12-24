@@ -25,6 +25,7 @@ import {
 } from '../utils/offline'
 import { ORDEM_MOTIVOS, ROTULO_CURTO_MOTIVO, ROTULO_MOTIVO, motivoOffline, type MotivoOffline, type TipoMotivo } from '../utils/motivoOffline'
 import AbaMapaOffline from './offline/AbaMapaOffline'
+import { useVerMais } from '../hooks/useVerMais'
 import FolhaFiltro from './offline/FolhaFiltro'
 import SeloMotivo from './offline/SeloMotivo'
 import { ICONE_MOTIVO } from './offline/iconesMotivo'
@@ -228,6 +229,7 @@ export default function ClientesOffline() {
     () => (periodo === 'todos' ? ORDEM_GRUPOS : [periodo]).flatMap((g) => porGrupo.get(g)!.map((item) => item.cpe)),
     [porGrupo, periodo],
   )
+  const [mostrar, verMais] = useVerMais('offline', `${termoBusca}|${ctoFiltro?.pk ?? ''}|${motivoFiltro ?? ''}|${periodo}`)
   const aindaCarregandoLista = cpes.length < total
   const filtroAtivo = Boolean(termoBusca || ctoFiltro || motivoFiltro || periodo !== 'todos')
 
@@ -412,9 +414,10 @@ export default function ClientesOffline() {
 
             {exibicao === 'mapa' && visiveis > 0 && <AbaMapaOffline cpes={cpesVisiveis} dpsPorPk={dpsPorPk} motivos={motivos} />}
 
-            {exibicao === 'lista' && gruposVisiveis.map((grupo) => {
+            {exibicao === 'lista' && gruposVisiveis.map((grupo, i) => {
               const lista = porGrupo.get(grupo)!
-              if (lista.length === 0) return null
+              const antes = gruposVisiveis.slice(0, i).reduce((soma, g) => soma + porGrupo.get(g)!.length, 0)
+              if (lista.length === 0 || antes >= mostrar) return null
               return (
                 <section key={grupo} className="clientes-offline-grupo">
                   {periodo === 'todos' && (
@@ -422,10 +425,16 @@ export default function ClientesOffline() {
                       {ROTULO_GRUPO[grupo]} <span>{lista.length}</span>
                     </h2>
                   )}
-                  <ul className="clientes-offline-lista">{lista.map(cartao)}</ul>
+                  <ul className="clientes-offline-lista">{lista.slice(0, mostrar - antes).map(cartao)}</ul>
                 </section>
               )
             })}
+
+            {exibicao === 'lista' && visiveis > mostrar && (
+              <button type="button" className="botao botao-secundario botao-bloco" onClick={verMais}>
+                Ver mais ({visiveis - mostrar})
+              </button>
+            )}
 
             {erro && <p className="clientes-offline-erro-mais">{erro}</p>}
 

@@ -52,10 +52,15 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Lista de OS:** cliente e endereço em linhas separadas, quantidade no título do dia, selo "Atrasada" sem repetir a data; se a atualização falhar, a última lista continua na tela.
 - **Clientes offline:** cartões mais baixos, tempo offline e última conexão na mesma linha, "Sem CTO gravada" junto do contrato, aviso quando a leitura do motivo falha e rótulo "Conexão" inteiro em celular estreito.
 - **Fonte única:** PPPoE, IP, serial, protocolo e coordenadas usam a mesma fonte do restante do app; só a senha à mostra segue monoespaçada.
-- **Dependências do app** atualizadas.
+- **Dependências do app** atualizadas, incluindo o TypeScript 7.1.
+- **Clientes offline e Auditoria:** a lista mostra 20 por vez, com "Ver mais"; ao voltar para a tela, continua de onde estava.
+- **Servidor:** o serviço não altera mais o próprio código; grava só em configuração, firmwares, registros e dados.
+- **Backup diário:** configuração, projeto da rede, permissões, auditoria e firmwares, cifrados, no MEGA (`deploy/backup-mega.sh`).
 
 ### Corrigido
 
+- **Quedas por fibra:** avisa quando a atualização falha e as quedas na tela são da última leitura.
+- **Financeiro sem cliente:** informa que falta o cliente, em vez de "Nenhuma fatura encontrada".
 - **Meu IP:** mostra o IP mesmo quando a consulta de provedor e cidade falha, e informa quando a rede não tem IPv4 ou IPv6 detectado.
 - **Auditoria de firmwares:** excluir ou renomear uma pasta aparece como ação em pasta, e não em arquivo.
 - **Sinal ao finalizar a OS:** a leitura é refeita ao abrir a janela e mostra a hora em que foi feita.

@@ -255,6 +255,11 @@ export default function RedeOptica() {
               <LuRefreshCw size={16} /> Atualizar
             </button>
           </div>
+          {quedas.length > 0 && situacaoQuedas === 'erro' && (
+            <p className="mapa-ctos-aviso" role="status">
+              Não foi possível atualizar. Quedas da última leitura.
+            </p>
+          )}
           {quedas.length === 0 && (
             <p className="mapa-ctos-aviso" role="status">
               {situacaoQuedas === 'lendo'
