@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { IconType } from 'react-icons'
-import { LuActivity, LuCalculator, LuChevronRight, LuExternalLink, LuFileSearch, LuGauge, LuGlobe, LuHammer, LuHardDriveDownload, LuNetwork, LuPlug, LuRadar, LuScrollText, LuShieldCheck, LuZap } from 'react-icons/lu'
+import { LuActivity, LuCalculator, LuChevronRight, LuCopy, LuExternalLink, LuFileSearch, LuGauge, LuGlobe, LuHammer, LuHardDriveDownload, LuNetwork, LuPlug, LuRadar, LuScrollText, LuShieldCheck, LuTimer, LuZap } from 'react-icons/lu'
 import { acessoAuditoria, ApiError, consultarMeuIp, type MeuIpResponse } from '../api/client'
 import { usePermissao } from '../auth/usePermissao'
 import { useSessao } from '../auth/useSessao'
 import CabecalhoTela from '../components/CabecalhoTela'
+import { useCopiar } from '../hooks/useCopiar'
 import { CORES } from '../utils/cores'
+import { AMOSTRAS, medirConexao, resumirConexao, type ResultadoConexao } from '../utils/testeConexao'
 import { buscarIpsPublicos } from '../utils/ipPublico'
 import './Ferramentas.css'
 
@@ -42,6 +44,13 @@ const FERRAMENTAS: Ferramenta[] = [
   },
 ]
 
+interface IpDaRede {
+  versao: 'IPv4' | 'IPv6' | 'IP'
+  ip: string
+  // null: o IP é conhecido, mas a consulta de localização falhou.
+  dados: MeuIpResponse | null
+}
+
 export default function Ferramentas() {
   // Auditoria e Permissões só para quem tem acesso (tela Permissões / ADMIN_USUARIOS).
   const [podeAuditoria, setPodeAuditoria] = useState(false)
@@ -52,42 +61,6 @@ export default function Ferramentas() {
       .then((r) => setPodeAuditoria(r.permitido))
       .catch(() => setPodeAuditoria(false))
   }, [])
-  const [resultadoV4, setResultadoV4] = useState<MeuIpResponse | null>(null)
-  const [resultadoV6, setResultadoV6] = useState<MeuIpResponse | null>(null)
-  // Só quando o navegador não descobriu IPv4 nem IPv6.
-  const [resultadoGenerico, setResultadoGenerico] = useState<MeuIpResponse | null>(null)
-  const [consultando, setConsultando] = useState(false)
-  const [erro, setErro] = useState<string | null>(null)
-  const [jaConsultou, setJaConsultou] = useState(false)
-
-  async function consultar() {
-    setConsultando(true)
-    setErro(null)
-    setResultadoV4(null)
-    setResultadoV6(null)
-    setResultadoGenerico(null)
-    try {
-      const { ipv4, ipv6 } = await buscarIpsPublicos()
-
-      if (!ipv4 && !ipv6) {
-        const resposta = await consultarMeuIp()
-        setResultadoGenerico(resposta)
-        return
-      }
-
-      const [respostaV4, respostaV6] = await Promise.allSettled([
-        ipv4 ? consultarMeuIp(ipv4) : Promise.reject(new Error('sem IPv4')),
-        ipv6 ? consultarMeuIp(ipv6) : Promise.reject(new Error('sem IPv6')),
-      ])
-      if (respostaV4.status === 'fulfilled') setResultadoV4(respostaV4.value)
-      if (respostaV6.status === 'fulfilled') setResultadoV6(respostaV6.value)
-    } catch (excecao) {
-      setErro(excecao instanceof ApiError ? excecao.message : 'Não foi possível consultar o IP.')
-    } finally {
-      setConsultando(false)
-      setJaConsultou(true)
-    }
-  }
 
   return (
     <div className="ferramentas-tela tela-entrada">
@@ -97,107 +70,18 @@ export default function Ferramentas() {
         titulo="Ferramentas"
       />
 
-      <div className="ferramentas-ip-card">
-        <div className="ferramentas-ip-topo">
-          <span className="ferramentas-item-icone">
-            <LuGlobe size={22} />
-          </span>
-          <span className="ferramentas-item-texto">
-            <strong>Meu IP</strong>
-            <span>IP público e localização da rede</span>
-          </span>
-        </div>
-
-        <button
-          type="button"
-          className="botao botao-primario ferramentas-ip-botao"
-          onClick={consultar}
-          disabled={consultando}
-          aria-busy={consultando}
-        >
-          {consultando ? 'Consultando…' : 'Consultar'}
-        </button>
-
-        {erro && <p className="ferramentas-ip-erro">{erro}</p>}
-
-        {resultadoGenerico && <ResultadoIp titulo="IP" resultado={resultadoGenerico} />}
-        {resultadoV4 && <ResultadoIp titulo="IPv4" resultado={resultadoV4} />}
-        {resultadoV6 && <ResultadoIp titulo="IPv6" resultado={resultadoV6} />}
-
-        {jaConsultou && !consultando && !erro && !resultadoV4 && !resultadoV6 && !resultadoGenerico && (
-          <p className="ferramentas-ip-erro">Não foi possível determinar o IP.</p>
-        )}
-      </div>
-
+      <h2 className="ferramentas-grupo">Campo</h2>
       <ul className="ferramentas-lista">
-        <li>
-          <Link to="/ferramentas/potencia" className="ferramentas-item" viewTransition>
-            <span className="ferramentas-item-icone">
-              <LuCalculator size={22} />
-            </span>
-            <span className="ferramentas-item-texto">
-              <strong>Potência óptica</strong>
-              <span>Sinal esperado na ONU pelo caminho da fibra</span>
-            </span>
-            <LuChevronRight size={20} className="ferramentas-item-seta" />
-          </Link>
-        </li>
+        <ItemInterno para="/ferramentas/potencia" Icone={LuCalculator} nome="Potência óptica" descricao="Sinal esperado, por cliente ou CTO" />
         {pode('firmwares') && (
-          <li>
-            <Link to="/ferramentas/firmwares" className="ferramentas-item" viewTransition>
-              <span className="ferramentas-item-icone">
-                <LuHardDriveDownload size={22} />
-              </span>
-              <span className="ferramentas-item-texto">
-                <strong>Firmwares</strong>
-                <span>Arquivos para atualizar ONU, roteador e OLT</span>
-              </span>
-              <LuChevronRight size={20} className="ferramentas-item-seta" />
-            </Link>
-          </li>
+          <ItemInterno para="/ferramentas/firmwares" Icone={LuHardDriveDownload} nome="Firmwares" descricao="Arquivos para atualizar ONU, roteador e OLT" />
         )}
-        {podeAuditoria && (
-          <li>
-            <Link to="/auditoria" className="ferramentas-item" viewTransition>
-              <span className="ferramentas-item-icone">
-                <LuFileSearch size={22} />
-              </span>
-              <span className="ferramentas-item-texto">
-                <strong>Auditoria</strong>
-                <span>Quem fez cada ação no app, e quando</span>
-              </span>
-              <LuChevronRight size={20} className="ferramentas-item-seta" />
-            </Link>
-          </li>
-        )}
-        {admin && (
-          <li>
-            <Link to="/log-controllr" className="ferramentas-item" viewTransition>
-              <span className="ferramentas-item-icone">
-                <LuScrollText size={22} />
-              </span>
-              <span className="ferramentas-item-texto">
-                <strong>Log do Controllr</strong>
-                <span>Quem fez cada ação no Controllr, e quando</span>
-              </span>
-              <LuChevronRight size={20} className="ferramentas-item-seta" />
-            </Link>
-          </li>
-        )}
-        {admin && (
-          <li>
-            <Link to="/permissoes" className="ferramentas-item" viewTransition>
-              <span className="ferramentas-item-icone">
-                <LuShieldCheck size={22} />
-              </span>
-              <span className="ferramentas-item-texto">
-                <strong>Permissões</strong>
-                <span>Quem abre o Coletor de OLTs e a Auditoria</span>
-              </span>
-              <LuChevronRight size={20} className="ferramentas-item-seta" />
-            </Link>
-          </li>
-        )}
+      </ul>
+
+      <h2 className="ferramentas-grupo">Testes de internet</h2>
+      <MeuIp />
+      <TesteConexao />
+      <ul className="ferramentas-lista">
         {FERRAMENTAS.map((ferramenta) => (
           <li key={ferramenta.url}>
             <a href={ferramenta.url} target="_blank" rel="noreferrer" className="ferramentas-item">
@@ -213,64 +97,185 @@ export default function Ferramentas() {
           </li>
         ))}
       </ul>
+
+      {(podeAuditoria || admin) && (
+        <>
+          <h2 className="ferramentas-grupo">Administração</h2>
+          <ul className="ferramentas-lista">
+            {podeAuditoria && <ItemInterno para="/auditoria" Icone={LuFileSearch} nome="Auditoria" descricao="Quem fez cada ação no app, e quando" />}
+            {admin && <ItemInterno para="/log-controllr" Icone={LuScrollText} nome="Log do Controllr" descricao="Quem fez cada ação no Controllr, e quando" />}
+            {admin && <ItemInterno para="/permissoes" Icone={LuShieldCheck} nome="Permissões" descricao="O que cada técnico vê e pode fazer no app" />}
+          </ul>
+        </>
+      )}
     </div>
   )
 }
 
-function ResultadoIp({ titulo, resultado }: { titulo: string; resultado: MeuIpResponse }) {
-  const { location, as_info: asInfo } = resultado
+function ItemInterno({ para, Icone, nome, descricao }: { para: string; Icone: IconType; nome: string; descricao: string }) {
   return (
-    <div className="ferramentas-ip-resultado">
-      <span className="ferramentas-ip-resultado-titulo">{titulo}</span>
-      <div>
-        <span>IP</span>
-        <strong>{resultado.ip}</strong>
+    <li>
+      <Link to={para} className="ferramentas-item" viewTransition>
+        <span className="ferramentas-item-icone">
+          <Icone size={22} />
+        </span>
+        <span className="ferramentas-item-texto">
+          <strong>{nome}</strong>
+          <span>{descricao}</span>
+        </span>
+        <LuChevronRight size={20} className="ferramentas-item-seta" />
+      </Link>
+    </li>
+  )
+}
+
+function MeuIp() {
+  const [ips, setIps] = useState<IpDaRede[] | null>(null)
+  const [consultando, setConsultando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+
+  async function consultar() {
+    setConsultando(true)
+    setErro(null)
+    setIps(null)
+    try {
+      const { ipv4, ipv6 } = await buscarIpsPublicos()
+      if (!ipv4 && !ipv6) {
+        // O navegador não descobriu: vale o IP que chegou ao servidor.
+        const dados = await consultarMeuIp()
+        setIps([{ versao: 'IP', ip: dados.ip, dados }])
+        return
+      }
+      const achados = [
+        { versao: 'IPv4' as const, ip: ipv4 },
+        { versao: 'IPv6' as const, ip: ipv6 },
+      ].filter((i): i is { versao: 'IPv4' | 'IPv6'; ip: string } => i.ip != null)
+      setIps(await Promise.all(achados.map(async (i) => ({ ...i, dados: await consultarMeuIp(i.ip).catch(() => null) }))))
+    } catch (excecao) {
+      setErro(excecao instanceof ApiError ? excecao.message : 'Não foi possível consultar o IP.')
+    } finally {
+      setConsultando(false)
+    }
+  }
+
+  const ausente = ips?.length === 1 && ips[0].versao !== 'IP' ? (ips[0].versao === 'IPv4' ? 'IPv6' : 'IPv4') : null
+  return (
+    <div className="ferramentas-cartao">
+      <div className="ferramentas-cartao-topo">
+        <span className="ferramentas-item-icone">
+          <LuGlobe size={22} />
+        </span>
+        <span className="ferramentas-item-texto">
+          <strong>Meu IP</strong>
+          <span>IP público e provedor da rede</span>
+        </span>
+        <button type="button" className="botao botao-secundario botao-pequeno" onClick={consultar} disabled={consultando} aria-busy={consultando}>
+          {consultando ? 'Consultando…' : 'Consultar'}
+        </button>
       </div>
-      {location?.city && (
-        <div>
-          <span>Cidade</span>
-          <strong>{location.city}</strong>
-        </div>
+      <div aria-live="polite">
+        {erro && <p className="ferramentas-erro">{erro}</p>}
+        {ips?.map((i) => <ResultadoIp key={i.versao} {...i} />)}
+        {ausente && <p className="ferramentas-nota">{ausente} não detectado nesta rede.</p>}
+      </div>
+    </div>
+  )
+}
+
+function ResultadoIp({ versao, ip, dados }: IpDaRede) {
+  const copiar = useCopiar()
+  const { location, as_info: asInfo, isp } = dados ?? {}
+  const detalhes = [
+    ['Estado', location?.region],
+    ['País', location?.country],
+    ['CEP', location?.postalCode],
+    ['Fuso horário', location?.timezone && `UTC${location.timezone}`],
+    ['Rede (ASN)', asInfo?.name && `${asInfo.name}${asInfo.asn ? ` (AS${asInfo.asn})` : ''}`],
+  ].filter(([, valor]) => valor)
+  return (
+    <div className="ferramentas-ip">
+      <div className="ferramentas-ip-linha">
+        <span className="ferramentas-ip-texto">
+          <span>{versao}</span>
+          <strong>{ip}</strong>
+          <span>{dados ? [isp ?? asInfo?.name, location?.city].filter(Boolean).join(' · ') : 'Provedor e cidade não consultados: o serviço não respondeu.'}</span>
+        </span>
+        <button type="button" className="botao-icone botao-icone-fantasma" onClick={() => copiar(ip, versao)} aria-label={`Copiar ${versao}`}>
+          <LuCopy size={20} />
+        </button>
+      </div>
+      {detalhes.length > 0 && (
+        <details>
+          <summary>Ver detalhes</summary>
+          <dl>
+            {detalhes.map(([rotulo, valor]) => (
+              <div key={rotulo}>
+                <dt>{rotulo}</dt>
+                <dd>{valor}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
       )}
-      {location?.region && (
-        <div>
-          <span>Estado</span>
-          <strong>{location.region}</strong>
-        </div>
-      )}
-      {location?.country && (
-        <div>
-          <span>País</span>
-          <strong>{location.country}</strong>
-        </div>
-      )}
-      {location?.postalCode && (
-        <div>
-          <span>CEP</span>
-          <strong>{location.postalCode}</strong>
-        </div>
-      )}
-      {location?.timezone && (
-        <div>
-          <span>Fuso horário</span>
-          <strong>UTC{location.timezone}</strong>
-        </div>
-      )}
-      {resultado.isp && (
-        <div>
-          <span>Provedor</span>
-          <strong>{resultado.isp}</strong>
-        </div>
-      )}
-      {asInfo?.name && asInfo.name !== resultado.isp && (
-        <div>
-          <span>Rede (ASN)</span>
-          <strong>
-            {asInfo.name}
-            {asInfo.asn ? ` (AS${asInfo.asn})` : ''}
-          </strong>
-        </div>
-      )}
+    </div>
+  )
+}
+
+function TesteConexao() {
+  const [feitas, setFeitas] = useState<number | null>(null)
+  const [resultado, setResultado] = useState<ResultadoConexao | null>(null)
+  const controle = useRef<AbortController | null>(null)
+  useEffect(() => () => controle.current?.abort(), [])
+
+  async function testar() {
+    const atual = new AbortController()
+    controle.current = atual
+    setResultado(null)
+    setFeitas(0)
+    const amostras = await medirConexao(atual.signal, setFeitas)
+    if (atual.signal.aborted) return
+    setResultado(resumirConexao(amostras))
+    setFeitas(null)
+  }
+
+  return (
+    <div className="ferramentas-cartao">
+      <div className="ferramentas-cartao-topo">
+        <span className="ferramentas-item-icone">
+          <LuTimer size={22} />
+        </span>
+        <span className="ferramentas-item-texto">
+          <strong>Teste de conexão</strong>
+          <span>Deste aparelho até o servidor do app</span>
+        </span>
+        <button type="button" className="botao botao-secundario botao-pequeno" onClick={testar} disabled={feitas != null} aria-busy={feitas != null}>
+          {feitas != null ? `${feitas} de ${AMOSTRAS}` : 'Testar'}
+        </button>
+      </div>
+      <div aria-live="polite">
+        {resultado && (
+          <div className={`ferramentas-conexao ferramentas-conexao-${resultado.nivel}`}>
+            <strong>{resultado.titulo}</strong>
+            <dl>
+              <div>
+                <dt>Resposta</dt>
+                <dd>{resultado.mediana == null ? '—' : `${resultado.mediana} ms`}</dd>
+              </div>
+              <div>
+                <dt>Variação</dt>
+                <dd>{resultado.variacao == null ? '—' : `${resultado.variacao} ms`}</dd>
+              </div>
+              <div>
+                <dt>Sem resposta</dt>
+                <dd>
+                  {resultado.semResposta} de {resultado.total}
+                </dd>
+              </div>
+            </dl>
+            <p>{resultado.orientacao}</p>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

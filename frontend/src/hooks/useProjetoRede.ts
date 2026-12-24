@@ -63,6 +63,12 @@ export function carregarProjetoRede(forcar = false): Promise<void> {
   return emCurso
 }
 
+/** Itens do projeto fora do mapa; vazio sem projeto, sem permissão ou sem conexão. */
+export async function itensDoProjeto(): Promise<ItemProjetoDto[]> {
+  await carregarProjetoRede()
+  return atual.itens
+}
+
 /** Ao sair: nada do projeto fica na memória nem no aparelho. */
 export function esquecerProjetoRede(): void {
   apagarCopiaRede()

@@ -446,7 +446,7 @@ export default function Home() {
               </span>
               <span className="home-atalho-texto">
                 <strong>Ferramentas</strong>
-                <span>Meu IP, velocidade e potência óptica</span>
+                <span>Potência óptica, Meu IP e testes de internet</span>
               </span>
               <LuChevronRight size={20} className="home-atalho-seta" aria-hidden="true" />
             </Link>
