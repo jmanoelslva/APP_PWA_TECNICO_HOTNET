@@ -410,6 +410,7 @@ export default function MapaCto({
             minhaLocalizacao={minhaLocalizacao}
             foco={foco}
             trechos={trechos}
+            onSelecionarCto={onSelecionar}
             chavePreferencia="hotnet-mapa-camadas-ocultas"
             ocultasPadrao={CAMADAS_OCULTAS}
           />

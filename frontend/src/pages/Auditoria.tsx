@@ -257,6 +257,7 @@ const ACOES: { valor: string; rotulo: string; icone: IconType; cor: string }[] =
   { valor: 'firmware.renomear', rotulo: 'Renomeou firmware', icone: LuPencil, cor: CORES.ferramentas },
   { valor: 'firmware.excluir', rotulo: 'Excluiu firmware', icone: LuTrash2, cor: CORES.erro },
   { valor: 'mapa.projeto', rotulo: 'Atualizou o projeto da rede', icone: LuUpload, cor: CORES.ferramentas },
+  { valor: 'mapa.projeto_baixar', rotulo: 'Baixou o projeto da rede', icone: LuDownload, cor: CORES.ferramentas },
   { valor: 'falha', rotulo: 'Ação recusada', icone: LuBan, cor: CORES.erro },
 ]
 const POR_ACAO = Object.fromEntries(ACOES.map((a) => [a.valor, a]))
@@ -322,6 +323,7 @@ const GRUPOS_ACAO: { grupo: string; opcoes: { valor: string; rotulo: string }[] 
       { valor: 'permissao.', rotulo: 'Permissões' },
       { valor: 'firmware.', rotulo: 'Firmwares' },
       { valor: 'mapa.projeto', rotulo: 'Projeto da rede' },
+      { valor: 'mapa.projeto_baixar', rotulo: 'Projeto da rede baixado' },
     ],
   },
   {

@@ -1,6 +1,7 @@
 """Projeto da rede (KMZ/KML) para o mapa da CTO. Lido uma vez por versão do arquivo; o app recebe o projeto inteiro."""
 
 import io
+import json
 import os
 import re
 import shutil
@@ -9,12 +10,13 @@ from datetime import datetime
 from typing import Any
 from xml.etree import ElementTree
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
-from .. import config, permissoes
+from .. import config, permissoes, projeto_kmz
 from ..audit import registrar_auditoria
-from ..deps import get_current_session
+from ..deps import AuthContext, get_auth_context, get_current_session
 from ..sessions import TechnicianSession
+from .dp import listar_dps
 
 router = APIRouter(prefix="/mapa", tags=["mapa"])
 
@@ -47,6 +49,33 @@ async def projeto(_sessao: TechnicianSession = Depends(_rede)) -> dict[str, Any]
         raise HTTPException(status_code=500, detail="Não foi possível ler o projeto da rede.")
     atualizado = datetime.fromtimestamp(os.path.getmtime(caminho)).strftime("%Y-%m-%d %H:%M:%S")
     return {"success": True, "results": itens, "atualizado_em": atualizado}
+
+
+@router.get("/projeto/arquivo")
+async def baixar_projeto(request: Request, ctx: AuthContext = Depends(get_auth_context)) -> Response:
+    """KMZ do servidor já com os dados do Controllr nas CTOs (só admin). O arquivo do servidor não muda."""
+    if not permissoes.eh_admin(ctx.session.username):
+        raise HTTPException(403, "Só o admin baixa o projeto da rede.")
+    caminho = config.MAPA_PROJETO_PATH
+    if not caminho or not os.path.isfile(caminho):
+        raise HTTPException(status_code=404, detail="Projeto da rede não configurado neste servidor.")
+    dps = (await listar_dps(ctx))["results"]
+    try:
+        with open(caminho, "rb") as arquivo:
+            original = arquivo.read()
+        cores = {i["nome"]: i["cor"] for i in ler_projeto(original) if i["pasta"].upper() == "CTO"}
+        conteudo, ajustes = projeto_kmz.com_controllr(original, dps, cores)
+        # Confere o que vai sair: nada pode sumir do projeto.
+        if len(ler_projeto(conteudo)) != len(ler_projeto(original)) + ajustes["nova"]:
+            raise ValueError("contagem diferente")
+    except (OSError, zipfile.BadZipFile, ElementTree.ParseError, ValueError):
+        raise HTTPException(500, "Não foi possível montar o arquivo do projeto.")
+    registrar_auditoria(request, ctx.session, "mapa.projeto_baixar", {"tamanho": len(conteudo), **ajustes})
+    return Response(
+        conteudo,
+        media_type="application/vnd.google-earth.kmz",
+        headers={"Content-Disposition": 'attachment; filename="HOTNET.kmz"', "X-Ajustes": json.dumps(ajustes), "Cache-Control": "no-store"},
+    )
 
 
 @router.put("/projeto")

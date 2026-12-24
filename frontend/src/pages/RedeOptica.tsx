@@ -7,9 +7,11 @@ import EstadoErro from '../components/EstadoErro'
 import Skeleton from '../components/Skeleton'
 import { useToast } from '../components/Toast/useToast'
 import { carregarProjetoRede, useProjetoRede } from '../hooks/useProjetoRede'
+import { useOnline } from '../hooks/useOnline'
 import { useQuedasFibra } from '../hooks/useQuedasFibra'
 import { CORES } from '../utils/cores'
 import { corMaisProxima } from '../utils/coresFibra'
+import { copiaDasCtos, guardarCtos } from '../utils/copiaRede'
 import { tempoRelativo } from '../utils/formatacao'
 import type { QuedaFibra } from '../utils/quedaFibra'
 import { buscarNoProjeto, camadaDe, nomeCombina, normalizarNome, pontoDoItem, resumoDoItem } from '../utils/projetoRede'
@@ -49,12 +51,23 @@ export default function RedeOptica() {
   function carregarCtos() {
     setErro(null)
     listarDps()
-      .then((resposta) => setDps(resposta.results))
-      .catch((excecao) => setErro(excecao instanceof ApiError ? excecao.message : 'Não foi possível carregar as CTOs.'))
+      .then((resposta) => {
+        setDps(resposta.results)
+        guardarCtos(resposta.results)
+      })
+      .catch((excecao) => {
+        // Sem servidor: vale o que está na tela ou a cópia do aparelho.
+        const copia = copiaDasCtos()
+        if (copia) setDps((atuais) => atuais ?? copia.dados)
+        else setErro(excecao instanceof ApiError ? excecao.message : 'Não foi possível carregar as CTOs.')
+      })
   }
+  // Ao abrir e quando a internet volta.
+  const online = useOnline()
   useEffect(() => {
+    void carregarProjetoRede()
     carregarCtos()
-  }, [])
+  }, [online])
 
   const comCoordenada = useMemo(
     () => (dps ?? []).filter((dp): dp is DpDto & { lat: number; lng: number } => dp.lat != null && dp.lng != null),
@@ -166,6 +179,11 @@ export default function RedeOptica() {
         )}
       </form>
 
+      {projeto.copiaDe != null && (
+        <p className="mapa-ctos-aviso" role="status">
+          Sem servidor: cópia salva {tempoRelativo(projeto.copiaDe)}.
+        </p>
+      )}
       {projeto.situacao === 'erro' && (
         <EstadoErro mensagem="Projeto da rede indisponível." onTentarDeNovo={() => void carregarProjetoRede(true)} />
       )}

@@ -190,7 +190,7 @@ function App() {
           <Route
             path="/rede"
             element={
-              <RotaProtegida>
+              <RotaProtegida comCopia>
                 <RotaPermitida acao="tela_rede">
                   <RedeOptica />
                 </RotaPermitida>

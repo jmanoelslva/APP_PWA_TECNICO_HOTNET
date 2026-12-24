@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import L from 'leaflet'
-import { LuCheck, LuGitCompareArrows, LuLayers, LuNavigation, LuUpload, LuX } from 'react-icons/lu'
-import { ApiError, enviarProjetoRede, type DpDto, type ItemProjetoDto } from '../api/client'
+import { LuCheck, LuDownload, LuGitCompareArrows, LuLayers, LuNavigation, LuUpload, LuX } from 'react-icons/lu'
+import { ApiError, baixarProjetoRede, enviarProjetoRede, type DpDto, type ItemProjetoDto } from '../api/client'
 import { useSessao } from '../auth/useSessao'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
 import { carregarProjetoRede, useProjetoRede } from '../hooks/useProjetoRede'
 import { distanciaMetros, formatarDistancia } from '../pages/conexao/localizacao'
+import { baixarArquivo } from '../utils/auditoriaCsv'
+import { fibrasDoCabo, type DestinoFibra } from '../utils/fibrasCabo'
 import { formatarTamanho } from '../utils/firmwares'
 import { formatarData } from '../utils/formatacao'
 import { CAMADAS_REDE, camadaDe, compararCtos, pontoDoItem, ramalDe, resumoDoItem, type CamadaRede, type Coordenada } from '../utils/projetoRede'
+import FibrasDoCabo from './FibrasDoCabo'
 import FolhaConferencia from './FolhaConferencia'
 import FormRompimento, { type MarcaRompimento } from './FormRompimento'
 import { useToast } from './Toast/useToast'
@@ -63,6 +66,7 @@ export default function CamadaProjeto({
   minhaLocalizacao,
   foco = null,
   trechos = SEM_TRECHOS,
+  onSelecionarCto,
   chavePreferencia,
   ocultasPadrao,
 }: {
@@ -75,6 +79,7 @@ export default function CamadaProjeto({
   foco?: FocoProjeto | null
   // Trecho suspeito da queda escolhida: destaca e enquadra.
   trechos?: Coordenadas[]
+  onSelecionarCto: (dp: DpDto) => void
   chavePreferencia: string
   ocultasPadrao: CamadaRede[]
 }) {
@@ -265,6 +270,18 @@ export default function CamadaProjeto({
     setDestaque(item)
   }, [mapa, foco])
 
+  function irParaFibra(destino: DestinoFibra) {
+    if (destino.tipo === 'cto') {
+      setTocados(null)
+      onSelecionarCto(destino.dp)
+      return
+    }
+    const { item } = destino
+    mapa.setView(item.coords[0], 18)
+    setTocados({ itens: [item], ponto: pontoDoItem(item) })
+    setDestaque(item)
+  }
+
   function alternar(camada: CamadaRede) {
     const novas = new Set(ocultas)
     if (!novas.delete(camada)) novas.add(camada)
@@ -341,6 +358,8 @@ export default function CamadaProjeto({
         createPortal(
           <FolhaItem
             projeto={itens}
+            dps={dps}
+            onIrFibra={irParaFibra}
             onMarcar={(marca) => {
               setTocados(null)
               setRompimento(marca)
@@ -414,6 +433,8 @@ function FolhaRompimento({
 
 function FolhaItem({
   projeto,
+  dps,
+  onIrFibra,
   onMarcar,
   itens,
   ponto,
@@ -422,6 +443,8 @@ function FolhaItem({
   onFechar,
 }: {
   projeto: ItemProjetoDto[]
+  dps: DpDto[]
+  onIrFibra: (destino: DestinoFibra) => void
   onMarcar: (marca: MarcaRompimento) => void
   itens: ItemProjetoDto[]
   ponto: Coordenada
@@ -434,6 +457,10 @@ function FolhaItem({
   // Caixa: a posição dela; cabo: o ponto tocado.
   const destino = item.tipo === 'ponto' ? pontoDoItem(item) : ponto
   const camada = camadaDe(item)
+  const { fibras, resto } = useMemo(
+    () => (item.tipo === 'linha' ? fibrasDoCabo(item, projeto, dps) : { fibras: [], resto: item.descricao ?? '' }),
+    [item, projeto, dps],
+  )
   const distancia = minhaLocalizacao
     ? `${formatarDistancia(distanciaMetros(minhaLocalizacao.lat, minhaLocalizacao.lng, destino.lat, destino.lng))} de você`
     : null
@@ -456,7 +483,8 @@ function FolhaItem({
         <p className="folha-projeto-resumo">
           {[resumoDoItem(item), camada === 'ctos' ? 'só no projeto' : null, distancia].filter(Boolean).join(' · ')}
         </p>
-        {item.descricao && <p className="folha-projeto-descricao">{item.descricao}</p>}
+        {resto && <p className="folha-projeto-descricao">{resto}</p>}
+        {fibras.length > 0 && <FibrasDoCabo fibras={fibras} onIr={onIrFibra} />}
         <a
           className="botao botao-secundario botao-largo acao-ir"
           href={`https://www.google.com/maps/dir/?api=1&destination=${destino.lat}%2C${destino.lng}`}
@@ -511,6 +539,24 @@ function FolhaCamadas({
   const seletor = useRef<HTMLInputElement>(null)
   const [arquivo, setArquivo] = useState<File | null>(null)
   const [enviando, setEnviando] = useState(false)
+  const [baixando, setBaixando] = useState(false)
+
+  async function baixar() {
+    setBaixando(true)
+    try {
+      const { arquivo: kmz, ajustes: a } = await baixarProjetoRede()
+      baixarArquivo('HOTNET.kmz', kmz, 'application/vnd.google-earth.kmz')
+      const mudancas = [
+        [a.nova, 'CTO nova', 'CTOs novas'], [a.posicao, 'posição', 'posições'], [a.portas, 'capacidade', 'capacidades'], [a.cor, 'cor', 'cores'],
+      ].flatMap(([n, um, varios]) => (n ? [`${n} ${n === 1 ? um : varios}`] : []))
+      const fora = a.fora ? ` ${a.fora} CTO${a.fora === 1 ? '' : 's'} sem ramal no projeto ${a.fora === 1 ? 'ficou' : 'ficaram'} de fora.` : ''
+      toast(`${mudancas.length ? `KMZ baixado com ajustes do Controllr: ${mudancas.join(', ')}.` : 'KMZ baixado, já igual ao Controllr.'}${fora}`, 'sucesso')
+    } catch (ex) {
+      toast(ex instanceof ApiError ? ex.message : 'Não foi possível baixar o projeto.')
+    } finally {
+      setBaixando(false)
+    }
+  }
 
   async function enviar() {
     if (!arquivo) return
@@ -586,6 +632,11 @@ function FolhaCamadas({
         {admin && situacao === 'pronto' && !arquivo && (
           <button type="button" className="botao botao-secundario botao-largo" onClick={onConferir}>
             <LuGitCompareArrows size={18} /> Conferir com o Controllr
+          </button>
+        )}
+        {admin && situacao === 'pronto' && !arquivo && (
+          <button type="button" className="botao botao-secundario botao-largo" disabled={baixando} onClick={() => void baixar()}>
+            <LuDownload size={18} /> {baixando ? 'Baixando…' : 'Baixar KMZ'}
           </button>
         )}
         {admin && !arquivo && (

@@ -7,6 +7,7 @@ import { limparAtendimento } from '../utils/atendimento'
 import { SessionContext, type TecnicoLogado } from './session-context'
 import { lembrarNome } from '../utils/nomeTecnico'
 import { definirDonoFila } from '../utils/filaAnexos'
+import { esquecerProjetoRede } from '../hooks/useProjetoRede'
 
 /** O cookie sobrevive ao F5: confirma com /auth/me antes de mandar ao login. */
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -32,10 +33,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setTecnico(dado)
         lembrarNome(dado.username, dado.nome)
         definirLimiteCriticoOnu(dado.sinal_critico_onu)
+        if (dado.permissoes?.tela_rede === false) esquecerProjetoRede()
         setLogado(true)
       })
       // 401: segue para o login. Sem rede ou servidor fora: a sessão pode continuar válida.
-      .catch((erro) => setSemConexao(!(erro instanceof SessaoExpiradaError)))
+      .catch((erro) => {
+        const expirou = erro instanceof SessaoExpiradaError
+        if (expirou) esquecerProjetoRede()
+        setSemConexao(!expirou)
+      })
       .finally(() => setVerificando(false))
   }, [])
 
@@ -84,6 +90,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // Nomes de clientes buscados não ficam no celular depois de sair.
       limparRecentes()
       limparAtendimento()
+      esquecerProjetoRede()
       setLogado(false)
       setTecnico(null)
     }

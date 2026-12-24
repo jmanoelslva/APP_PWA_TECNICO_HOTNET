@@ -629,6 +629,26 @@ export function buscarProjetoRede(): Promise<ProjetoRedeResponse> {
   return get<ProjetoRedeResponse>('mapa/projeto')
 }
 
+export interface AjustesProjeto {
+  posicao: number
+  portas: number
+  cor: number
+  nova: number
+  // Só no Controllr e sem ramal ou posição para entrar no projeto.
+  fora: number
+}
+
+// KMZ com os dados do Controllr nas CTOs (só admin).
+export async function baixarProjetoRede(): Promise<{ arquivo: Blob; ajustes: AjustesProjeto }> {
+  const response = await fetch(`${API_BASE}/mapa/projeto/arquivo`, {
+    credentials: 'include',
+    headers: await cabecalhosAcao('mapa/projeto/arquivo', false),
+    signal: AbortSignal.timeout(TEMPO_LIMITE_CONSULTA_MS),
+  })
+  if (!response.ok) await tratarResposta(response, 'mapa/projeto/arquivo')
+  return { arquivo: await response.blob(), ajustes: JSON.parse(response.headers.get('X-Ajustes') ?? '{}') as AjustesProjeto }
+}
+
 // Troca o KMZ do servidor (só admin).
 export async function enviarProjetoRede(arquivo: File): Promise<{ itens: number }> {
   const response = await fetch(`${API_BASE}/mapa/projeto`, {
