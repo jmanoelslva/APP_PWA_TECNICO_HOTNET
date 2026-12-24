@@ -9,6 +9,13 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Adicionado
 
+- Mapa: tocar em cabo ou caixa do projeto mostra nome, fibras, metragem, descrição do KMZ e rota.
+- Mapa: camadas do projeto (backbone, derivação, emendas, splitters, reservas, POP) com símbolo próprio, para ligar e desligar.
+- Mapa: a CTO escolhida destaca os cabos e o splitter do mesmo ramal.
+- Mapa: CTO que existe só no projeto ou só no Controllr aparece marcada.
+- Mapa de CTOs: busca por caixa e cabo; emendas e reservas mais próximas.
+- Clientes offline: projeto da rede no mapa.
+- Mapa: o admin atualiza o KMZ pelo app, com registro na Auditoria; a data do projeto aparece no mapa.
 - **Log do Controllr (só admin):** log geral do sistema em Ferramentas e log de cada cliente na aba Log do cadastro, com filtro por período, área, origem, usuário e texto.
 - **Equipamentos do contrato:** a aba Contratos do cliente mostra os equipamentos vinculados (roteador, ONU etc.), com MAC, número e comodato.
 - **Permissões de firmware:** "Enviar firmware" (enviar, criar pasta e renomear) e "Excluir firmware" podem ser liberadas por perfil ou por técnico em Permissões; começam bloqueadas e o admin continua com tudo.
@@ -22,6 +29,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Alterado
 
+- Mapa: as CTOs do projeto não se repetem sobre as do Controllr; de longe, os marcadores diminuem.
 - **Download de firmware:** tocar no arquivo mostra nome, tamanho e observação antes de baixar.
 - **Busca de firmwares:** também encontra pastas.
 - **Descrição do problema:** fica no topo da OS, visível em todas as abas.

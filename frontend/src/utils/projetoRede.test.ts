@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest'
+import type { DpDto, ItemProjetoDto } from '../api/client'
+import { buscarNoProjeto, camadaDe, compararCtos, ramalDe, resumoDoItem } from './projetoRede'
+
+const item = (nome: string, pasta: string, tipo: ItemProjetoDto['tipo'] = 'ponto'): ItemProjetoDto => ({
+  tipo, nome, pasta, cor: null, coords: [[-9.6, -36.6]],
+})
+const dp = (name: string) => ({ pk: 1, name }) as DpDto
+
+describe('projetoRede', () => {
+  it('ramal: CTO, cabo e splitter do mesmo H coincidem', () => {
+    expect(ramalDe('BDI-CTO-1.4')).toBe('BDI-H1')
+    expect(ramalDe('BDI-H01-12FO-1200M-A')).toBe('BDI-H1')
+    expect(ramalDe('BDI-SPL-H01')).toBe('BDI-H1')
+    expect(ramalDe('BDI-CTO-11.4')).toBe('BDI-H11')
+    expect(ramalDe('BDI-BKB-12FO-1250M')).toBeNull()
+    expect(ramalDe(null)).toBeNull()
+  })
+
+  it('camada pela pasta e resumo pelo nome', () => {
+    expect(camadaDe(item('BDI-CEO-05', 'CEO'))).toBe('emendas')
+    expect(camadaDe(item('X', 'PASTA_NOVA'))).toBe('outros')
+    expect(resumoDoItem(item('BDI-H01-06FO-1200M-A', 'DERIVACAO', 'linha'))).toBe('Cabo de derivação · 6 fibras · 1200 m')
+    expect(resumoDoItem(item('BDI-RSV-01', 'RESERVAS'))).toBe('Reserva de cabo')
+  })
+
+  it('divergências pelo nome, sem alarme quando o Controllr não respondeu', () => {
+    const itens = [item('BDI-CTO-1.1', 'CTO'), item('BDI-CTO-1.2', 'CTO')]
+    const r = compararCtos(itens, [dp('bdi cto 1.1'), dp('BDI-CTO-1.3')])
+    expect(r.soNoProjeto.map((i) => i.nome)).toEqual(['BDI-CTO-1.2'])
+    expect(r.soNoControllr.map((d) => d.name)).toEqual(['BDI-CTO-1.3'])
+    expect(compararCtos(itens, []).soNoProjeto).toEqual([])
+    expect(compararCtos([], [dp('BDI-CTO-1.1')]).soNoControllr).toEqual([])
+  })
+
+  it('busca ignora pontuação e não repete as CTOs', () => {
+    const itens = [item('BDI-CEO-05', 'CEO'), item('BDI-CTO-1.1', 'CTO')]
+    expect(buscarNoProjeto(itens, 'bdi ceo 5')).toEqual([])
+    expect(buscarNoProjeto(itens, 'ceo05')).toHaveLength(1)
+    expect(buscarNoProjeto(itens, 'bdi')).toHaveLength(1)
+    expect(buscarNoProjeto(itens, 'b')).toEqual([])
+  })
+})

@@ -46,6 +46,7 @@ export const LONGE_DO_CLIENTE_M = 500
 
 // Ação recusada: rota → o que o técnico tentou.
 const TENTATIVAS: [RegExp, string][] = [
+  [/^mapa\/projeto$/, 'Atualizar o projeto da rede'],
   [/^os\/\d+\/responder$/, 'Responder OS'],
   [/^os\/\d+\/iniciar$/, 'Iniciar OS'],
   [/^os\/\d+\/finalizar$/, 'Finalizar OS'],

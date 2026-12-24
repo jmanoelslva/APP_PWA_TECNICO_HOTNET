@@ -94,9 +94,6 @@
   border-bottom: 1px solid var(--cor-borda-suave);
 }
 
-.potencia-perdas li span:last-child {
-}
-
 .potencia-perdas-total {
   border-bottom: none !important;
   font-weight: 700;

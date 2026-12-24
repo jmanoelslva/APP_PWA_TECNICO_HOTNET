@@ -614,10 +614,29 @@ export interface ItemProjetoDto {
   pasta: string
   cor: string | null
   coords: [number, number][]
+  // Texto do KMZ, sem os dados de acesso às OLTs.
+  descricao?: string
 }
 
-export function buscarProjetoRede(): Promise<{ success: boolean; results: ItemProjetoDto[] }> {
-  return get<{ success: boolean; results: ItemProjetoDto[] }>('mapa/projeto')
+export interface ProjetoRedeResponse {
+  success: boolean
+  results: ItemProjetoDto[]
+  atualizado_em?: string
+}
+
+export function buscarProjetoRede(): Promise<ProjetoRedeResponse> {
+  return get<ProjetoRedeResponse>('mapa/projeto')
+}
+
+// Troca o KMZ do servidor (só admin).
+export async function enviarProjetoRede(arquivo: File): Promise<{ itens: number }> {
+  const response = await fetch(`${API_BASE}/mapa/projeto`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { ...(await cabecalhosAcao('mapa/projeto', false)), 'Content-Type': 'application/octet-stream' },
+    body: arquivo,
+  })
+  return tratarResposta<{ itens: number }>(response, 'mapa/projeto')
 }
 
 // ---------------------------------------------------------------------

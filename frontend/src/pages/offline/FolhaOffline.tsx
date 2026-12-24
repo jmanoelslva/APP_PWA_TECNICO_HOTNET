@@ -106,7 +106,7 @@ export default function FolhaOffline({
                 </button>
               </div>
               <p className="folha-offline-resumo">
-                {cliente.cpe.username && <span className="folha-offline-mono">{cliente.cpe.username}</span>}
+                {cliente.cpe.username && <span>{cliente.cpe.username}</span>}
                 {cliente.cpe.username && ' · '}
                 <Tempo cpe={cliente.cpe} />
                 {distancia(minhaLocalizacao, cliente) && ` · ${distancia(minhaLocalizacao, cliente)}`}

@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { LuExternalLink, LuLocateFixed, LuMaximize2, LuMinimize2 } from 'react-icons/lu'
-import { ApiError, buscarProjetoRede, type DpDto, type ItemProjetoDto } from '../../api/client'
+import type { DpDto } from '../../api/client'
+import CamadaProjeto, { type FocoProjeto } from '../../components/CamadaProjeto'
+import { useProjetoRede } from '../../hooks/useProjetoRede'
+import { formatarData } from '../../utils/formatacao'
+import type { CamadaRede } from '../../utils/projetoRede'
 import { distanciaMetros, formatarDistancia } from './localizacao'
 import { corMaisProxima } from '../../utils/coresFibra'
 
@@ -36,9 +40,15 @@ const COR_CONECTADO_OFFLINE = '#d9463c'
 
 // Mesmas imagens do mapa do painel do Controllr (Google satélite, sem chave).
 const URL_SATELITE = 'https://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}'
-// Cor das CTOs sem dp_color e dos itens do projeto sem estilo no KMZ.
+// Cor das CTOs sem dp_color.
 const COR_PADRAO_CTO = '#555555'
-const COR_PADRAO_PROJETO = '#ffcc00'
+const CAMADAS_OCULTAS: CamadaRede[] = []
+
+// De longe, bolinhas menores para não virar uma mancha.
+function raioCto(zoom: number, selecionada: boolean): number {
+  if (selecionada) return 10
+  return zoom < 14 ? 3 : zoom < 16 ? 5 : 7
+}
 
 // Tooltip como texto, nunca HTML.
 function texto(conteudo: string): HTMLElement {
@@ -66,6 +76,7 @@ export default function MapaCto({
   onSemLocalizacao,
   telaCheia = false,
   aoAmpliar,
+  foco = null,
 }: {
   centro: Ponto
   dps: DpDto[]
@@ -83,11 +94,12 @@ export default function MapaCto({
   // Mapa de CTOs: tela inteira; na Conexão só aumenta a altura.
   telaCheia?: boolean
   aoAmpliar?: (ampliado: boolean) => void
+  // Item do projeto escolhido na busca.
+  foco?: FocoProjeto | null
 }) {
   const divRef = useRef<HTMLDivElement>(null)
   const mapaRef = useRef<L.Map | null>(null)
   const camadasRef = useRef<{
-    projeto: L.LayerGroup
     ctos: L.LayerGroup
     conectados: L.LayerGroup
     posicoes: L.LayerGroup
@@ -95,9 +107,10 @@ export default function MapaCto({
   const vocePontoRef = useRef<L.CircleMarker | null>(null)
   const voceCirculoRef = useRef<L.Circle | null>(null)
   const onSelecionarRef = useRef(onSelecionar)
-  const projetoPedidoRef = useRef(false)
+  const rendererCtosRef = useRef<L.Canvas | null>(null)
+  const [mapaPronto, setMapaPronto] = useState<L.Map | null>(null)
   const [ampliado, setAmpliado] = useState(false)
-  const [avisoProjeto, setAvisoProjeto] = useState<string | null>(null)
+  const projeto = useProjetoRede()
 
   useEffect(() => {
     onSelecionarRef.current = onSelecionar
@@ -112,23 +125,23 @@ export default function MapaCto({
       maxZoom: 21,
       attribution: 'Imagens © Google',
     }).addTo(mapa)
-    // Projeto abaixo das CTOs, para não roubar o toque.
-    mapa.createPane('projeto').style.zIndex = '390'
     mapa.createPane('ctos').style.zIndex = '410'
     camadasRef.current = {
-      projeto: L.layerGroup().addTo(mapa),
       ctos: L.layerGroup().addTo(mapa),
       conectados: L.layerGroup().addTo(mapa),
       posicoes: L.layerGroup().addTo(mapa),
     }
+    rendererCtosRef.current = L.canvas({ pane: 'ctos' })
     mapaRef.current = mapa
+    setMapaPronto(mapa)
     return () => {
       mapa.remove()
       mapaRef.current = null
       camadasRef.current = null
       vocePontoRef.current = null
       voceCirculoRef.current = null
-      projetoPedidoRef.current = false
+      rendererCtosRef.current = null
+      setMapaPronto(null)
     }
   }, [])
 
@@ -145,9 +158,11 @@ export default function MapaCto({
   // CTOs do Controllr
   useEffect(() => {
     const camadas = camadasRef.current
-    if (!camadas) return
+    const mapa = mapaRef.current
+    const renderer = rendererCtosRef.current
+    if (!camadas || !mapa || !renderer) return
     camadas.ctos.clearLayers()
-    const renderer = L.canvas({ pane: 'ctos' })
+    const marcadores: { marcador: L.CircleMarker; eSelecionada: boolean }[] = []
     let selecionada: L.CircleMarker | null = null
     for (const dp of dps) {
       if (dp.lat == null || dp.lng == null) continue
@@ -155,7 +170,9 @@ export default function MapaCto({
       // Cor da fibra da CTO (tom ABNT mais próximo do cadastro).
       const marcador = L.circleMarker([dp.lat, dp.lng], {
         renderer,
-        radius: eSelecionada ? 10 : 7,
+        // O toque na CTO não segue para o projeto embaixo dela.
+        bubblingMouseEvents: false,
+        radius: raioCto(mapa.getZoom(), eSelecionada),
         color: eSelecionada ? '#ffffff' : '#000000',
         weight: eSelecionada ? 3 : 1,
         fillColor: corMaisProxima(dp.cor)?.hex ?? COR_PADRAO_CTO,
@@ -168,9 +185,17 @@ export default function MapaCto({
       })
       marcador.on('click', () => onSelecionarRef.current(dp))
       marcador.addTo(camadas.ctos)
+      marcadores.push({ marcador, eSelecionada })
       if (eSelecionada) selecionada = marcador
     }
     selecionada?.bringToFront()
+    const aoMudarZoom = () => {
+      for (const m of marcadores) m.marcador.setRadius(raioCto(mapa.getZoom(), m.eSelecionada))
+    }
+    mapa.on('zoomend', aoMudarZoom)
+    return () => {
+      mapa.off('zoomend', aoMudarZoom)
+    }
   }, [dps, selecionadaPk])
 
   // Chave por valor: objetos recriados a cada render não redesenham.
@@ -319,27 +344,6 @@ export default function MapaCto({
     mapaRef.current?.setView([minhaLocalizacao.lat, minhaLocalizacao.lng], 19)
   }
 
-  // Só a busca mais recente desenha.
-  const buscaProjetoRef = useRef(0)
-  useEffect(() => {
-    // Projeto inteiro, uma vez por mapa; se falhar, tenta de novo quando o centro muda.
-    if (projetoPedidoRef.current) return
-    projetoPedidoRef.current = true
-    const busca = ++buscaProjetoRef.current
-    buscarProjetoRede()
-      .then((resposta) => {
-        if (busca !== buscaProjetoRef.current || !camadasRef.current) return
-        setAvisoProjeto(null)
-        desenharProjeto(camadasRef.current.projeto, resposta.results)
-      })
-      .catch((erro) => {
-        if (busca !== buscaProjetoRef.current) return
-        projetoPedidoRef.current = false
-        // 404 = servidor sem KMZ: o mapa segue só com as CTOs, sem aviso.
-        setAvisoProjeto(erro instanceof ApiError && erro.status === 404 ? null : 'Projeto da rede indisponível.')
-      })
-  }, [centro.lat, centro.lng])
-
   const linkGoogleMaps = `https://www.google.com/maps/search/?api=1&query=${centro.lat},${centro.lng}`
 
   return (
@@ -393,36 +397,21 @@ export default function MapaCto({
               <i className="mapa-cto-legenda-ligacao" /> Até a CTO
             </span>
           )}
+          {projeto.atualizadoEm && <span>Projeto {formatarData(projeto.atualizadoEm)}</span>}
         </div>
+        {mapaPronto && (
+          <CamadaProjeto
+            mapa={mapaPronto}
+            dps={dps}
+            ctoSelecionada={dps.find((dp) => dp.pk === selecionadaPk)?.name ?? null}
+            minhaLocalizacao={minhaLocalizacao}
+            foco={foco}
+            chavePreferencia="hotnet-mapa-camadas-ocultas"
+            ocultasPadrao={CAMADAS_OCULTAS}
+          />
+        )}
       </div>
-      {avisoProjeto && <span className="mapa-cto-aviso">{avisoProjeto}</span>}
+      {projeto.situacao === 'erro' && <span className="mapa-cto-aviso">Projeto da rede indisponível.</span>}
     </div>
   )
-}
-
-function desenharProjeto(camada: L.LayerGroup, itens: ItemProjetoDto[]) {
-  camada.clearLayers()
-  const renderer = L.canvas({ pane: 'projeto' })
-  for (const item of itens) {
-    const cor = item.cor || COR_PADRAO_PROJETO
-    const rotulo = item.pasta ? `${item.nome} (${item.pasta})` : item.nome
-    let forma: L.Path
-    if (item.tipo === 'linha') {
-      forma = L.polyline(item.coords, { renderer, pane: 'projeto', color: cor, weight: 3, opacity: 0.9 })
-    } else if (item.tipo === 'poligono') {
-      forma = L.polygon(item.coords, { renderer, pane: 'projeto', color: cor, weight: 1, fillOpacity: 0.15 })
-    } else {
-      forma = L.circleMarker(item.coords[0], {
-        renderer,
-        pane: 'projeto',
-        radius: 4,
-        color: '#000000',
-        weight: 1,
-        fillColor: cor,
-        fillOpacity: 0.9,
-      })
-    }
-    if (rotulo) forma.bindTooltip(texto(rotulo), { sticky: item.tipo !== 'ponto' })
-    forma.addTo(camada)
-  }
 }
