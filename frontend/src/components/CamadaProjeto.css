@@ -75,18 +75,20 @@
   border: 1px solid #b38f00;
 }
 
-.projeto-marcador {
+/* Duas classes: o CSS do Leaflet (display: block) chega depois. */
+.leaflet-marker-icon.projeto-marcador {
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-/* De longe, os símbolos encolhem e depois somem: ficam os cabos. */
-.projeto-longe .projeto-marcador {
+/* De longe, os símbolos encolhem e depois somem: ficam os cabos.
+   No desenho interno: no marcador, a escala deslocaria a posição dada pelo Leaflet. */
+.projeto-longe .projeto-marcador .projeto-simbolo {
   scale: 0.6;
 }
 
-.projeto-muito-longe .projeto-marcador {
+.projeto-muito-longe .leaflet-marker-icon.projeto-marcador {
   display: none;
 }
 
