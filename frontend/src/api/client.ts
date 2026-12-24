@@ -607,7 +607,7 @@ export function criarDp(dados: {
   return post('dp/criar', dados)
 }
 
-// Projeto da rede (KMZ do servidor): só o entorno. coords em [lat, lng].
+// Projeto da rede (KMZ do servidor), inteiro. coords em [lat, lng].
 export interface ItemProjetoDto {
   tipo: 'ponto' | 'linha' | 'poligono'
   nome: string
@@ -616,12 +616,8 @@ export interface ItemProjetoDto {
   coords: [number, number][]
 }
 
-export function buscarProjetoRede(
-  lat: number,
-  lng: number,
-  raio = 1500,
-): Promise<{ success: boolean; results: ItemProjetoDto[] }> {
-  return get<{ success: boolean; results: ItemProjetoDto[] }>('mapa/projeto', { lat, lng, raio })
+export function buscarProjetoRede(): Promise<{ success: boolean; results: ItemProjetoDto[] }> {
+  return get<{ success: boolean; results: ItemProjetoDto[] }>('mapa/projeto')
 }
 
 // ---------------------------------------------------------------------

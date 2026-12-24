@@ -58,33 +58,24 @@ def test_kml_sem_namespace_e_kml_puro():
     assert {i["nome"] for i in itens} == {"Cabo 12F", "CTO-1", "Longe"}
 
 
-def test_filtra_pelo_raio_inclusive_cabo_que_so_atravessa():
-    itens = mapa.ler_projeto(kmz())
-    perto = {i["nome"] for i in mapa.filtrar_por_raio(itens, -9.6601, -36.6001, 300)}
-    assert perto == {"Cabo 12F", "CTO-1"}
-    # Meio do cabo, sem nenhum vértice a menos de 300 m.
-    meio = {i["nome"] for i in mapa.filtrar_por_raio(itens, -9.665, -36.605, 100)}
-    assert "Cabo 12F" in meio
-
-
 def test_rota_sem_arquivo_responde_404(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "MAPA_PROJETO_PATH", str(tmp_path / "nao-existe.kmz"))
     app.dependency_overrides[get_current_session] = lambda: object()
     try:
-        resposta = TestClient(app).get("/mapa/projeto", params={"lat": -9.66, "lng": -36.6})
+        resposta = TestClient(app).get("/mapa/projeto")
     finally:
         app.dependency_overrides.clear()
     assert resposta.status_code == 404
 
 
-def test_rota_devolve_so_o_entorno(tmp_path, monkeypatch):
+def test_rota_devolve_o_projeto_inteiro(tmp_path, monkeypatch):
     arquivo = tmp_path / "projeto.kmz"
     arquivo.write_bytes(kmz())
     monkeypatch.setattr(config, "MAPA_PROJETO_PATH", str(arquivo))
     app.dependency_overrides[get_current_session] = lambda: object()
     try:
-        resposta = TestClient(app).get("/mapa/projeto", params={"lat": -9.6601, "lng": -36.6001, "raio": 300})
+        resposta = TestClient(app).get("/mapa/projeto")
     finally:
         app.dependency_overrides.clear()
     assert resposta.status_code == 200
-    assert {i["nome"] for i in resposta.json()["results"]} == {"Cabo 12F", "CTO-1"}
+    assert {i["nome"] for i in resposta.json()["results"]} == {"Cabo 12F", "CTO-1", "Longe"}

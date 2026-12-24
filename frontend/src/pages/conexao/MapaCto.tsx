@@ -39,8 +39,6 @@ const URL_SATELITE = 'https://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}'
 // Cor das CTOs sem dp_color e dos itens do projeto sem estilo no KMZ.
 const COR_PADRAO_CTO = '#555555'
 const COR_PADRAO_PROJETO = '#ffcc00'
-// Busca de novo só quando o centro anda mais da metade do raio.
-const RAIO_PROJETO_M = 1500
 
 // Tooltip como texto, nunca HTML.
 function texto(conteudo: string): HTMLElement {
@@ -97,7 +95,7 @@ export default function MapaCto({
   const vocePontoRef = useRef<L.CircleMarker | null>(null)
   const voceCirculoRef = useRef<L.Circle | null>(null)
   const onSelecionarRef = useRef(onSelecionar)
-  const ultimoCentroProjetoRef = useRef<Ponto | null>(null)
+  const projetoPedidoRef = useRef(false)
   const [ampliado, setAmpliado] = useState(false)
   const [avisoProjeto, setAvisoProjeto] = useState<string | null>(null)
 
@@ -130,7 +128,7 @@ export default function MapaCto({
       camadasRef.current = null
       vocePontoRef.current = null
       voceCirculoRef.current = null
-      ultimoCentroProjetoRef.current = null
+      projetoPedidoRef.current = false
     }
   }, [])
 
@@ -324,11 +322,11 @@ export default function MapaCto({
   // Só a busca mais recente desenha.
   const buscaProjetoRef = useRef(0)
   useEffect(() => {
-    const anterior = ultimoCentroProjetoRef.current
-    if (anterior && distanciaMetros(anterior.lat, anterior.lng, centro.lat, centro.lng) < RAIO_PROJETO_M / 2) return
-    ultimoCentroProjetoRef.current = { lat: centro.lat, lng: centro.lng }
+    // Projeto inteiro, uma vez por mapa; se falhar, tenta de novo quando o centro muda.
+    if (projetoPedidoRef.current) return
+    projetoPedidoRef.current = true
     const busca = ++buscaProjetoRef.current
-    buscarProjetoRede(centro.lat, centro.lng, RAIO_PROJETO_M)
+    buscarProjetoRede()
       .then((resposta) => {
         if (busca !== buscaProjetoRef.current || !camadasRef.current) return
         setAvisoProjeto(null)
@@ -336,7 +334,7 @@ export default function MapaCto({
       })
       .catch((erro) => {
         if (busca !== buscaProjetoRef.current) return
-        ultimoCentroProjetoRef.current = null
+        projetoPedidoRef.current = false
         // 404 = servidor sem KMZ: o mapa segue só com as CTOs, sem aviso.
         setAvisoProjeto(erro instanceof ApiError && erro.status === 404 ? null : 'Projeto da rede indisponível.')
       })

@@ -40,6 +40,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Endereço, contrato e conexão da OS:** o app não troca mais pelo primeiro do cadastro sem avisar.
 - **Mensagem "Concluído":** em OS de retirada, informa a retirada do equipamento em vez de dizer que a internet está funcionando.
 - **Conexão, busca por PPPoE:** abre direto só o usuário idêntico; com parte do nome, mostra a lista em vez de abrir o primeiro parecido.
+- **Projeto da rede no mapa:** cabos e caixas aparecem no mapa inteiro, e não só a 1,5 km do centro.
 - **Mapa de CTOs:** "Usar esta CTO" não fica mais com a conexão do cliente anterior.
 - **ONU e Conexão:** resposta demorada de outro cliente não volta para a tela.
 - **Fila de anexos:** recusa do servidor não apaga a foto na hora; nova tentativa por até 24 horas e aviso em qualquer tela se for retirada.

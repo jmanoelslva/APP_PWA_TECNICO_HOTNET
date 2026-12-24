@@ -1,13 +1,12 @@
-"""Projeto da rede (KMZ/KML) para o mapa da CTO. Lido uma vez por versão do arquivo; o app pede só o entorno."""
+"""Projeto da rede (KMZ/KML) para o mapa da CTO. Lido uma vez por versão do arquivo; o app recebe o projeto inteiro."""
 
 import io
-import math
 import os
 import zipfile
 from typing import Any
 from xml.etree import ElementTree
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 
 from .. import config
 from ..deps import get_current_session
@@ -21,9 +20,6 @@ _cache: dict[str, Any] = {"chave": None, "itens": []}
 
 @router.get("/projeto")
 async def projeto(
-    lat: float = Query(ge=-90, le=90),
-    lng: float = Query(ge=-180, le=180),
-    raio: int = Query(default=1500, ge=50, le=10000),
     _sessao: TechnicianSession = Depends(get_current_session),
 ) -> dict[str, Any]:
     caminho = config.MAPA_PROJETO_PATH
@@ -33,7 +29,7 @@ async def projeto(
         itens = _itens_do_projeto(caminho)
     except (OSError, zipfile.BadZipFile, ElementTree.ParseError, ValueError):
         raise HTTPException(status_code=500, detail="Não foi possível ler o projeto da rede.")
-    return {"success": True, "results": filtrar_por_raio(itens, lat, lng, raio)}
+    return {"success": True, "results": itens}
 
 
 def _itens_do_projeto(caminho: str) -> list[dict[str, Any]]:
@@ -153,15 +149,3 @@ def coordenadas(texto: str | None) -> list[list[float]]:
         pontos.append([round(lat, 7), round(lng, 7)])
     return pontos
 
-
-def filtrar_por_raio(itens: list[dict[str, Any]], lat: float, lng: float, raio_m: int) -> list[dict[str, Any]]:
-    """Itens cujo retângulo cruza o quadrado em volta do ponto (inclui cabo que só passa pela área)."""
-    dlat = raio_m / 111_320
-    dlng = raio_m / (111_320 * max(math.cos(math.radians(lat)), 0.01))
-    resultado = []
-    for item in itens:
-        lats = [p[0] for p in item["coords"]]
-        lngs = [p[1] for p in item["coords"]]
-        if min(lats) <= lat + dlat and max(lats) >= lat - dlat and min(lngs) <= lng + dlng and max(lngs) >= lng - dlng:
-            resultado.append(item)
-    return resultado
