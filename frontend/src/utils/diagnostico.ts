@@ -4,7 +4,7 @@ import { nivelSinalOnu } from './formatacao'
 import { traduzirCausa } from './historicoSinal'
 import type { ResumoQuedas } from './quedas'
 
-export type GravidadeDiagnostico = 'ok' | 'atencao' | 'problema' | 'verificando'
+type GravidadeDiagnostico = 'ok' | 'atencao' | 'problema' | 'verificando'
 
 export interface Diagnostico {
   gravidade: GravidadeDiagnostico

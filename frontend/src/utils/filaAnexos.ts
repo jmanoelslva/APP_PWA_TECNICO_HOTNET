@@ -100,7 +100,7 @@ export async function contarFila(): Promise<number> {
   }
 }
 
-export function listarFila(): Promise<AnexoNaFila[]> {
+function listarFila(): Promise<AnexoNaFila[]> {
   return transacao('readonly', (loja) => loja.getAll() as IDBRequest<AnexoNaFila[]>)
 }
 
@@ -117,7 +117,7 @@ function remover(id: number): Promise<undefined> {
 let processando = false
 
 /** Tenta enviar tudo que está na fila, na ordem; para no primeiro sem rede. */
-export async function processarFila(): Promise<void> {
+async function processarFila(): Promise<void> {
   if (processando || !dono || typeof indexedDB === 'undefined') return
   processando = true
   try {

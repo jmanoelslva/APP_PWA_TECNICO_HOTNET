@@ -5,7 +5,7 @@ import { osAtrasada } from './minhasOs'
 // Filtros da lista de OS já carregada.
 
 export type FiltroQuando = 'todas' | 'hoje' | 'atrasadas' | 'proximas'
-export type FiltroEtapa = 'todas' | 'agendada' | 'respondida' | 'iniciada'
+type FiltroEtapa = 'todas' | 'agendada' | 'respondida' | 'iniciada'
 
 export interface FiltroOs {
   busca: string

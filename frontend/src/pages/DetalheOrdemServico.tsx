@@ -22,6 +22,7 @@ import BarraAtendimento from '../components/BarraAtendimento'
 import IpComAcesso from '../components/IpComAcesso'
 import EstadoErro from '../components/EstadoErro'
 import { useToast } from '../components/Toast/useToast'
+import { useCopiar } from '../hooks/useCopiar'
 import {
   ApiError,
   buscarCpe,
@@ -233,6 +234,7 @@ function DetalheOrdemServicoConteudo() {
   const pk = Number(ticketPk)
   const location = useLocation()
   const { toast } = useToast()
+  const copiar = useCopiar()
   const { tecnico } = useSessao()
 
   const estadoNavegacao = location.state as { os?: OrdemServicoDto } | null
@@ -503,16 +505,6 @@ function DetalheOrdemServicoConteudo() {
         {item.chave === 'cto' ? 'CTO' : 'Conexão'}
       </Link>
     )
-  }
-
-  async function copiar(valor: string | undefined, rotulo: string) {
-    if (!valor) return
-    try {
-      await navigator.clipboard.writeText(valor)
-      toast(`${rotulo} copiado.`, 'sucesso')
-    } catch {
-      toast('Não foi possível copiar.')
-    }
   }
 
   async function confirmarEtapa() {

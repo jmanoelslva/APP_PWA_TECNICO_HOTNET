@@ -52,11 +52,6 @@ export function osFuturas(ordens: OrdemServicoDto[], agora: Date = new Date()): 
     .sort((a, b) => a.op_date_sched!.localeCompare(b.op_date_sched!))
 }
 
-/** A próxima OS agendada depois de hoje — o Início mostra quando não há nenhuma para hoje. */
-export function proximaOsFutura(ordens: OrdemServicoDto[], agora: Date = new Date()): OrdemServicoDto | null {
-  return osFuturas(ordens, agora)[0] ?? null
-}
-
 /** "qui 06/11 08:00" de uma data agendada "AAAA-MM-DD HH:mm:ss". */
 export function quandoOsFutura(sched: string): string {
   const [ano, mes, dia] = sched.slice(0, 10).split('-').map(Number)

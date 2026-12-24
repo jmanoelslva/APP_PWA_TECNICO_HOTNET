@@ -17,7 +17,7 @@ async function inscricaoAtual(): Promise<PushSubscription | null> {
 }
 
 /** Desliga os avisos deste celular (interruptor do avatar). Nunca falha. */
-export async function desligarAvisosDesteCelular(): Promise<void> {
+async function desligarAvisosDesteCelular(): Promise<void> {
   try {
     if (!navegadorSuporta()) return
     const inscricao = await inscricaoAtual()

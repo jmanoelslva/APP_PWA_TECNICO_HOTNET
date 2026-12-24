@@ -20,7 +20,7 @@ export function comprimento(coords: Par[]): number {
 }
 
 /** Ponto do cabo mais perto de `p`: distância até ele e metros desde o começo do traçado. */
-export function projetarNoCabo(p: Par, coords: Par[]): { distancia: number; posicao: number } {
+function projetarNoCabo(p: Par, coords: Par[]): { distancia: number; posicao: number } {
   let melhor = { distancia: Infinity, posicao: 0 }
   let acumulado = 0
   const escala = Math.cos((p[0] * Math.PI) / 180)
@@ -39,7 +39,7 @@ export function projetarNoCabo(p: Par, coords: Par[]): { distancia: number; posi
 }
 
 /** Coordenada a `metros` do começo do traçado. */
-export function pontoNaPosicao(coords: Par[], metros: number): Par {
+function pontoNaPosicao(coords: Par[], metros: number): Par {
   let resta = Math.max(0, metros)
   for (let i = 1; i < coords.length; i++) {
     const [a, b] = [coords[i - 1], coords[i]]

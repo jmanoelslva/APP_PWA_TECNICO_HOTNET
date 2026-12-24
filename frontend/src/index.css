@@ -46,8 +46,6 @@
   --cor-primaria-gradiente-fim: #5c1f00;
   /* Faixa da marca (login e Início). */
   --cor-marca-escura: #c94300;
-  --cor-sinal: #ff5a0a;
-  --cor-destaque: #c21624;
 
   /* Superfícies */
   --cor-fundo: #f7f8fa;
@@ -907,8 +905,7 @@ h3,
 }
 
 /* Ação bloqueada na tela Permissões: continua tocável (explica o motivo), mas apagada. */
-[aria-disabled='true'].botao,
-.acao-bloqueada {
+[aria-disabled='true'].botao {
   opacity: 0.6;
 }
 

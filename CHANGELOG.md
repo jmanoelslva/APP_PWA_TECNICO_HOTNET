@@ -7,6 +7,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Alterado
+
+- **Código:** cerca de 800 linhas sem uso retiradas, sem mudança nas telas; saíram as chamadas do cliente do Controllr que o app não usava, entre elas criar cliente e contrato.
+
 ### Corrigido
 
 - **Barra do atendimento, OS:** não reabre mais uma OS já finalizada ou fechada; procura outra OS aberta do cliente ou avisa que não há.

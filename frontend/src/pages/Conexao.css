@@ -141,13 +141,6 @@
   margin-bottom: 4px;
 }
 
-.conexao-dica {
-  display: block;
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--cor-texto-terciario);
-}
-
 .conexao-campo-valor {
   display: flex;
   align-items: center;
@@ -450,13 +443,6 @@
 
 .leaflet-tooltip.mapa-cto-ligacao::before {
   display: none;
-}
-
-.mapa-cto-aviso {
-  display: block;
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--cor-texto-terciario);
 }
 
 .conexao-sessao-vazio {

@@ -200,7 +200,7 @@ export function buscarTecnicoAtual(): Promise<TecnicoDto> {
 // Clientes
 // ---------------------------------------------------------------------
 
-export interface ClienteDto {
+interface ClienteDto {
   client_pk?: number
   client_name?: string
   client_lastname?: string
@@ -230,7 +230,7 @@ export interface CpeComboDto {
   cpe_username?: string
 }
 
-export interface ItemContratoDto {
+interface ItemContratoDto {
   item_pk?: number
   contract_pk?: number
   item_name?: string
@@ -242,7 +242,7 @@ export interface ItemContratoDto {
 }
 
 // Comodato (stock_lend/list): roteador, ONU etc. vinculados ao contrato.
-export interface EquipamentoContratoDto {
+interface EquipamentoContratoDto {
   contract_item_pk?: number
   contract_pk?: number
   contract_item_description?: string | null
@@ -1068,7 +1068,7 @@ export function buscarSinalInicioOs(
 // Coletor de OLTs: histórico de sinal, quedas e PON. A leitura atual é a do Controllr.
 // ---------------------------------------------------------------------
 
-export interface QuedaColetorDto {
+interface QuedaColetorDto {
   caiu_em: string | null
   hora_estimada: boolean
   motivo: string | null
@@ -1078,7 +1078,7 @@ export interface QuedaColetorDto {
   duracao_s: number | null
 }
 
-export interface PonColetorDto {
+interface PonColetorDto {
   porta: number | null
   total: number
   online: number
@@ -1312,7 +1312,7 @@ export interface TecnicoPermissao {
   acoes: Record<AcaoPermissao, boolean>
 }
 
-export interface AlteracaoPermissao {
+interface AlteracaoPermissao {
   quando: string
   por: string
   texto: string

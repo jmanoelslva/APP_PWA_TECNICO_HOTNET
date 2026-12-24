@@ -555,7 +555,8 @@ function DetalheClienteConteudo() {
         )}
 
         {telefoneEditando && (
-          <ModalEditarTelefone
+          <ModalTelefone
+            clientPk={pk}
             telefone={telefoneEditando}
             onFechar={() => setTelefoneEditando(null)}
             onSalvo={(atualizado) => {
@@ -567,7 +568,7 @@ function DetalheClienteConteudo() {
         )}
 
         {adicionandoTelefone && (
-          <ModalAdicionarTelefone
+          <ModalTelefone
             clientPk={pk}
             onFechar={() => setAdicionandoTelefone(false)}
             onSalvo={() => {
@@ -583,36 +584,41 @@ function DetalheClienteConteudo() {
   )
 }
 
-function ModalEditarTelefone({
+/** Sem `telefone`, cadastra um novo. */
+function ModalTelefone({
+  clientPk,
   telefone,
   onFechar,
   onSalvo,
 }: {
-  telefone: TelefoneDto
+  clientPk: number
+  telefone?: TelefoneDto
   onFechar: () => void
   onSalvo: (telefone: TelefoneDto) => void
 }) {
   // "Voltar" do celular fecha a janela.
   useFecharComVoltar(true, onFechar)
-  const [identificacao, setIdentificacao] = useState(telefone.phone_identification ?? '')
-  const [numero, setNumero] = useState(telefone.phone_number ?? '')
+  const [identificacao, setIdentificacao] = useState(telefone?.phone_identification ?? '')
+  const [numero, setNumero] = useState(telefone?.phone_number ?? '')
   const [salvando, setSalvando] = useState(false)
   const { toast } = useToast()
 
   async function salvar() {
-    if (!telefone.phone_pk) return
+    if (telefone && !telefone.phone_pk) return
     if (!identificacao.trim() || !numero.trim()) {
       toast('Preencha identificação e número.')
       return
     }
     setSalvando(true)
+    const campos = { phone_identification: identificacao.trim(), phone_number: numero.trim() }
     try {
       // phone/update exige o registro completo.
-      const atualizado = { ...telefone, phone_identification: identificacao.trim(), phone_number: numero.trim() }
-      await atualizarTelefone(telefone.phone_pk, atualizado)
+      const atualizado = { ...telefone, ...campos }
+      if (telefone?.phone_pk) await atualizarTelefone(telefone.phone_pk, atualizado)
+      else await criarTelefone({ client_pk: clientPk, ...campos })
       onSalvo(atualizado)
     } catch (excecao) {
-      toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível salvar o telefone.')
+      toast(excecao instanceof ApiError ? excecao.message : `Não foi possível ${telefone ? 'salvar' : 'adicionar'} o telefone.`)
     } finally {
       setSalvando(false)
     }
@@ -621,71 +627,13 @@ function ModalEditarTelefone({
   return (
     <div className="detalhe-cliente-modal-fundo folha-fundo" onClick={onFechar}>
       <div className="detalhe-cliente-modal folha" onClick={(e) => e.stopPropagation()}>
-        <h2>Editar telefone</h2>
+        <h2>{telefone ? 'Editar telefone' : 'Adicionar telefone'}</h2>
 
-        <label htmlFor="tel-editar-identificacao">Identificação</label>
-        <input id="tel-editar-identificacao" value={identificacao} onChange={(e) => setIdentificacao(e.target.value)} placeholder="ex.: Celular, WhatsApp" />
+        <label htmlFor="tel-identificacao">Identificação</label>
+        <input id="tel-identificacao" value={identificacao} onChange={(e) => setIdentificacao(e.target.value)} placeholder="ex.: Celular, WhatsApp" />
 
-        <label htmlFor="tel-editar-numero">Número</label>
-        <input id="tel-editar-numero" type="tel" inputMode="tel" autoComplete="off" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="ex.: 11912345678" />
-
-        <div className="detalhe-cliente-modal-acoes">
-          <button className="botao botao-secundario" onClick={onFechar}>Cancelar</button>
-          <button aria-busy={salvando}
-            className="botao botao-primario"
-            disabled={salvando}
-            onClick={salvar}
-          >
-            {salvando ? 'Salvando…' : 'Salvar'}
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function ModalAdicionarTelefone({
-  clientPk,
-  onFechar,
-  onSalvo,
-}: {
-  clientPk: number
-  onFechar: () => void
-  onSalvo: () => void
-}) {
-  // "Voltar" do celular fecha a janela.
-  useFecharComVoltar(true, onFechar)
-  const [identificacao, setIdentificacao] = useState('')
-  const [numero, setNumero] = useState('')
-  const [salvando, setSalvando] = useState(false)
-  const { toast } = useToast()
-
-  async function salvar() {
-    if (!identificacao.trim() || !numero.trim()) {
-      toast('Preencha identificação e número.')
-      return
-    }
-    setSalvando(true)
-    try {
-      await criarTelefone({ client_pk: clientPk, phone_identification: identificacao.trim(), phone_number: numero.trim() })
-      onSalvo()
-    } catch (excecao) {
-      toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível adicionar o telefone.')
-    } finally {
-      setSalvando(false)
-    }
-  }
-
-  return (
-    <div className="detalhe-cliente-modal-fundo folha-fundo" onClick={onFechar}>
-      <div className="detalhe-cliente-modal folha" onClick={(e) => e.stopPropagation()}>
-        <h2>Adicionar telefone</h2>
-
-        <label htmlFor="tel-novo-identificacao">Identificação</label>
-        <input id="tel-novo-identificacao" value={identificacao} onChange={(e) => setIdentificacao(e.target.value)} placeholder="ex.: Celular, WhatsApp" />
-
-        <label htmlFor="tel-novo-numero">Número</label>
-        <input id="tel-novo-numero" type="tel" inputMode="tel" autoComplete="off" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="ex.: 11912345678" />
+        <label htmlFor="tel-numero">Número</label>
+        <input id="tel-numero" type="tel" inputMode="tel" autoComplete="off" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="ex.: 11912345678" />
 
         <div className="detalhe-cliente-modal-acoes">
           <button className="botao botao-secundario" onClick={onFechar}>Cancelar</button>
