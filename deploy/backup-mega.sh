@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
-# Backup diário do app no MEGA, cifrado com a chave pública: o servidor não consegue abrir; só quem tem a chave privada.
-# Uso: backup-mega.sh <chave-publica.asc>
-# Restaurar: gpg --decrypt ARQUIVO.tar.gz.gpg | tar -xz
+# Backup diário do app no MEGA (conta já aberta no MEGAcmd).
+# Restaurar: baixar do MEGA e extrair em /opt/hotnet-tecnico: tar -xzpf ARQUIVO.tar.gz
 set -euo pipefail
 umask 077
 
-CHAVE="${1:?informe a chave pública}"
 GUARDAR=7
 GUARDAR_FIRMWARES=2
 
@@ -16,8 +14,8 @@ avisar() {
 trap avisar ERR
 set -E
 
-# A última cópia cifrada fica aqui e é sobrescrita na execução seguinte.
-mkdir -p /var/lib/hotnet-tecnico-backup/gnupg
+# A última cópia fica aqui e é sobrescrita na execução seguinte.
+mkdir -p /var/lib/hotnet-tecnico-backup
 cd /var/lib/hotnet-tecnico-backup
 
 no_mega() { mega-ls /HOTNET_TECNICO 2>/dev/null; }
@@ -26,21 +24,20 @@ no_mega() { mega-ls /HOTNET_TECNICO 2>/dev/null; }
 enviar() {
   local nome="$1" guardar="$2" remoto velho
   shift 2
-  remoto="$nome-$(date +%Y-%m-%d_%H%M).tar.gz.gpg"
+  remoto="$nome-$(date +%Y-%m-%d_%H%M).tar.gz"
   # Sessões abertas não entram: não servem para restaurar.
-  tar -C /opt/hotnet-tecnico --exclude='sessoes.*' --exclude='*.parcial' --exclude='*.tmp' -cz "$@" \
-    | gpg --batch --yes --quiet --homedir /var/lib/hotnet-tecnico-backup/gnupg --trust-model always \
-        --recipient-file "$CHAVE" --encrypt -o "$nome.tar.gz.gpg"
+  tar -C /opt/hotnet-tecnico --exclude='sessoes.*' --exclude='*.parcial' --exclude='*.tmp' -czf "$nome.tar.gz" "$@" \
+    || [ $? -eq 1 ] # 1 = arquivo mudou durante a leitura (registro em uso)
   no_mega >/dev/null || mega-mkdir -p /HOTNET_TECNICO
-  mega-put -q "$nome.tar.gz.gpg" "/HOTNET_TECNICO/$remoto"
+  mega-put -q "$nome.tar.gz" "/HOTNET_TECNICO/$remoto"
   # Cópia antiga só sai depois de confirmar a nova.
   for _ in $(seq 60); do
     if no_mega | grep -xF "$remoto" >/dev/null; then break; fi
     sleep 5
   done
   no_mega | grep -xF "$remoto" >/dev/null
-  echo "$(date '+%F %T') $remoto enviado ($(stat -c %s "$nome.tar.gz.gpg") bytes)"
-  no_mega | { grep -E "^$nome-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}\.tar\.gz\.gpg$" || true; } | sort -r | tail -n "+$((guardar + 1))" \
+  echo "$(date '+%F %T') $remoto enviado ($(stat -c %s "$nome.tar.gz") bytes)"
+  no_mega | { grep -E "^$nome-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}\.tar\.gz$" || true; } | sort -r | tail -n "+$((guardar + 1))" \
     | while IFS= read -r velho; do mega-rm -f "/HOTNET_TECNICO/$velho"; done
 }
 

@@ -55,7 +55,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Dependências do app** atualizadas, incluindo o TypeScript 7.1.
 - **Clientes offline e Auditoria:** a lista mostra 20 por vez, com "Ver mais"; ao voltar para a tela, continua de onde estava.
 - **Servidor:** o serviço não altera mais o próprio código; grava só em configuração, firmwares, registros e dados.
-- **Backup diário:** configuração, projeto da rede, permissões, auditoria e firmwares, cifrados, no MEGA (`deploy/backup-mega.sh`).
+- **Backup diário:** configuração, projeto da rede, permissões, auditoria e firmwares, no MEGA (`deploy/backup-mega.sh`).
 
 ### Corrigido
 
