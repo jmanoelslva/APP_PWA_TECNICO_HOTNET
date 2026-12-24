@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { LuLocateFixed, LuPlus, LuRefreshCw, LuSearch, LuWaypoints, LuX } from 'react-icons/lu'
+import { Link } from 'react-router-dom'
+import { LuLocateFixed, LuPlus, LuRefreshCw, LuSearch, LuUnplug, LuWaypoints, LuX } from 'react-icons/lu'
 import { ApiError, listarDps, type DpDto, type ItemProjetoDto } from '../api/client'
 import { usePermissao } from '../auth/usePermissao'
 import CabecalhoTela from '../components/CabecalhoTela'
@@ -239,6 +240,12 @@ export default function RedeOptica() {
           onFechar={() => setSelecionadaPk(null)}
           onEditar={podeGravar && pode('cto_editar') ? () => setJanela({ tipo: 'cto', dp: selecionada }) : undefined}
         />
+      )}
+
+      {projeto.copiaDe == null && (
+        <Link to="/rompimentos" className="botao botao-secundario botao-largo" style={{ marginTop: 16 }} viewTransition>
+          <LuUnplug size={18} /> Rompimentos registrados
+        </Link>
       )}
 
       {projeto.situacao === 'pronto' && verOffline && dps && (

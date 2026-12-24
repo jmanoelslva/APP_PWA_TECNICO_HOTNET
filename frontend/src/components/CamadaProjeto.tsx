@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import L from 'leaflet'
+import { Link, useNavigate } from 'react-router-dom'
 import { FaWhatsapp } from 'react-icons/fa'
-import { LuCheck, LuDownload, LuGitCompareArrows, LuLayers, LuNavigation, LuPencil, LuUpload, LuX } from 'react-icons/lu'
+import { LuCheck, LuClipboardList, LuDownload, LuGitCompareArrows, LuLayers, LuNavigation, LuPencil, LuUnplug, LuUpload, LuX } from 'react-icons/lu'
 import { ApiError, baixarProjetoRede, enviarProjetoRede, type DpDto, type ItemProjetoDto } from '../api/client'
+import { registrarRompimento } from '../api/campo'
 import { useSessao } from '../auth/useSessao'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
 import { carregarProjetoRede, useProjetoRede } from '../hooks/useProjetoRede'
@@ -13,7 +15,7 @@ import { fibrasDoCabo, type DestinoFibra } from '../utils/fibrasCabo'
 import { formatarTamanho } from '../utils/firmwares'
 import { formatarData } from '../utils/formatacao'
 import { mensagemRompimento, type MarcaRompimento } from '../utils/marcaRompimento'
-import { CAMADAS_REDE, camadaDe, compararCtos, pontoDoItem, ramalDe, resumoDoItem, type CamadaRede, type Coordenada } from '../utils/projetoRede'
+import { CAMADAS_REDE, camadaDe, compararCtos, nomeCeoValido, pontoDoItem, ramalDe, resumoDoItem, type CamadaRede, type Coordenada } from '../utils/projetoRede'
 import FibrasDoCabo from './FibrasDoCabo'
 import FolhaConferencia from './FolhaConferencia'
 import FormRompimento from './FormRompimento'
@@ -426,6 +428,29 @@ function FolhaRompimento({
 }) {
   useFecharComVoltar(true, onFechar)
   const { ponto } = marca
+  const navigate = useNavigate()
+  const { toast } = useToast()
+  const [registrando, setRegistrando] = useState(false)
+
+  async function registrar() {
+    setRegistrando(true)
+    try {
+      const { id } = await registrarRompimento({
+        cabo: marca.cabo,
+        lat: ponto.lat,
+        lng: ponto.lng,
+        texto: marca.texto,
+        texto_faixa: marca.textoFaixa,
+        perto: marca.perto,
+        perto_m: marca.pertoM,
+        faixa: marca.faixa,
+      })
+      navigate(`/rompimentos/${id}`, { viewTransition: true })
+    } catch (ex) {
+      toast(ex instanceof ApiError ? ex.message : 'Rompimento não registrado. Verificar a internet.')
+      setRegistrando(false)
+    }
+  }
   return (
     <div className="folha-fundo folha-fundo-claro" onClick={onFechar}>
       <div
@@ -465,6 +490,9 @@ function FolhaRompimento({
             <FaWhatsapp size={18} /> Enviar
           </a>
         </div>
+        <button type="button" className="botao botao-primario botao-largo" disabled={registrando} aria-busy={registrando} onClick={() => void registrar()}>
+          <LuUnplug size={18} /> {registrando ? 'Registrando…' : 'Registrar rompimento'}
+        </button>
         <button type="button" className="botao botao-secundario botao-largo" onClick={onApagar}>
           Apagar marca
         </button>
@@ -545,6 +573,11 @@ function FolhaItem({
             </button>
           )}
         </div>
+        {camada === 'emendas' && nomeCeoValido(item.nome) && (
+          <Link to={`/ficha/ceo/${nomeCeoValido(item.nome)}`} className="botao botao-secundario botao-largo" viewTransition>
+            <LuClipboardList size={18} /> Ficha da caixa
+          </Link>
+        )}
         {item.tipo === 'linha' && <FormRompimento key={item.nome} cabo={item} itens={projeto} onMarcar={onMarcar} />}
         {outros.length > 0 && (
           <>

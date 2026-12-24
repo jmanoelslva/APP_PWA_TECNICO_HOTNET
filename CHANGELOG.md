@@ -11,6 +11,19 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 - **Foto da câmera com carimbo:** número da OS, data, hora (HH:mm:ss) e coordenadas do GPS com a precisão no rodapé da foto, no chamado e na aba Finalizar da OS. Sem GPS, o carimbo informa "Localização indisponível". Galeria e arquivo seguem sem carimbo.
 - **Chamado e aba Finalizar da OS:** botão para excluir mensagem ou anexo enviado pelo próprio técnico, com confirmação e só com o chamado aberto; o admin exclui de qualquer um. Nova ação em Permissões ("Excluir mensagem e anexo"), bloqueada até o admin liberar, e registro na Auditoria.
+- **Rompimentos:** registro com ponto, causa, três fotos e andamento até o reparo; histórico com aviso de cabo que rompe com frequência; lista dos clientes afetados, por CTO, para ligar ou enviar ao escritório.
+- **Vizinhos da CTO na OS:** quem está online na mesma caixa, com o sinal, para separar problema do cliente e problema da CTO.
+- **OS anteriores:** causa, solução e sinal das últimas, com aviso de cliente reincidente em 60 dias.
+- **Finalizar:** causa e solução por botões em suporte e troca de endereço; material usado; roteiro obrigatório na instalação, com fotos.
+- **Conferir cadastro:** telefone, endereço, localização, ONU, CTO e porta, item a item.
+- **Pedir apoio:** aviso no celular de outro técnico ou do escritório, com cliente, CTO e localização.
+- **Rota do dia:** OS na melhor ordem, respeitando os horários marcados, com ordem manual e abertura no Maps.
+- **Sem internet:** OS salvas no celular; etapas e finalização ficam em fila e são enviadas quando a conexão volta, com o horário em que foram feitas.
+- **Ficha da CTO e da caixa de emenda:** fotos, observações, serviços e histórico.
+- **Potência por porta:** medidas da CTO contra o esperado e contra as outras portas.
+- **Sinal piorando:** leitura diária às 5h, com CTOs e clientes em queda.
+- **Preventivas:** sugestões pelo sinal e pelos rompimentos, agendadas para um técnico. Ficam no app, sem OS no Controllr.
+- **Indicadores (admin):** OS, tempo médio, retornos, causas, rompimentos e CTOs com mais OS.
 
 ### Alterado
 

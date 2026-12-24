@@ -17,7 +17,10 @@ export type AcaoPermissao =
   | 'tela_offline'
   | 'tela_mapa'
   | 'tela_rede'
+  | 'tela_sinal'
   | 'ceo_editar'
+  | 'ficha_editar'
+  | 'preventiva_agendar'
   | 'firmwares'
   | 'firmware_enviar'
   | 'firmware_excluir'
@@ -38,7 +41,10 @@ export const NOME_ACAO: Record<AcaoPermissao, string> = {
   tela_offline: 'Clientes offline',
   tela_mapa: 'Mapa de CTOs',
   tela_rede: 'Rede óptica',
+  tela_sinal: 'Sinal piorando e preventivas',
   ceo_editar: 'Editar CEO do projeto',
+  ficha_editar: 'Editar ficha da CTO e da CEO',
+  preventiva_agendar: 'Agendar preventiva',
   firmwares: 'Firmwares',
   firmware_enviar: 'Enviar firmware',
   firmware_excluir: 'Excluir firmware',
@@ -56,6 +62,9 @@ export const DESCRICAO_ACAO: Partial<Record<AcaoPermissao, string>> = {
   os_desfazer: 'Resposta, início ou finalização',
   chamado_excluir: 'Só o que o próprio técnico enviou, com o chamado aberto',
   tela_rede: 'Projeto da rede: cabos, fibras, emendas e reservas',
+  tela_sinal: 'CTOs e clientes com o sinal em queda e a lista de preventivas',
+  ficha_editar: 'Fotos, observações, serviços e potência por porta',
+  preventiva_agendar: 'Escolher o técnico e a data da preventiva',
   ceo_editar: 'Cadastrar, mover, editar e excluir caixas de emenda',
   firmwares: 'Baixar firmwares de equipamentos',
   firmware_enviar: 'Enviar, mover e renomear arquivos, criar pastas e escrever observações',

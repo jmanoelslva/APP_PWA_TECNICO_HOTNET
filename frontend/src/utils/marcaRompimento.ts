@@ -9,6 +9,8 @@ export interface MarcaRompimento {
   cabo: string
   texto: string
   textoFaixa: string
+  perto: string
+  pertoM: number
 }
 
 /** Metros inteiros: "1.234 m". Em km a leitura do OTDR perderia precisão. */
@@ -23,6 +25,8 @@ export const para = (nome: string) => (PONTA.test(nome) ? `Até o ${nome.toLower
 export function criarMarca(local: Extract<Rompimento, { ponto: Coordenada }>, metros: number, origem: string): MarcaRompimento {
   const [antes, depois] = local.entre
   return {
+    perto: local.perto,
+    pertoM: Math.round(local.pertoM),
     ponto: local.ponto,
     faixa: local.faixa,
     cabo: local.cabo,

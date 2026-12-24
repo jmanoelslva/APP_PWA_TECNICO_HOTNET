@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { IconType } from 'react-icons'
-import { LuArchive, LuCalculator, LuChevronRight, LuCopy, LuExternalLink, LuFileSearch, LuGauge, LuGlobe, LuHammer, LuHardDriveDownload, LuNetwork, LuRadar, LuScrollText, LuShieldCheck, LuTimer, LuZap } from 'react-icons/lu'
+import { LuArchive, LuCalculator, LuChartColumn, LuChevronRight, LuCopy, LuExternalLink, LuFileSearch, LuGauge, LuGlobe, LuHammer, LuHardDriveDownload, LuNetwork, LuRadar, LuScrollText, LuShieldCheck, LuTimer, LuTrendingDown, LuUnplug, LuZap } from 'react-icons/lu'
 import { acessoAuditoria, ApiError, consultarMeuIp, type MeuIpResponse } from '../api/client'
 import { usePermissao } from '../auth/usePermissao'
 import { useSessao } from '../auth/useSessao'
@@ -74,6 +74,9 @@ export default function Ferramentas() {
       {aba === 'campo' && (
         <ul className="ferramentas-lista">
           <ItemInterno para="/ferramentas/potencia" Icone={LuCalculator} nome="Potência óptica" descricao="Sinal esperado, por cliente ou CTO" />
+          {pode('tela_rede') && <ItemInterno para="/rompimentos" Icone={LuUnplug} nome="Rompimentos" descricao="Do ponto localizado ao reparo" />}
+          {pode('tela_sinal') && <ItemInterno para="/sinal" Icone={LuTrendingDown} nome="Sinal piorando" descricao="CTOs e clientes com o sinal em queda" />}
+          {pode('tela_sinal') && <ItemInterno para="/preventivas" Icone={LuShieldCheck} nome="Preventivas" descricao="O que verificar antes da queda" />}
           {pode('firmwares') && (
             <ItemInterno para="/ferramentas/firmwares" Icone={LuHardDriveDownload} nome="Firmwares" descricao="Arquivos para atualizar ONU, roteador e OLT" />
           )}
@@ -104,6 +107,7 @@ export default function Ferramentas() {
 
       {aba === 'admin' && (
         <ul className="ferramentas-lista">
+          {admin && <ItemInterno para="/indicadores" Icone={LuChartColumn} nome="Indicadores" descricao="OS, causas e CTOs do período" />}
           {admin && <ItemInterno para="/suportes-fechados" Icone={LuArchive} nome="Suportes fechados" descricao="Chamados encerrados, com conversa e OS" />}
           {podeAuditoria && <ItemInterno para="/auditoria" Icone={LuFileSearch} nome="Auditoria" descricao="Quem fez cada ação no app, e quando" />}
           {admin && <ItemInterno para="/log-controllr" Icone={LuScrollText} nome="Log do Controllr" descricao="Quem fez cada ação no Controllr, e quando" />}

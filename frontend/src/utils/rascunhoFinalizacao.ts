@@ -1,5 +1,5 @@
 /** Rascunho da finalização, apagado ao finalizar. */
-const PREFIXO_RASCUNHO = 'hotnet-tecnico-rascunho-'
+export const PREFIXO_RASCUNHO = 'hotnet-tecnico-rascunho-'
 
 export function lerRascunhoFinalizacao(osPk: number): string {
   try {

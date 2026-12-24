@@ -336,6 +336,22 @@ function caminhosDoRamal(ramal: string, itens: ItemProjetoDto[]): { cabos: ItemP
   return { cabos, caminhos }
 }
 
+/** CTOs do ramal alimentadas depois do ponto do cabo, na ordem em que a fibra chega nelas. */
+export function ctosDepoisDoPonto(cabo: ItemProjetoDto, ponto: Coordenada, itens: ItemProjetoDto[]): string[] {
+  const ramal = ramalDe(cabo.nome)
+  if (!ramal) return []
+  const { cabos, caminhos } = caminhosDoRamal(ramal, itens)
+  const alvo = cabos.indexOf(cabo)
+  const { posicao } = projetarNoCabo([ponto.lat, ponto.lng], cabo.coords)
+  const achadas: { nome: string; metros: number }[] = []
+  for (const [nome, passos] of caminhos) {
+    const passo = passos.find((p) => p.cabo === alvo)
+    if (!passo || posicao < Math.min(passo.entrada, passo.saida) || posicao >= Math.max(passo.entrada, passo.saida)) continue
+    achadas.push({ nome, metros: passos.reduce((soma, p) => soma + Math.abs(p.saida - p.entrada), 0) })
+  }
+  return achadas.sort((a, b) => a.metros - b.metros).map((c) => c.nome)
+}
+
 /** Partes de cabo por onde passam todas as CTOs sem sinal e nenhuma com sinal; vazio = não há trecho em comum. */
 export function trechoEmComum(ramal: string, semSinal: string[], comSinal: string[], itens: ItemProjetoDto[]): Par[][] {
   const { cabos, caminhos } = caminhosDoRamal(ramal, itens)

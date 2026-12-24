@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import type { IconType } from 'react-icons'
-import { LuArrowRight, LuBan, LuBanknote, LuClipboardList, LuX, LuDownload, LuFolderInput, LuFolderPlus, LuUpload, LuCircleX, LuClipboardCheck, LuFileSearch, LuLink, LuLocateFixed, LuLogIn, LuMapPin, LuMapPinOff, LuMapPinPlus, LuNetwork, LuPencil, LuPhone, LuPlay, LuRotateCcw, LuRotateCw, LuRouter, LuShieldCheck, LuStickyNote, LuTrash2, LuUndo2, LuWifi } from 'react-icons/lu'
+import { LuArrowRight, LuBan, LuBanknote, LuCamera, LuClipboardList, LuGauge, LuHandHelping, LuUnplug, LuWrench, LuX, LuDownload, LuFolderInput, LuFolderPlus, LuUpload, LuCircleX, LuClipboardCheck, LuFileSearch, LuLink, LuLocateFixed, LuLogIn, LuMapPin, LuMapPinOff, LuMapPinPlus, LuNetwork, LuPencil, LuPhone, LuPlay, LuRotateCcw, LuRotateCw, LuRouter, LuShieldCheck, LuStickyNote, LuTrash2, LuUndo2, LuWifi } from 'react-icons/lu'
 import { ApiError, listarAuditoria, type CampoFiltroAuditoria, type EventoAuditoria, type ProblemaAuditoria } from '../api/client'
 import { Link } from 'react-router-dom'
 import EstadoErro from '../components/EstadoErro'
@@ -266,11 +266,25 @@ const ACOES: { valor: string; rotulo: string; icone: IconType; cor: string }[] =
   { valor: 'mapa.ceo_criar', rotulo: 'Cadastrou CEO', icone: LuMapPinPlus, cor: CORES.conexao },
   { valor: 'mapa.ceo_editar', rotulo: 'Editou CEO', icone: LuPencil, cor: CORES.conexao },
   { valor: 'mapa.ceo_excluir', rotulo: 'Excluiu CEO', icone: LuTrash2, cor: CORES.erro },
+  { valor: 'campo.conferencia', rotulo: 'Conferiu o cadastro', icone: LuClipboardCheck, cor: CORES.cliente },
+  { valor: 'campo.apoio', rotulo: 'Pediu apoio', icone: LuHandHelping, cor: CORES.suporte },
+  { valor: 'campo.foto', rotulo: 'Enviou foto da rede', icone: LuCamera, cor: CORES.conexao },
+  { valor: 'campo.foto_excluir', rotulo: 'Excluiu foto da rede', icone: LuTrash2, cor: CORES.erro },
+  { valor: 'campo.rompimento_registrar', rotulo: 'Registrou rompimento', icone: LuUnplug, cor: CORES.offline },
+  { valor: 'campo.rompimento_editar', rotulo: 'Atualizou rompimento', icone: LuPencil, cor: CORES.offline },
+  { valor: 'campo.rompimento_concluir', rotulo: 'Concluiu reparo do cabo', icone: LuClipboardCheck, cor: CORES.sucesso },
+  { valor: 'campo.rompimento_excluir', rotulo: 'Excluiu rompimento', icone: LuTrash2, cor: CORES.erro },
+  { valor: 'campo.ficha', rotulo: 'Alterou observação da caixa', icone: LuStickyNote, cor: CORES.conexao },
+  { valor: 'campo.servico', rotulo: 'Registrou serviço na caixa', icone: LuWrench, cor: CORES.conexao },
+  { valor: 'campo.potencia_porta', rotulo: 'Gravou potência da porta', icone: LuGauge, cor: CORES.conexao },
+  { valor: 'campo.preventiva_agendar', rotulo: 'Agendou preventiva', icone: LuShieldCheck, cor: CORES.ferramentas },
+  { valor: 'campo.preventiva_concluir', rotulo: 'Concluiu preventiva', icone: LuShieldCheck, cor: CORES.sucesso },
+  { valor: 'campo.preventiva_cancelar', rotulo: 'Cancelou preventiva', icone: LuShieldCheck, cor: CORES.erro },
   { valor: 'falha', rotulo: 'Ação recusada', icone: LuBan, cor: CORES.erro },
 ]
 const POR_ACAO = Object.fromEntries(ACOES.map((a) => [a.valor, a]))
 // Ações que apagam algo: borda vermelha no cartão.
-const GRAVES = new Set(['onu.remover', 'endereco.excluir', 'os.cancelar', 'cto.excluir', 'chamado.excluir_anexo', 'chamado.excluir_mensagem', 'mapa.ceo_excluir', 'firmware.excluir', 'firmware.pasta_excluir', 'falha'])
+const GRAVES = new Set(['onu.remover', 'endereco.excluir', 'os.cancelar', 'cto.excluir', 'chamado.excluir_anexo', 'chamado.excluir_mensagem', 'mapa.ceo_excluir', 'firmware.excluir', 'firmware.pasta_excluir', 'campo.foto_excluir', 'campo.rompimento_excluir', 'falha'])
 
 // O backend filtra pelo prefixo da ação ("onu." pega todas da ONU).
 const GRUPOS_ACAO: { grupo: string; opcoes: { valor: string; rotulo: string }[] }[] = [
@@ -331,6 +345,18 @@ const GRUPOS_ACAO: { grupo: string; opcoes: { valor: string; rotulo: string }[] 
       { valor: 'auth.login', rotulo: 'Entradas no app' },
       { valor: 'permissao.', rotulo: 'Permissões' },
       { valor: 'firmware.', rotulo: 'Firmwares' },
+    ],
+  },
+  {
+    grupo: 'Campo',
+    opcoes: [
+      { valor: 'campo.', rotulo: 'Tudo do campo' },
+      { valor: 'campo.rompimento_', rotulo: 'Rompimentos' },
+      { valor: 'campo.foto', rotulo: 'Fotos da rede' },
+      { valor: 'campo.potencia_porta', rotulo: 'Potência por porta' },
+      { valor: 'campo.preventiva_', rotulo: 'Preventivas' },
+      { valor: 'campo.apoio', rotulo: 'Pedidos de apoio' },
+      { valor: 'campo.conferencia', rotulo: 'Conferências de cadastro' },
     ],
   },
   {

@@ -214,7 +214,7 @@ export default function Home() {
             )}
           </form>
 
-          <MinhasOsHoje key={recarga} concluidas={progresso?.concluidas} onResumo={setResumoDia} />
+          <MinhasOsHoje key={recarga} concluidas={progresso?.concluidas} usuario={tecnico?.username} onResumo={setResumoDia} />
 
           <nav className="home-atalhos" aria-label="Atalhos">
             <Link to="/suporte?quando=proximas" className="home-atalho" viewTransition>

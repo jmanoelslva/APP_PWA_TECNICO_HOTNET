@@ -1,5 +1,5 @@
 import type { CampoFiltroAuditoria, EventoAuditoria } from '../api/client'
-import { formatarDbm, OPCOES_CRIPTOGRAFIA_WIFI } from './formatacao'
+import { formatarDataHora, formatarDbm, OPCOES_CRIPTOGRAFIA_WIFI } from './formatacao'
 import { formatarTamanho } from './firmwares'
 
 /** Como cada evento aparece: o que mudou separado de onde. */
@@ -72,6 +72,16 @@ const TENTATIVAS: [RegExp, string][] = [
   [/^telefones\//, 'Editar telefone'],
   [/^financeiro\//, 'Liberar fatura'],
   [/^permissoes\//, 'Alterar permissões'],
+  [/^campo\/rompimentos\/\d+\/concluir$/, 'Concluir reparo'],
+  [/^campo\/rompimentos$/, 'Registrar rompimento'],
+  [/^campo\/rompimentos\//, 'Alterar rompimento'],
+  [/^campo\/fotos$/, 'Enviar foto da rede'],
+  [/^campo\/fotos\//, 'Excluir foto da rede'],
+  [/^campo\/ficha/, 'Editar ficha da CTO ou CEO'],
+  [/^campo\/cto\/\d+\/portas$/, 'Gravar potência da porta'],
+  [/^campo\/preventivas/, 'Alterar preventiva'],
+  [/^campo\/apoio$/, 'Pedir apoio'],
+  [/^campo\/os\/\d+\/registro$/, 'Gravar registro da OS'],
 ]
 
 export function rotuloTentativa(rota: unknown): string {
@@ -154,6 +164,7 @@ export function detalhes(alvo: Alvo, acao?: string): Detalhe[] {
     itens.push({ rotulo: 'Tentou', valor: rotuloTentativa(alvo.rota) })
     if (tem(alvo.erro)) itens.push({ rotulo: 'Resposta', valor: texto(alvo.erro), alerta: true })
   }
+  if (tem(alvo.cabo)) itens.push({ rotulo: 'Cabo', valor: texto(alvo.cabo) })
   if (tem(alvo.cto)) itens.push({ rotulo: 'CTO', valor: texto(alvo.cto), filtro: { campo: 'cto', valor: texto(alvo.cto) } })
   if (tem(alvo.serial)) itens.push({ rotulo: 'Serial', valor: texto(alvo.serial), filtro: { campo: 'serial', valor: texto(alvo.serial) }, link: `/onu?serial=${encodeURIComponent(texto(alvo.serial))}` })
   if (associacao) return itens
@@ -163,6 +174,10 @@ export function detalhes(alvo: Alvo, acao?: string): Detalhe[] {
     itens.push({ rotulo: 'Chamado', valor: `#${alvo.ticket_pk}`, filtro: { campo: 'ticket_pk', valor: texto(alvo.ticket_pk) }, link: `/os/${encodeURIComponent(texto(alvo.ticket_pk))}${alvo.op_os_pk ? `?os=${encodeURIComponent(texto(alvo.op_os_pk))}` : ''}` })
   }
   if (tem(alvo.servico)) itens.push({ rotulo: 'Serviço', valor: texto(alvo.servico) })
+  if (tem(alvo.causa)) itens.push({ rotulo: 'Causa', valor: texto(alvo.causa) })
+  if (tem(alvo.solucao)) itens.push({ rotulo: 'Solução', valor: texto(alvo.solucao) })
+  if (tem(alvo.material)) itens.push({ rotulo: 'Material', valor: texto(alvo.material) })
+  if (tem(alvo.feito_em)) itens.push({ rotulo: 'Feito sem internet', valor: formatarDataHora(texto(alvo.feito_em)) })
   if (tem(alvo.motivo)) itens.push({ rotulo: ETAPAS_OS.has(acao ?? '') ? 'Descrição' : 'Motivo', valor: texto(alvo.motivo) })
   // Sinal lido pelo servidor no início e no fim da OS.
   if (tem(alvo.sinal_onu)) itens.push({ rotulo: 'Sinal na ONU', valor: `${formatarDbm(Number(alvo.sinal_onu))} dBm` })
