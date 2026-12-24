@@ -13,7 +13,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Setor de estoque** (permissão nova, fechada por padrão): pedidos, abastecimento por transferência entre depósitos, depósito e consumo de cada técnico, baixas não lançadas.
 - **Material usado** na OS lista o estoque do técnico e dá baixa no Controllr ao finalizar, com ou sem saldo; desfazer a finalização devolve o material. Técnico sem depósito segue com a lista padrão.
 - **Voltar** no topo das telas fora do rodapé (Ferramentas, mapas, estoque, preventivas e demais), na OS, no cliente e no chamado, para o iPhone, que não tem botão do sistema.
-- **Início** com atalhos em grade: estoque, potência, rompimentos, preventivas, sinal piorando e firmwares a um toque, com o número do que pede atenção. Queda em PON ou CTO com vários offline vira faixa acima da grade.
+- **Início** com atalhos em grade: estoque, potência, rompimentos, preventivas, sinal piorando e firmwares a um toque, com o número do que pede atenção.
 - **Ferramentas**: a aba Campo virou Rede e Estoque.
 
 ## [1.49.0] - 2026-12-24

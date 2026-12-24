@@ -320,21 +320,3 @@
 .home-grade-icone b.alerta {
   background: #b3261e;
 }
-
-.home-alerta {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  margin-bottom: 12px;
-  padding: 8px 12px 8px 16px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--cor-erro) 10%, var(--cor-superficie));
-  color: var(--cor-erro);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.home-alerta span {
-  flex: 1;
-}

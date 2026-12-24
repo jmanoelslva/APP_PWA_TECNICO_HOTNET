@@ -5,7 +5,6 @@ import { nomeExibicao } from '../utils/nomeTecnico'
 import { limparRascunhosFinalizacao } from '../utils/rascunhoFinalizacao'
 import {
   LuCalendarClock,
-  LuChevronRight,
   LuHammer,
   LuMap,
   LuServer,
@@ -16,7 +15,6 @@ import {
   LuHardDriveDownload,
   LuShieldCheck,
   LuTrendingDown,
-  LuTriangleAlert,
   LuUnplug,
 } from 'react-icons/lu'
 // Atalhos com ícones Lucide, iguais aos da barra de baixo.
@@ -40,12 +38,9 @@ import { listarPreventivas } from '../api/campo'
 import {
   listarCpeOffline,
   resumoDoDia,
-  type CpeDto,
 } from '../api/client'
 import { dataParaFormatoServidor, iniciais } from '../utils/formatacao'
 import { atualizarEstoque } from '../utils/estoque'
-import { ctosComVariosOffline } from '../utils/offline'
-import { useEventosPon } from '../hooks/useEventosPon'
 import './Home.css'
 
 function saudacaoPorHorario(nome: string): string {
@@ -54,20 +49,12 @@ function saudacaoPorHorario(nome: string): string {
   return `${periodo}, ${nome}!`
 }
 
-function plural(n: number, um: string, varios: string): string {
-  return n === 1 ? `1 ${um}` : `${n} ${varios}`
-}
-
 /** Data de hoje ("quarta-feira, 04/11") — as quantidades ficam nos números abaixo. */
 function textoHoje(): string {
   return new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })
 }
 
-// Lista inteira (até 500) para contar também as CTOs com mais de um offline.
-async function lerOffline(): Promise<{ total: number; ctos: number; cpes: CpeDto[] }> {
-  const resposta = await listarCpeOffline({ start: 0, limit: 500 })
-  return { total: resposta.total, ctos: ctosComVariosOffline(resposta.results).length, cpes: resposta.results }
-}
+const lerOffline = async (): Promise<number> => (await listarCpeOffline({ start: 0, limit: 1 })).total
 
 interface PropsAtalho {
   para: string
@@ -107,15 +94,6 @@ export default function Home() {
   // Rota própria: a lista de OS tira as finalizadas.
   const [progresso, setProgresso] = useState<{ total: number; concluidas: number } | null>(null)
   const [totalOffline, setTotalOffline] = useState<number | null>(null)
-  const [ctosComProblema, setCtosComProblema] = useState(0)
-  const [cpesOffline, setCpesOffline] = useState<CpeDto[] | null>(null)
-  // Queda em massa numa PON: vira destaque na linha do atalho, sem quadro próprio.
-  const quedasPon = useEventosPon(pode('tela_offline') ? cpesOffline : null)
-  function aplicarOffline(resumo: { total: number; ctos: number; cpes: CpeDto[] }) {
-    setTotalOffline(resumo.total)
-    setCtosComProblema(resumo.ctos)
-    setCpesOffline(resumo.cpes)
-  }
   const avisos = useAvisos()
   // Por que o interruptor está travado, quando está.
   const dicaAvisos =
@@ -159,8 +137,8 @@ export default function Home() {
       })
       .catch(() => {})
     lerOffline()
-      .then((resumo) => {
-        if (!cancelado) aplicarOffline(resumo)
+      .then((total) => {
+        if (!cancelado) setTotalOffline(total)
       })
       .catch(() => {})
     return () => {
@@ -175,7 +153,7 @@ export default function Home() {
         .then((resposta) => setProgresso({ total: resposta.total, concluidas: resposta.concluidas }))
         .catch(() => {}),
       lerOffline()
-        .then(aplicarOffline)
+        .then(setTotalOffline)
         .catch(() => {}),
     ])
   }
@@ -265,13 +243,6 @@ export default function Home() {
 
           <MinhasOsHoje key={recarga} concluidas={progresso?.concluidas} usuario={tecnico?.username} onResumo={setResumoDia} />
 
-          {(quedasPon.length > 0 || ctosComProblema > 0) && (
-            <Link to={quedasPon.length > 0 ? '/offline?motivo=pon' : '/offline'} className="home-alerta" viewTransition>
-              <LuTriangleAlert size={20} aria-hidden="true" />
-              <span>{quedasPon.length === 0 ? `${plural(ctosComProblema, 'CTO', 'CTOs')} com vários offline` : quedasPon.length === 1 ? `Queda na PON ${quedasPon[0].porta ?? ''}`.trim() : `Queda em ${quedasPon.length} PONs`}</span>
-              <LuChevronRight size={20} aria-hidden="true" />
-            </Link>
-          )}
           <nav className="home-grade" aria-label="Atalhos">
             <Atalho para="/suporte?quando=proximas" Icone={LuCalendarClock} cor={CORES.suporte} nome="Próximas OS" n={resumoDia?.proximas} />
             <Atalho para="/estoque" Icone={LuPackage} cor={CORES.ferramentas} nome="Meu estoque" n={acabando} alerta />
