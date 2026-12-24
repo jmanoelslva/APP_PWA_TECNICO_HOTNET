@@ -10,6 +10,7 @@ import { useToast } from './Toast/useToast'
 import {
   EVENTO_ATENDIMENTO,
   destinosAtendimento,
+  esquecerOs,
   lerAtendimento,
   mesmoAtendimento,
   osDoCliente,
@@ -62,20 +63,23 @@ export default function BarraAtendimento({ tela, dados }: { tela: TelaAtendiment
   const itens = ITENS.filter((item) => (item.tela === tela || destinos[item.tela]) && (item.tela !== 'financeiro' || pode('fin_ver')))
   if (!atual || itens.length < 2) return null
 
-  // OS sem chamado: procura as OS abertas do cliente.
+  // A OS guardada pode já ter sido fechada: confere nas OS abertas do cliente. Se a consulta falhar, abre a guardada.
   async function abrirOs(para: string) {
-    if (atual?.ticketPk != null || atual?.clientPk == null) {
+    if (atual?.clientPk == null) {
       navigate(para, { replace: true, viewTransition: true })
       return
     }
+    const lembrada = atual.ticketPk
     setBuscandoOs(true)
     try {
-      const escolha = osDoCliente(await listarTodasOrdensServico({ minhas: false, abertas: true }), atual.clientPk)
+      const escolha = osDoCliente(await listarTodasOrdensServico({ minhas: false, abertas: true }), atual.clientPk, lembrada)
+      if (lembrada != null && !(escolha.tipo === 'uma' && escolha.ticketPk === lembrada)) esquecerOs(lembrada)
       if (escolha.tipo === 'uma') navigate(`/os/${escolha.ticketPk}`, { replace: true, viewTransition: true })
       else if (escolha.tipo === 'varias') setEscolherOs(escolha.ordens)
       else toast('Este cliente não tem OS em aberto.')
     } catch {
-      toast('Não foi possível buscar as OS do cliente agora.')
+      if (lembrada != null) navigate(para, { replace: true, viewTransition: true })
+      else toast('Não foi possível buscar as OS do cliente agora.')
     } finally {
       setBuscandoOs(false)
     }

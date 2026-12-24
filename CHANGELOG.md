@@ -7,6 +7,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Corrigido
+
+- **Barra do atendimento, OS:** não reabre mais uma OS já finalizada ou fechada; procura outra OS aberta do cliente ou avisa que não há.
+
 ## [1.47.0] - 2026-12-24
 
 ### Adicionado

@@ -75,6 +75,14 @@ export function limparAtendimento(): void {
   gravar(null)
 }
 
+/** OS já finalizada ou fechada sai do atendimento guardado. */
+export function esquecerOs(ticketPk: number): void {
+  const a = lerAtendimento()
+  if (a?.ticketPk !== ticketPk) return
+  const { ticketPk: _, ...resto } = a
+  gravar(resto)
+}
+
 type ComChamado = { client_pk?: number; ticket_pk?: number }
 
 export type OsDoCliente<T extends ComChamado> =
@@ -82,12 +90,14 @@ export type OsDoCliente<T extends ComChamado> =
   | { tipo: 'varias'; ordens: T[] }
   | { tipo: 'nenhuma' }
 
-/** OS abertas do cliente, contadas por chamado: uma abre, várias pedem escolha, nenhuma avisa. */
-export function osDoCliente<T extends ComChamado>(ordens: T[], clientPk: number): OsDoCliente<T> {
+/** OS abertas do cliente, contadas por chamado: uma abre, várias pedem escolha, nenhuma avisa. A lembrada, se
+   continua aberta, tem preferência. */
+export function osDoCliente<T extends ComChamado>(ordens: T[], clientPk: number, lembrada?: number): OsDoCliente<T> {
   const porChamado = new Map<number, T>()
   for (const o of ordens) {
     if (o.client_pk === clientPk && o.ticket_pk != null && !porChamado.has(o.ticket_pk)) porChamado.set(o.ticket_pk, o)
   }
+  if (lembrada != null && porChamado.has(lembrada)) return { tipo: 'uma', ticketPk: lembrada }
   if (porChamado.size === 1) return { tipo: 'uma', ticketPk: [...porChamado.keys()][0] }
   return porChamado.size > 1 ? { tipo: 'varias', ordens: [...porChamado.values()] } : { tipo: 'nenhuma' }
 }

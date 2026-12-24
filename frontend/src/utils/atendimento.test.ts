@@ -66,6 +66,10 @@ describe('osDoCliente', () => {
   it('várias: uma por chamado, para escolher', () => {
     expect(osDoCliente(ordens, 6)).toEqual({ tipo: 'varias', ordens: [ordens[2], ordens[3]] })
   })
+  it('a lembrada tem preferência só se continua aberta', () => {
+    expect(osDoCliente(ordens, 6, 11)).toEqual({ tipo: 'uma', ticketPk: 11 })
+    expect(osDoCliente(ordens, 5, 8)).toEqual({ tipo: 'uma', ticketPk: 9 })
+  })
   it('nenhuma', () => {
     expect(osDoCliente(ordens, 7)).toEqual({ tipo: 'nenhuma' })
   })
