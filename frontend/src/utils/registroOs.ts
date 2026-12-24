@@ -102,7 +102,6 @@ const ROTEIROS: Partial<Record<TipoServico, { titulo: string; obrigatorio: boole
     passos: [
       { chave: 'antigo', rotulo: 'Equipamento recolhido', como: 'manual' },
       { chave: 'foto_equipamento', rotulo: 'Foto do equipamento', como: 'foto' },
-      { chave: 'drop', rotulo: 'Drop retirado da CTO', como: 'manual' },
     ],
   },
 }

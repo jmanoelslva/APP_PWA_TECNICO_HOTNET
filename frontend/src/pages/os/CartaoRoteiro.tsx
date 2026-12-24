@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { IconType } from 'react-icons'
-import { LuBox, LuCable, LuCamera, LuCheck, LuGauge, LuMapPin, LuPackageCheck, LuSatelliteDish, LuUndo2, LuUnplug, LuWifi } from 'react-icons/lu'
+import { LuBox, LuCable, LuCamera, LuCheck, LuGauge, LuMapPin, LuPackageCheck, LuSatelliteDish, LuUndo2, LuWifi } from 'react-icons/lu'
 import { Cartao, IconePasso, Item } from '../../components/Campo'
 import type { ItemRoteiro, Roteiro } from '../../utils/registroOs'
 
@@ -13,7 +13,6 @@ const ICONES: Record<string, IconType> = {
   local: LuMapPin,
   alinhamento: LuSatelliteDish,
   antigo: LuPackageCheck,
-  drop: LuUnplug,
 }
 
 /** Passos do serviço na ordem; foto abre a câmera e o que o app consulta tem atalho para corrigir. */
