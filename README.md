@@ -16,7 +16,7 @@ navegador nunca acessa o Controllr direto.
 - **Registros de campo:** rompimentos (ponto pelo OTDR, causa, fotos e clientes afetados), ficha da CTO e da caixa de emenda, potência por porta, sinal piorando, preventivas e, para o admin, indicadores.
 - **Atendimento:** roteiros com fotos, causa e solução, material usado, equipamentos recolhidos, conferência do cadastro, pedido de apoio e rota do dia.
 - **Sem internet:** OS salvas no celular; etapas e fotos ficam em fila e são enviadas quando a conexão volta.
-- **Clientes offline:** lista e mapa com o motivo de cada queda (queda na PON, sem energia, sem sinal, falha OMCC, sem PPPoE), filtros por motivo e por CTO e aviso de queda na PON no Início.
+- **Clientes offline:** lista e mapa com o motivo de cada queda (queda na PON, sem energia, sem sinal, falha OMCC, sem PPPoE), filtros por motivo e por CTO e aviso de queda na PON.
 - **Auditoria:** técnico, IP e ação; as ações de campo (OS, conexão, ONU, CTO e endereço) registram a localização do técnico. A permissão é pedida uma vez após o login e fica em Configurações › Localização.
 - **Outras telas:** Financeiro (atrasadas primeiro, conforme a permissão no Controllr), chamados de suporte e Ferramentas (Meu IP, potência óptica e firmwares para download; o admin e os técnicos com a permissão "Enviar firmware" ou "Excluir firmware" organizam os arquivos, gravados em `/opt/hotnet-tecnico/firmwares`, até `FIRMWARE_MAX_MB`, padrão 1024).
 - **Avisos de OS nova** no celular (Web Push).

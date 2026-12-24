@@ -17,7 +17,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Voltar** no topo das telas fora do rodapé (Ferramentas, mapas, estoque, preventivas e demais), na OS, no cliente e no chamado, para o iPhone, que não tem botão do sistema.
 - **Rede óptica**: edição de cabo de fibra (ramal, fibras, metragem, destinos e traçado no mapa), com permissão nova ("Editar cabos de fibra"), fechada por padrão, auditoria e desfazer.
 
-### Modificado
+### Alterado
 
 - **Início** com atalhos em grade, na ordem atendimento, rede e manutenção: estoque, potência, rompimentos, preventivas, sinal piorando e firmwares a um toque, com o número do que pede atenção.
 - **Ferramentas**: a aba Campo virou Rede e Estoque.
