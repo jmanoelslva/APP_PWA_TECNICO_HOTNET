@@ -1,6 +1,7 @@
 """Registros de campo do app (SQLite em dados/campo.db) e as fotos deles (dados/fotos)."""
 
 import json
+import logging
 import secrets
 import sqlite3
 import threading
@@ -11,6 +12,8 @@ from pathlib import Path
 from typing import Any
 
 from . import config
+
+logger = logging.getLogger(__name__)
 
 _ESQUEMA = """
 CREATE TABLE IF NOT EXISTS rompimentos (
@@ -154,6 +157,10 @@ def apagar_foto(registro: dict[str, Any]) -> None:
 
 
 def cabo_renomeado(de: str, para: str) -> None:
-    """Rompimentos e preventivas são ligados ao cabo pelo nome."""
-    executar("UPDATE rompimentos SET cabo = ? WHERE cabo = ?", para, de)
-    executar("UPDATE preventivas SET alvo = ?, nome = ? WHERE alvo = ?", f"cabo:{para}", para, f"cabo:{de}")
+    """Rompimentos e preventivas são ligados ao cabo pelo nome. O projeto já foi gravado: falha aqui não vira erro."""
+    try:
+        with conexao() as db:
+            db.execute("UPDATE rompimentos SET cabo = ? WHERE cabo = ?", (para, de))
+            db.execute("UPDATE preventivas SET alvo = ?, nome = ? WHERE alvo = ?", (f"cabo:{para}", para, f"cabo:{de}"))
+    except sqlite3.Error:
+        logger.exception("Registros de %s não passaram para %s", de, para)

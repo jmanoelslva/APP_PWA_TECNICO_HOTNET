@@ -39,7 +39,8 @@ export default function EditorTracado({
 
   useEffect(() => {
     if (!divRef.current) return
-    const mapa = L.map(divRef.current, { zoomControl: true, attributionControl: true })
+    // Sem teclado: o foco no mapa rolaria a folha no meio do toque.
+    const mapa = L.map(divRef.current, { zoomControl: true, attributionControl: true, keyboard: false })
     L.tileLayer(URL_SATELITE, { subdomains: ['mt0', 'mt1', 'mt2', 'mt3'], maxNativeZoom: 20, maxZoom: 21, attribution: 'Imagens © Google' }).addTo(mapa)
     mapaRef.current = mapa
     const limites = L.latLngBounds(inicial.current.coords)
@@ -78,7 +79,9 @@ export default function EditorTracado({
     onMudar(novo)
   }
   const mudarRef = useRef(mudar)
-  mudarRef.current = mudar
+  useEffect(() => {
+    mudarRef.current = mudar
+  })
 
   useEffect(() => {
     const mapa = mapaRef.current

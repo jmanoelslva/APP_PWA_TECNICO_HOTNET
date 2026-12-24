@@ -1,5 +1,6 @@
 """Estoque do técnico: saldo e pedido (técnico); vínculo, abastecimento e consumo (setor de estoque). Ver app/estoque.py."""
 
+import asyncio
 import json
 from collections import defaultdict
 from datetime import date
@@ -15,7 +16,10 @@ from .permissoes import exigir
 
 router = APIRouter(prefix="/estoque", tags=["estoque"])
 _gerir = exigir(estoque.GERIR)
+_PEDIDO_ABERTO = "Já há um pedido em aberto. Cancele-o para fazer outro."
 _MAX_PEDIDOS = 10
+# Um abastecimento por vez: o mesmo pedido atendido por duas pessoas sairia em dobro.
+_abastecendo = asyncio.Lock()
 
 
 class ItemQuantidade(BaseModel):
@@ -80,10 +84,15 @@ async def pedir(dados: Pedido, request: Request, ctx: AuthContext = Depends(get_
     if not deposito:
         raise HTTPException(409, "Técnico sem depósito. Verificar com o setor de estoque.")
     if campo_db.linha("SELECT 1 FROM estoque_pedidos WHERE tecnico = ? AND situacao = 'aberto'", eu):
-        raise HTTPException(409, "Já há um pedido em aberto. Cancele-o para fazer outro.")
+        raise HTTPException(409, _PEDIDO_ABERTO)
     itens = _com_nomes(dados.itens, await _saldo(ctx, deposito["storage_pk"]))
-    pk = campo_db.executar("INSERT INTO estoque_pedidos (tecnico, itens, observacao, criado_em) VALUES (?,?,?,?)",
-                           eu, json.dumps(itens, ensure_ascii=False), dados.observacao.strip(), campo_db.agora())
+    # Envio repetido ao mesmo tempo: só o primeiro entra.
+    pk = campo_db.executar(
+        "INSERT INTO estoque_pedidos (tecnico, itens, observacao, criado_em) SELECT ?,?,?,? "
+        "WHERE NOT EXISTS (SELECT 1 FROM estoque_pedidos WHERE tecnico = ? AND situacao = 'aberto')",
+        eu, json.dumps(itens, ensure_ascii=False), dados.observacao.strip(), campo_db.agora(), eu)
+    if not pk:
+        raise HTTPException(409, _PEDIDO_ABERTO)
     registrar_auditoria(request, ctx.session, "estoque.pedir", {"alteracoes": [{"rotulo": "Material", "depois": _texto(itens)[:300]}]})
     await estoque.avisar_estoque("Pedido de material", f"{estoque.nome_de(eu)}: {_texto(itens)}", f"pedido-{pk}", fora=eu)
     return {"success": True, "id": pk}
@@ -169,6 +178,11 @@ class Abastecimento(BaseModel):
 
 @router.post("/abastecer")
 async def abastecer(dados: Abastecimento, request: Request, ctx: AuthContext = Depends(_gerir)) -> dict[str, Any]:
+    async with _abastecendo:
+        return await _abastecer(dados, request, ctx)
+
+
+async def _abastecer(dados: Abastecimento, request: Request, ctx: AuthContext) -> dict[str, Any]:
     tecnico = dados.tecnico.strip().lower()
     destino = estoque.deposito_de(tecnico)
     if not destino:
@@ -229,5 +243,8 @@ async def recusar(pedido: int, dados: Recusa, request: Request, ctx: AuthContext
 
 
 @router.post("/baixas")
-async def lancar_pendentes(ctx: AuthContext = Depends(_gerir)) -> dict[str, Any]:
-    return {"success": True, "erros": await estoque.processar(ctx.controllr)}
+async def lancar_pendentes(request: Request, ctx: AuthContext = Depends(_gerir)) -> dict[str, Any]:
+    erros = await estoque.processar(ctx.controllr)
+    registrar_auditoria(request, ctx.session, "estoque.lancar", {"alteracoes": [
+        {"rotulo": "Baixas pendentes", "depois": f"{erros} sem lançamento" if erros else "Todas lançadas"}]})
+    return {"success": True, "erros": erros}

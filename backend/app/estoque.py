@@ -152,12 +152,13 @@ async def _lancar(controllr: AsyncControllr, b: dict[str, Any]) -> None:
 
 
 async def processar(controllr: AsyncControllr, tecnico: str | None = None) -> int:
-    """Lança no Controllr o que está na fila (do técnico, ou de todos). Devolve quantas ficaram com erro."""
+    """Lança no Controllr o que está na fila (do técnico, ou de todos). Devolve quantas ficaram com erro.
+    As recusadas vão para o fim da fila."""
     erros = 0
     async with _trava:
         filtro, valores = ("AND tecnico = ?", (tecnico.strip().lower(),)) if tecnico else ("", ())
         fila = campo_db.linhas(
-            f"SELECT * FROM estoque_baixas WHERE (control_pk IS NULL OR estornar = 1) {filtro} ORDER BY estornar DESC, id LIMIT ?",
+            f"SELECT * FROM estoque_baixas WHERE (control_pk IS NULL OR estornar = 1) {filtro} ORDER BY tentativas, estornar DESC, id LIMIT ?",
             *valores, _MAX_TENTATIVAS_POR_VEZ)
         unidades: dict[int, dict[int, Any]] = {}
         for b in fila:
@@ -170,7 +171,7 @@ async def processar(controllr: AsyncControllr, tecnico: str | None = None) -> in
                 if not isinstance(erro, ErroEstoque):
                     logger.exception("Baixa %s não lançada", b["id"])
                 texto = str(erro) if isinstance(erro, ErroEstoque) else "Sem resposta do Controllr."
-                campo_db.executar("UPDATE estoque_baixas SET erro = ? WHERE id = ?", texto[:200], b["id"])
+                campo_db.executar("UPDATE estoque_baixas SET erro = ?, tentativas = tentativas + 1 WHERE id = ?", texto[:200], b["id"])
     return erros
 
 
@@ -194,7 +195,7 @@ async def baixar_da_os(controllr: AsyncControllr, tecnico: str, op_pk: int) -> N
 
 
 def nome_de(usuario: str) -> str:
-    return next((t["nome"] for t in permissoes.estado()["usuarios"] if t["usuario"] == usuario and t["nome"]), usuario)
+    return next((t["nome"] for t in permissoes.estado()["usuarios"] if t["usuario"] == usuario.strip().lower() and t["nome"]), usuario)
 
 
 async def avisar_estoque(titulo: str, texto: str, tag: str, fora: str = "") -> None:

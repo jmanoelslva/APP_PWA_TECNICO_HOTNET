@@ -360,12 +360,14 @@ def _tempos(ticket_pk: int, op_os_pk: int, agora: float | None = None) -> dict[s
     agora = agora or time.time()
     inicio = ultimo_evento("os.iniciar", ticket_pk=ticket_pk, op_os_pk=op_os_pk)
     resposta = ultimo_evento("os.responder", ticket_pk=ticket_pk, op_os_pk=op_os_pk)
+    # Etapa feita sem internet: vale a hora do celular, não a do envio.
+    quando_inicio, quando_resposta = (((ev or {}).get("alvo") or {}).get("feito_em") or (ev or {}).get("quando") for ev in (inicio, resposta))
     tempos: dict[str, int] = {}
-    duracao = _segundos_desde((inicio or {}).get("quando"), agora)
+    duracao = _segundos_desde(quando_inicio, agora)
     if duracao is not None:
         tempos["duracao_s"] = duracao
-    if inicio and resposta and str(resposta.get("quando")) <= str(inicio.get("quando")):
-        ate_inicio = _segundos_desde(resposta.get("quando"), agora)
+    if inicio and resposta and str(quando_resposta) <= str(quando_inicio):
+        ate_inicio = _segundos_desde(quando_resposta, agora)
         if ate_inicio is not None and duracao is not None:
             tempos["deslocamento_s"] = ate_inicio - duracao
     return tempos

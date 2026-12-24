@@ -205,3 +205,70 @@ def test_retirada_nao_baixa(com_deposito, controllr, monkeypatch):
     monkeypatch.setitem(OS, "task_name", "Desinstalação Equipamento")
     finalizar(com_deposito("rafael"), CONECTOR)
     assert baixas() == []
+
+
+def _juntos(caminho, corpo, monkeypatch, vezes=2):
+    """Pedidos simultâneos, com o Controllr lento."""
+    import httpx
+
+    original = estoque.saldo
+
+    async def lento(*args):
+        achados = await original(*args)
+        await asyncio.sleep(0.05)
+        return achados
+
+    monkeypatch.setattr(estoque, "saldo", lento)
+
+    async def enviar():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+            return sorted(r.status_code for r in await asyncio.gather(*(c.post(caminho, json=corpo) for _ in range(vezes))))
+
+    return asyncio.run(enviar())
+
+
+def test_pedido_atendido_por_dois_sai_uma_vez(com_deposito, controllr, monkeypatch):
+    itens = [{"product_pk": 45, "quantidade": 10}]
+    pk = com_deposito("rafael").post("/estoque/pedidos", json={"itens": itens}).json()["id"]
+    com_deposito("henrique")
+    assert _juntos("/estoque/abastecer", {"tecnico": "rafael", "origem": 1, "pedido": pk, "itens": itens}, monkeypatch) == [200, 409]
+    assert controllr.saldo(5) == 10
+
+
+def test_pedido_enviado_duas_vezes_fica_um(com_deposito, controllr, monkeypatch):
+    com_deposito("rafael")
+    assert _juntos("/estoque/pedidos", {"itens": [{"product_pk": 45, "quantidade": 1}]}, monkeypatch) == [200, 409]
+    assert len(campo_db.linhas("SELECT 1 FROM estoque_pedidos")) == 1
+
+
+def test_unidade_e_nome_longos_nao_perdem_o_registro(com_deposito, controllr):
+    finalizar(com_deposito("rafael"), {**CONECTOR, "unidade": "pacote"}, {"nome": "x" * 90, "quantidade": 1, "unidade": "bobina", "product_pk": 46})
+    assert len(baixas()) == 2 and campo_db.linha("SELECT material FROM registros_os WHERE op_pk = 1")["material"]
+
+
+def test_recusadas_nao_travam_a_fila(com_deposito, controllr, monkeypatch):
+    for n in range(estoque._MAX_TENTATIVAS_POR_VEZ + 1):
+        campo_db.executar("INSERT INTO estoque_baixas (tecnico, ticket_pk, op_pk, product_pk, nome, quantidade, storage_pk, em) "
+                          "VALUES ('rafael', 1, ?, ?, 'x', 1, 5, '2026-12-24 10:00:00')", 100 + n, 46 if n < estoque._MAX_TENTATIVAS_POR_VEZ else 45)
+    lancar = estoque._lancar
+
+    async def recusar(c, b):
+        if b["product_pk"] == 46:
+            raise estoque.ErroEstoque("recusado")
+        await lancar(c, b)
+
+    monkeypatch.setattr(estoque, "_lancar", recusar)
+    for _ in range(2):
+        asyncio.run(estoque.processar(AsyncControllr(cookie="c", server_url="http://x")))
+    assert controllr.saldo(5) == -1
+
+
+def test_tempos_da_os_feita_sem_internet(entrar, controllr):
+    import time
+
+    c = entrar("rafael")
+    for etapa, atras in (("responder", 7200), ("iniciar", 5400), ("finalizar", 1800)):
+        feito = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - atras))
+        assert c.post(f"/os/10/{etapa}", json={"op_os_pk": 1, "op_desc": "ok", "feito_em": feito}).status_code == 200
+    alvo = audit.ultimo_evento("os.finalizar", ticket_pk=10, op_os_pk=1)["alvo"]
+    assert abs(alvo["duracao_s"] - 3600) <= 2 and abs(alvo["deslocamento_s"] - 1800) <= 2

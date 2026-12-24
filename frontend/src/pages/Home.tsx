@@ -121,7 +121,7 @@ export default function Home() {
   const usuario = tecnico?.username
   const veSinal = pode('tela_sinal')
   useEffect(() => {
-    if (usuario) void atualizarEstoque(usuario).then((itens) => setAcabando(itens?.filter((i) => i.acabando).length ?? 0))
+    if (usuario) void atualizarEstoque(usuario, recarga > 0).then((itens) => setAcabando(itens?.filter((i) => i.acabando).length ?? 0))
     if (!veSinal) return
     const hoje = dataParaFormatoServidor(new Date()).slice(0, 10)
     listarPreventivas()

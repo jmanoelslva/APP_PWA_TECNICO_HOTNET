@@ -81,7 +81,7 @@ export default function ModalCabo({
             autoCapitalize="characters"
             autoComplete="off"
             maxLength={10}
-            placeholder="Ex.: BDI-H01 ou BDI-BKB"
+            placeholder="ex.: BDI-H01 ou BDI-BKB"
             value={partes.ramal}
             onChange={(e) => campo('ramal', e.target.value.toUpperCase())}
           />

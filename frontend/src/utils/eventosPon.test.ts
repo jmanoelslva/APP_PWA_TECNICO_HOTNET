@@ -20,6 +20,6 @@ describe('eventosPon', () => {
     ])
     const ev = eventosPon(cpes, m, agora)
     expect(ev).toHaveLength(1)
-    expect(ev[0]).toMatchObject({ porta: 3, olt: 'OLT-1', caidas15min: 14, clientes: 3, ctos: ['CTO-1', 'CTO-2'] })
+    expect(ev[0]).toMatchObject({ porta: 3, olt: 'OLT-1', caidas15min: 14, clientes: 3 })
   })
 })

@@ -66,7 +66,7 @@ export default function SetorEstoque() {
               rotulo="O que ver"
               opcoes={[
                 { chave: 'pedidos', rotulo: 'Pedidos', quantidade: dados.pedidos.length },
-                { chave: 'tecnicos', rotulo: 'Técnicos', quantidade: dados.tecnicos.filter((t) => t.storage_pk).length },
+                { chave: 'tecnicos', rotulo: 'Técnicos', quantidade: dados.tecnicos.length },
                 { chave: 'baixas', rotulo: 'Não lançadas', quantidade: dados.nao_lancadas.length },
               ]}
               ativa={vista}

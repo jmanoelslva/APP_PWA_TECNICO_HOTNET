@@ -136,9 +136,10 @@ _CURTO = Field(default=None, max_length=60)
 
 
 class ItemMaterial(BaseModel):
-    nome: str = Field(min_length=1, max_length=60)
+    # Nome e unidade do estoque vêm do Controllr: limite folgado, ou o registro inteiro seria recusado.
+    nome: str = Field(min_length=1, max_length=200)
     quantidade: float = Field(gt=0, le=10_000)
-    unidade: str = Field(default="", max_length=4)
+    unidade: str = Field(default="", max_length=20)
     codigo: str | None = Field(default=None, max_length=60)
     # Produto do estoque do Controllr; None = item digitado.
     product_pk: int | None = Field(default=None, gt=0)
@@ -160,7 +161,7 @@ class RegistroOs(BaseModel):
     op_os_pk: int
     causa: str | None = _CURTO
     solucao: str | None = _CURTO
-    material: list[ItemMaterial] | None = Field(default=None, max_length=30)
+    material: list[ItemMaterial] | None = Field(default=None, max_length=100)
     roteiro: dict[str, PassoRoteiro] | None = Field(default=None, max_length=20)
     conferencia: dict[str, Conferido] | None = Field(default=None, max_length=10)
 

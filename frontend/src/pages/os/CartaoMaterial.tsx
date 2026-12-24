@@ -5,7 +5,7 @@ import type { ProdutoEstoque } from '../../api/estoque'
 import { useSessao } from '../../auth/useSessao'
 import { Cartao, Folha, Item } from '../../components/Campo'
 import LeitorCodigoBarras from '../../components/LeitorCodigoBarras'
-import { atualizarEstoque, copiaDoEstoque, textoSaldo } from '../../utils/estoque'
+import { atualizarEstoque, copiaDoEstoque, lerQuantidade, textoSaldo } from '../../utils/estoque'
 import { MATERIAIS, mudarQuantidade } from '../../utils/registroOs'
 
 /** Material usado na OS; entra no texto da finalização. */
@@ -114,7 +114,7 @@ export function FolhaItem({
   const produto = produtos?.find((p) => String(p.product_pk) === escolhido)
   const digitar = !produtos?.length || escolhido === 'outro'
   const item = produto?.nome ?? (digitar ? nome.trim() : '')
-  const numero = Number(quantidade.replace(',', '.'))
+  const numero = lerQuantidade(quantidade)
   const valido = item.length > 1 && numero > 0 && numero <= 10_000
   return (
     <Folha titulo={titulo} travada={!!item} onFechar={onFechar}>

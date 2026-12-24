@@ -11,7 +11,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 
-from .. import audit, avisos, campo_db, leituras, permissoes
+from .. import audit, avisos, campo_db, estoque, leituras, permissoes
 from ..audit import registrar_auditoria
 from ..deps import AuthContext, get_current_session
 from ..sessions import TechnicianSession
@@ -30,10 +30,6 @@ def _exigir(sessao: TechnicianSession, *acoes: str) -> None:
     for acao in acoes:
         if not permissoes.pode(sessao.username, acao):
             raise HTTPException(403, f"Bloqueado pelo administrador: {permissoes.NOME[acao]}.")
-
-
-def _nome(usuario: str) -> str:
-    return next((t["nome"] for t in permissoes.estado()["usuarios"] if t["usuario"] == usuario.strip().lower() and t["nome"]), usuario)
 
 
 def _com_nomes(itens: list[dict[str, Any]], *campos: str) -> list[dict[str, Any]]:
@@ -502,7 +498,7 @@ async def agendar_preventiva(
         "INSERT INTO preventivas (alvo, nome, motivo, detalhe, tecnico, data, criado_por, criado_em) VALUES (?,?,?,?,?,?,?,?)",
         dados.alvo, dados.nome, dados.motivo, dados.detalhe, tecnico, dados.data.isoformat(), ctx.session.username, campo_db.agora())
     registrar_auditoria(request, ctx.session, "campo.preventiva_agendar", {"cto": dados.nome, "alteracoes": [
-        {"rotulo": "Preventiva", "depois": f"{dados.motivo}, {dados.data:%d/%m}, {_nome(tecnico)}"}]})
+        {"rotulo": "Preventiva", "depois": f"{dados.motivo}, {dados.data:%d/%m}, {estoque.nome_de(tecnico)}"}]})
     if avisos.configurado():
         await avisos.enviar_para(tecnico, {"titulo": "Preventiva agendada", "corpo": f"{dados.nome} — {dados.motivo} · {dados.data:%d/%m}",
                                            "url": "/preventivas", "tag": f"preventiva-{registro}"})
