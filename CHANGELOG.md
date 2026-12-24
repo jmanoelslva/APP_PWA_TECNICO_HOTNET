@@ -24,6 +24,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Corrigido
 
+- **Lista de OS:** tocar em qualquer parte do cartão abre a OS.
 - **OS certa:** chamado com duas OS abre a que foi tocada (lista, Início, aviso, barra e histórico); chamado com mais de 5 OS mostra todas ao app.
 - **OS e chamado fechados no Controllr:** aparecem com a tela aberta, em até 1 minuto.
 - **CTO da conexão:** não salva sem escolher a CTO na lista; a porta não vai mais para a CTO antiga.

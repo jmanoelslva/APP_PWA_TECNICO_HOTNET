@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { LuClock, LuNavigation, LuSearch, LuSearchX, LuUser, LuWrench, LuX } from 'react-icons/lu'
 import { ApiError, listarTodasOrdensServico, type OrdemServicoDto } from '../api/client'
 import FiltroSegmentado from '../components/FiltroSegmentado'
@@ -37,6 +37,7 @@ const OPCOES_QUANDO: { valor: FiltroQuando; rotulo: string }[] = [
 ]
 
 export default function Suporte() {
+  const navigate = useNavigate()
   const [ordens, setOrdens] = useState<OrdemServicoDto[]>([])
   const [params] = useSearchParams()
   // ?busca= (do cliente) e ?quando= (do Início) valem só nesta visita.
@@ -261,13 +262,19 @@ export default function Suporte() {
                     <li
                       key={os.op_pk ?? os.op_os_pk}
                       className={`ticket-card os-linha${atrasada ? ' ticket-card-atrasada' : ''}`}
+                      onClick={(evento) => {
+                        // Título e rota já são links.
+                        if (os.ticket_pk && !(evento.target as Element).closest('a')) {
+                          navigate(caminhoOs(os.ticket_pk, os.op_pk), { state: { os }, viewTransition: true })
+                        }
+                      }}
                     >
                       {/* Hora numa coluna fixa: é o que o técnico procura primeiro. */}
                       <span className="os-linha-hora">
                         {hora || '—'}
                       </span>
                       <span className="os-linha-meio">
-                        {/* O link cobre o cartão inteiro (Suporte.css). */}
+                        {/* Link: teclado e leitor de tela. O toque no resto do cartão é do <li>. */}
                         {os.ticket_pk ? (
                           <Link to={caminhoOs(os.ticket_pk, os.op_pk)} state={{ os }} className="ticket-assunto os-linha-abrir" viewTransition>
                             {titulo}

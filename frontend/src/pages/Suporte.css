@@ -158,8 +158,8 @@
 }
 
 .suporte-lista .os-linha {
-  position: relative;
   display: grid;
+  cursor: pointer;
   grid-template-columns: 64px minmax(0, 1fr) auto;
   align-items: stretch;
   padding: 0;
@@ -232,26 +232,16 @@
   text-decoration: none;
 }
 
-.os-linha-abrir::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 16px;
-}
-
 .os-linha-abrir:focus-visible {
   outline: none;
 }
 
-.os-linha-abrir:focus-visible::after {
+.os-linha:has(.os-linha-abrir:focus-visible) {
   outline: 3px solid var(--cor-primaria);
   outline-offset: -3px;
 }
 
-/* Acima do link do cartão. */
 .os-linha-rota {
-  position: relative;
-  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;

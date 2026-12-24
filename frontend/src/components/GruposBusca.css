@@ -114,6 +114,8 @@
   z-index: 1;
   margin: 0;
   padding: 10px 16px 6px;
+  font-size: 13px;
+  font-weight: 700;
   background: var(--cor-superficie);
 }
 
