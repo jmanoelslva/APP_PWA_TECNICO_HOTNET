@@ -7,9 +7,13 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
-### Alterado
+## [1.48.0] - 2026-12-24
 
-- **Código:** cerca de 800 linhas sem uso retiradas, sem mudança nas telas; saíram as chamadas do cliente do Controllr que o app não usava, entre elas criar cliente e contrato.
+### Adicionado
+
+- **Suportes fechados:** nova tela do admin em Ferramentas, com período, busca, conversa, anexos e OS.
+
+### Alterado
 
 - **Buscar e lista do Início:** resultados por grupo, clientes primeiro, em ordem alfabética, com leitor de código; avisa quando há mais de 15 clientes com o nome.
 - **Demais buscas (Mapa de CTOs, Rede óptica, Conexão, CTO, ONU, Registrar cliente e cálculo de potência):** mesma lista por grupo, com a quantidade.
@@ -21,8 +25,6 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Sair:** o celular deixa de receber os avisos de OS; voltam no próximo login. Sessão expirada mantém os avisos.
 - **Avisos informativos:** não aparecem mais em vermelho, como erro.
 - **Toque:** áreas maiores em copiar, link do roteador e Auditoria.
-
-- **Suportes fechados:** nova tela do admin em Ferramentas, com período, busca, conversa, anexos e OS.
 - **Lista de OS:** o vermelho fica no tempo parado e na hora; "Perto de mim" ordena pela distância em linha reta e mostra as sem localização no fim.
 - **OS:** números da OS e do protocolo no fim do cartão, com cópia; etapas e botões sobem.
 - **CTOs nas buscas:** portas livres ou "Lotada".
@@ -30,6 +32,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Chamado:** categoria igual ao título não se repete.
 - **CTO da conexão:** campo "Nome da CTO"; a lista não tem mais a seta.
 - **Computador:** conteúdo em coluna central de 720 px; os mapas usam a tela toda.
+- **Código:** cerca de 800 linhas sem uso retiradas, sem mudança nas telas; saíram as chamadas do cliente do Controllr que o app não usava, entre elas criar cliente e contrato.
 
 ### Corrigido
 
@@ -1571,7 +1574,8 @@ aplicativo.
   inferior.
 - Link de Contrato na tela de ONU.
 
-[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.44.0...HEAD
+[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.48.0...HEAD
+[1.48.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.47.0...v1.48.0
 [1.47.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.46.0...v1.47.0
 [1.46.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.45.0...v1.46.0
 [1.45.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.44.0...v1.45.0
