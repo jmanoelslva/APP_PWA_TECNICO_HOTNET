@@ -7,26 +7,20 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.47.0] - 2026-12-24
+
 ### Adicionado
 
-- **Rede óptica:** tela nova para a infraestrutura, com permissão própria em Permissões (começa bloqueada). Mostra o projeto da rede (KMZ) no mapa:
-  - camadas de backbone, derivação, emendas, splitters, reservas e POP;
-  - toque em cabo ou caixa com fibras, metragem, descrição e rota;
-  - destaque do ramal da CTO escolhida e aviso de CTO só no projeto ou só no Controllr;
-  - busca por CTO, caixa e cabo, e as emendas e reservas mais próximas (só ao tocar em "Buscar");
-  - o admin atualiza o KMZ pelo app, com registro na Auditoria;
-  - rompimento pelo OTDR: o técnico informa onde mediu, o sentido e a distância, e o mapa marca o local aproximado, com rota;
-  - quedas por fibra: CTOs do mesmo ramal que perderam sinal juntas, com o trecho de cabo suspeito no mapa (falta de energia não conta);
-  - conferência com o Controllr (só admin): CTOs com posição, portas ou cor da fibra diferentes, ou em só um dos lados;
-  - baixar o KMZ já com os dados do Controllr nas CTOs (só admin), com registro na Auditoria;
-  - fibras do cabo com a cor e o destino; tocar leva até a CTO ou o splitter;
-  - sem internet: abre a cópia salva no aparelho (cabos, caixas e CTOs; sem a imagem de satélite). A cópia sai ao deslogar, ao perder a permissão ou em 7 dias.
-  - CTO cadastrada, editada ou excluída no app também é gravada no projeto do servidor;
-  - a conferência com o Controllr ganhou "Atualizar projeto", remoção de CTO que só existe no projeto, aviso de nome trocado e de CTO a mais de 20 m do cabo (só admin);
-  - caixas de emenda: cadastrar, mover, editar e excluir pelo app, com a permissão nova "Editar CEO do projeto" (começa bloqueada);
-  - última alteração do projeto com "Desfazer" (só admin) e cópia das 30 últimas versões no servidor;
-  - o envio do KMZ é recusado se o projeto mudou no app depois do último download.
-- Permissões: exceção igual ao perfil não aparece mais como exceção.
+- **Rede óptica:** tela nova para a infraestrutura, com o projeto da rede (KMZ) no mapa: backbone, derivação, emendas, splitters, reservas e POP. Tem permissão própria e começa bloqueada.
+- **Rede óptica, cabos e caixas:** o toque mostra fibras com cor e destino, metragem, descrição e rota; há busca por CTO, caixa e cabo, e destaque do ramal da CTO escolhida.
+- **Rede óptica, rompimento pelo OTDR:** o técnico informa onde mediu, o sentido e a distância, e o mapa marca o local aproximado, com rota.
+- **Rede óptica, quedas por fibra:** CTOs do mesmo ramal que perderam sinal juntas, com o trecho de cabo suspeito no mapa (falta de energia não conta).
+- **Rede óptica, emendas e reservas próximas:** as mais perto do técnico, só ao tocar em "Buscar".
+- **Rede óptica, caixas de emenda:** cadastrar, mover, editar e excluir pelo app, com a permissão "Editar CEO do projeto" (começa bloqueada).
+- **Rede óptica, conferência com o Controllr (só admin):** CTOs com posição, portas, cor ou nome diferentes, em só um dos lados ou a mais de 20 m do cabo, com "Atualizar projeto".
+- **Rede óptica, projeto (só admin):** enviar e baixar o KMZ, "Desfazer" a última alteração e cópia das 30 últimas versões; o envio é recusado se o projeto mudou no app depois do último download.
+- **Rede óptica, CTO:** cadastrar, editar ou excluir no app também grava no projeto do servidor.
+- **Rede óptica, sem internet:** abre a cópia salva no aparelho, sem a imagem de satélite; a cópia sai ao deslogar, ao perder a permissão ou em 7 dias.
 - **Log do Controllr (só admin):** log geral do sistema em Ferramentas e log de cada cliente na aba Log do cadastro, com filtro por período, área, origem, usuário e texto.
 - **Equipamentos do contrato:** a aba Contratos do cliente mostra os equipamentos vinculados (roteador, ONU etc.), com MAC, número e comodato.
 - **Permissões de firmware:** "Enviar firmware" (enviar, criar pasta e renomear) e "Excluir firmware" podem ser liberadas por perfil ou por técnico em Permissões; começam bloqueadas e o admin continua com tudo.
@@ -54,8 +48,6 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Fonte única:** PPPoE, IP, serial, protocolo e coordenadas usam a mesma fonte do restante do app; só a senha à mostra segue monoespaçada.
 - **Dependências do app** atualizadas, incluindo o TypeScript 7.1.
 - **Clientes offline e Auditoria:** a lista mostra 20 por vez, com "Ver mais"; ao voltar para a tela, continua de onde estava.
-- **Servidor:** o serviço não altera mais o próprio código; grava só em configuração, firmwares, registros e dados.
-- **Backup diário:** configuração, projeto da rede, permissões, auditoria e firmwares, no MEGA (`deploy/backup-mega.sh`).
 
 ### Corrigido
 
@@ -78,6 +70,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **ONU por PPPoE:** usuário curto ou comum não aparece mais como sem ONU.
 - **Início, próxima OS:** usa o endereço da OS e avisa quando ela não informa um.
 - **CEP:** depois de uma falha, digitar o mesmo CEP consulta de novo.
+- **Permissões:** exceção igual ao perfil não aparece mais como exceção.
+
+### Segurança
+
+- **Servidor:** o serviço não altera mais o próprio código; grava só em configuração, firmwares, registros e dados.
+- **Backup diário:** configuração, projeto da rede, permissões, auditoria e firmwares, no MEGA (`deploy/backup-mega.sh`).
 
 ## [1.46.0] - 2026-12-19
 
@@ -1534,6 +1532,7 @@ aplicativo.
 - Link de Contrato na tela de ONU.
 
 [não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.44.0...HEAD
+[1.47.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.46.0...v1.47.0
 [1.46.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.45.0...v1.46.0
 [1.45.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.44.0...v1.45.0
 [1.44.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.43.0...v1.44.0

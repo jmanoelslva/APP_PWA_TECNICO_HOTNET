@@ -26,6 +26,7 @@ ATUALIZAR = "sudo bash /opt/hotnet-tecnico/deploy/install.sh"
 
 # Versões cujo commit da tag não resume a versão.
 TITULOS = {
+    "1.47.0": "Rede óptica para a infraestrutura, log do Controllr, firmwares organizados e Ferramentas em guias",
     "1.43.0": "Motivo do cliente offline, situação do cliente na OS e localização na auditoria",
     "1.42.0": "Abas da OS reorganizadas, volta à OS após CTO e ONU e dependências atualizadas",
     "1.41.0": "Conexão certa na OS, Wi-Fi como SSID | SENHA e TX da PON pelo Coletor",
