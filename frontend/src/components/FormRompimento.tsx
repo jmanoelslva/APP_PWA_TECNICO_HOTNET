@@ -10,6 +10,7 @@ import {
   lerMetros,
   localizarRompimento,
   metragemDivergente,
+  pontoMaisPerto,
   pontoNaPosicao,
   pontosDoCabo,
   projetarNoCabo,
@@ -22,13 +23,13 @@ import type { Coordenada } from '../utils/projetoRede'
 
 type SegundaLeitura = '' | 'traco' | 'lado'
 type Campo = 'origem' | 'metros' | 'segunda'
-// Caixa ou ponta (índice), GPS ou ponto tocado no mapa.
+// Caixa ou ponta (índice), GPS ou ponto marcado no mapa.
 type Origem = number | 'gps' | 'mapa'
 
 // Mais longe que isto, o técnico não está na rota do cabo.
 const LONGE_DO_CABO_M = 30
-// Erro do toque no mapa.
-const PRECISAO_TOQUE_M = 10
+// Erro do pino no mapa.
+const PRECISAO_PINO_M = 10
 // Leitura que chega a esta distância do destino pode ser o fim da fibra.
 const PERTO_DO_DESTINO_M = 20
 
@@ -45,8 +46,8 @@ export default function FormRompimento({
   itens: ItemProjetoDto[]
   minhaLocalizacao: Coordenada | null
   precisaoM: number | null
-  // Esconde a janela e devolve o ponto tocado no mapa.
-  onPedirPonto: (concluir: (ponto: Coordenada) => void) => void
+  // Esconde a janela e devolve o ponto confirmado no mapa; o pino começa em `inicio`.
+  onPedirPonto: (concluir: (ponto: Coordenada) => void, inicio: Coordenada | null) => void
   onMarcar: (marcas: MarcaRompimento[]) => void
 }) {
   const pontos = useMemo(() => pontosDoCabo(cabo, itens), [cabo, itens])
@@ -70,7 +71,7 @@ export default function FormRompimento({
     () => (lat === undefined || lng === undefined ? null : projetarNoCabo([lat, lng], cabo.coords)),
     [cabo, lat, lng],
   )
-  const incerteza = origem === 'gps' ? (precisaoM ?? 0) : origem === 'mapa' ? PRECISAO_TOQUE_M : 0
+  const incerteza = origem === 'gps' ? (precisaoM ?? 0) : origem === 'mapa' ? PRECISAO_PINO_M : 0
   const posicao = typeof origem === 'number' ? pontos[origem].posicao : (local?.posicao ?? 0)
   // Medição na rota: o destino escolhido dá o sentido.
   const destinos = pontos.map((p, i) => ({ ...p, i })).filter((p) => Math.abs(p.posicao - posicao) > 1)
@@ -110,7 +111,7 @@ export default function FormRompimento({
       setPontoNoMapa(ponto)
       setOrigem('mapa')
       recomecar()
-    })
+    }, leitura ?? pontoNoMapa ?? minhaLocalizacao)
   }
 
   /** Por que não dá para medir a partir do local; null = pode. */
@@ -185,9 +186,7 @@ export default function FormRompimento({
     calcular([...caminho, trecho], null)
   }
 
-  const maisPerto = pontos
-    .map((p) => ({ nome: p.nome, metros: Math.abs(p.posicao - posicao) }))
-    .reduce((a, b) => (b.metros < a.metros ? b : a))
+  const maisPerto = pontoMaisPerto(pontos, posicao)
 
   const mensagemErro = (campo: Campo) =>
     erro?.campo === campo && (

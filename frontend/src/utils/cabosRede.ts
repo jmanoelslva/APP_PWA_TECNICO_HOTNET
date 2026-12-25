@@ -91,6 +91,13 @@ export function pontosDoCabo(cabo: ItemProjetoDto, itens: ItemProjetoDto[]): Pon
   return pontos
 }
 
+/** Caixa ou ponta mais perto da posição, em metros de desenho. */
+export function pontoMaisPerto(pontos: PontoNoCabo[], posicao: number): { nome: string; metros: number } {
+  return pontos
+    .map((p) => ({ nome: p.nome, metros: Math.abs(p.posicao - posicao) }))
+    .reduce((a, b) => (b.metros < a.metros ? b : a))
+}
+
 /** Metragem do nome do cabo; inclui as reservas. */
 function metragemDoNome(cabo: ItemProjetoDto): number | null {
   const metros = /-(\d+)M(?:-|$)/i.exec(cabo.nome)

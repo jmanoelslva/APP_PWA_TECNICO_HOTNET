@@ -14,8 +14,8 @@ import { baixarArquivo } from '../utils/auditoriaCsv'
 import { fibrasDoCabo, type DestinoFibra } from '../utils/fibrasCabo'
 import { formatarTamanho } from '../utils/firmwares'
 import { formatarData } from '../utils/formatacao'
-import { projetarNoCabo } from '../utils/cabosRede'
-import { guardarMarcas, juntarMarcas, lerMarcas, mensagemRompimento, type MarcaRompimento } from '../utils/marcaRompimento'
+import { pontoMaisPerto, pontoNaPosicao, pontosDoCabo, projetarNoCabo } from '../utils/cabosRede'
+import { guardarMarcas, juntarMarcas, lerMarcas, mensagemRompimento, metrosExatos, type MarcaRompimento } from '../utils/marcaRompimento'
 import { CAMADAS_REDE, camadaDe, compararCtos, nomeCeoValido, pontoDoItem, ramalDe, resumoDoItem, type CamadaRede, type Coordenada } from '../utils/projetoRede'
 import FibrasDoCabo from './FibrasDoCabo'
 import FolhaConferencia from './FolhaConferencia'
@@ -108,9 +108,8 @@ export default function CamadaProjeto({
   const [conferindo, setConferindo] = useState(false)
   const [rompimentos, setRompimentos] = useState(lerMarcas)
   const [rompimentoAberto, setRompimentoAberto] = useState<MarcaRompimento | null>(null)
-  // Escolha do ponto da medição: a janela do cabo fica escondida até o toque.
-  const [pedido, setPedido] = useState<{ cabo: ItemProjetoDto; concluir: (ponto: Coordenada) => void } | null>(null)
-  const [longeDoCabo, setLongeDoCabo] = useState(false)
+  // Escolha do ponto da medição: a janela do cabo fica escondida até confirmar.
+  const [pedido, setPedido] = useState<{ cabo: ItemProjetoDto; inicio: Coordenada; concluir: (ponto: Coordenada) => void } | null>(null)
 
   const divergencias = useMemo(() => compararCtos(itens, dps), [itens, dps])
   const presentes = useMemo(() => new Set(itens.map(camadaDe)), [itens])
@@ -258,28 +257,6 @@ export default function CamadaProjeto({
     }
   }, [mapa, rompimentos])
 
-  // Toque na captura: CTOs e marcadores não recebem o clique durante a escolha.
-  useEffect(() => {
-    if (!pedido) return
-    const area = mapa.getContainer()
-    const aoTocar = (evento: MouseEvent) => {
-      if ((evento.target as Element).closest('.leaflet-control-container')) return
-      evento.stopImmediatePropagation()
-      // Fim de arrasto não é toque; moved() falta nos tipos do Leaflet.
-      if ((mapa.dragging as unknown as { moved: () => boolean }).moved()) return
-      const { lat, lng } = mapa.mouseEventToLatLng(evento)
-      const toque = mapa.mouseEventToContainerPoint(evento)
-      const pontos = pedido.cabo.coords.map((c) => mapa.latLngToContainerPoint(c))
-      const perto = pontos.some((p, i) => i > 0 && L.LineUtil.pointToSegmentDistance(toque, pontos[i - 1], p) <= TOQUE_PONTO)
-      setLongeDoCabo(!perto)
-      if (!perto) return
-      pedido.concluir({ lat, lng })
-      setPedido(null)
-    }
-    area.addEventListener('click', aoTocar, true)
-    return () => area.removeEventListener('click', aoTocar, true)
-  }, [mapa, pedido])
-
   function salvarMarcas(marcas: MarcaRompimento[]) {
     setRompimentos(marcas)
     guardarMarcas(marcas)
@@ -292,15 +269,6 @@ export default function CamadaProjeto({
       paddingBottomRight: [40, Math.min(260, mapa.getSize().y / 2)],
       maxZoom: 18,
     })
-  }
-
-  function pedirPonto(cabo: ItemProjetoDto, concluir: (ponto: Coordenada) => void) {
-    setLongeDoCabo(false)
-    setPedido({ cabo, concluir })
-    // De longe o toque não separa um poste do outro.
-    if (mapa.getZoom() >= 17) return
-    const perto = minhaLocalizacao && projetarNoCabo([minhaLocalizacao.lat, minhaLocalizacao.lng], cabo.coords).distancia < 200
-    mapa.setView(perto ? minhaLocalizacao : (tocados?.ponto ?? pontoDoItem(cabo)), 18)
   }
 
   // O canvas das CTOs cobre este: o toque é resolvido aqui, pela distância em pixels.
@@ -420,7 +388,19 @@ export default function CamadaProjeto({
           />,
           document.body,
         )}
-      {pedido && <EscolhaDoPonto longe={longeDoCabo} onCancelar={() => setPedido(null)} />}
+      {pedido && (
+        <EscolhaDoPonto
+          mapa={mapa}
+          cabo={pedido.cabo}
+          itens={itens}
+          inicio={pedido.inicio}
+          onConfirmar={(ponto) => {
+            pedido.concluir(ponto)
+            setPedido(null)
+          }}
+          onCancelar={() => setPedido(null)}
+        />
+      )}
       {rompimentoAberto &&
         createPortal(
           <FolhaRompimento
@@ -462,7 +442,11 @@ export default function CamadaProjeto({
             }
             escondida={pedido !== null}
             precisaoM={precisaoM}
-            onPedirPonto={pedirPonto}
+            onPedirPonto={(cabo, concluir, inicio) => {
+              // Longe do cabo, o GPS levaria o pino para uma ponta qualquer.
+              const vale = inicio && projetarNoCabo([inicio.lat, inicio.lng], cabo.coords).distancia < 200
+              setPedido({ cabo, concluir, inicio: vale ? inicio : tocados.ponto })
+            }}
             onMarcar={(marcas) => {
               setTocados(null)
               salvarMarcas(juntarMarcas(rompimentos, marcas))
@@ -484,15 +468,87 @@ export default function CamadaProjeto({
   )
 }
 
-/** Faixa sobre o mapa enquanto o técnico toca no ponto da medição. */
-function EscolhaDoPonto({ longe, onCancelar }: { longe: boolean; onCancelar: () => void }) {
+/** Pino preso ao cabo: o técnico arrasta, ou toca no mapa, até onde mediu e confirma. */
+function EscolhaDoPonto({
+  mapa,
+  cabo,
+  itens,
+  inicio,
+  onConfirmar,
+  onCancelar,
+}: {
+  mapa: L.Map
+  cabo: ItemProjetoDto
+  itens: ItemProjetoDto[]
+  inicio: Coordenada
+  onConfirmar: (ponto: Coordenada) => void
+  onCancelar: () => void
+}) {
   useFecharComVoltar(true, onCancelar)
+  const [posicao, setPosicao] = useState(() => projetarNoCabo([inicio.lat, inicio.lng], cabo.coords).posicao)
+  const inicialRef = useRef(posicao)
+  const pontos = useMemo(() => pontosDoCabo(cabo, itens), [cabo, itens])
+  const perto = pontoMaisPerto(pontos, posicao)
+
+  useEffect(() => {
+    const comeco = pontoNaPosicao(cabo.coords, inicialRef.current)
+    const simbolo = document.createElement('span')
+    simbolo.className = 'projeto-pino'
+    const pino = L.marker(comeco, {
+      icon: L.divIcon({ className: 'projeto-marcador-pino', html: simbolo, iconSize: [48, 56], iconAnchor: [24, 54] }),
+      draggable: true,
+      autoPan: true,
+      keyboard: false,
+      zIndexOffset: 2000,
+    }).addTo(mapa)
+    // De longe não se separa um poste do outro.
+    mapa.setView(comeco, Math.max(mapa.getZoom(), 18))
+    let soltoEm = 0
+    const levar = ({ lat, lng }: L.LatLng) => {
+      const nova = projetarNoCabo([lat, lng], cabo.coords).posicao
+      pino.setLatLng(pontoNaPosicao(cabo.coords, nova))
+      setPosicao(nova)
+    }
+    pino.on('drag', () => levar(pino.getLatLng()))
+    pino.on('dragend', () => {
+      soltoEm = Date.now()
+    })
+    // Na captura: CTOs e marcadores não recebem o toque durante a escolha.
+    const area = mapa.getContainer()
+    const aoTocar = (evento: MouseEvent) => {
+      const alvo = evento.target as Element
+      if (alvo.closest('.leaflet-control-container')) return
+      evento.stopImmediatePropagation()
+      // Fim de arrasto não é toque; moved() falta nos tipos do Leaflet.
+      const arrastou = (mapa.dragging as unknown as { moved: () => boolean }).moved() || Date.now() - soltoEm < 300
+      if (!arrastou && !alvo.closest('.projeto-marcador-pino')) levar(mapa.mouseEventToLatLng(evento))
+    }
+    area.addEventListener('click', aoTocar, true)
+    return () => {
+      area.removeEventListener('click', aoTocar, true)
+      pino.remove()
+    }
+  }, [mapa, cabo])
+
+  function confirmar() {
+    const [lat, lng] = pontoNaPosicao(cabo.coords, posicao)
+    onConfirmar({ lat, lng })
+  }
+
   return (
     <div className="projeto-escolha-ponto">
-      <p role="status">{longe ? 'Fora do cabo. Toque em cima dele.' : 'Toque no cabo, onde você mediu.'}</p>
-      <button type="button" className="botao botao-secundario" onClick={onCancelar}>
-        Cancelar
-      </button>
+      <p>Arraste o pino até onde você mediu</p>
+      <p className="folha-projeto-resumo" role="status">
+        A {metrosExatos(perto.metros)} de {perto.nome}
+      </p>
+      <div className="folha-projeto-acoes">
+        <button type="button" className="botao botao-secundario" onClick={onCancelar}>
+          Cancelar
+        </button>
+        <button type="button" className="botao botao-primario" onClick={confirmar}>
+          <LuCheck size={18} aria-hidden="true" /> Confirmar
+        </button>
+      </div>
     </div>
   )
 }
@@ -638,7 +694,7 @@ function FolhaItem({
   onEditar?: () => void
   escondida: boolean
   precisaoM: number | null
-  onPedirPonto: (cabo: ItemProjetoDto, concluir: (ponto: Coordenada) => void) => void
+  onPedirPonto: (cabo: ItemProjetoDto, concluir: (ponto: Coordenada) => void, inicio: Coordenada | null) => void
   onMarcar: (marcas: MarcaRompimento[]) => void
   itens: ItemProjetoDto[]
   ponto: Coordenada
@@ -706,7 +762,7 @@ function FolhaItem({
             itens={projeto}
             minhaLocalizacao={minhaLocalizacao}
             precisaoM={precisaoM}
-            onPedirPonto={(concluir) => onPedirPonto(item, concluir)}
+            onPedirPonto={(concluir, inicio) => onPedirPonto(item, concluir, inicio)}
             onMarcar={onMarcar}
           />
         )}
