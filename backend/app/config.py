@@ -1,7 +1,7 @@
 import os
 
 # Igual a "version" em frontend/package.json (SemVer, ver CHANGELOG.md).
-APP_VERSION = "1.50.0"
+APP_VERSION = "1.51.0"
 # Identifica o backup (.bkp): arquivo de outra empresa não é importado.
 EMPRESA = "HOTNET"
 

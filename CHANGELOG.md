@@ -7,6 +7,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.51.0] - 2026-12-25
+
 ### Adicionado
 
 - **Backup** (Ferramentas › Admin, só admin): baixar os dados do app num arquivo só (`.bkp`) e importar depois de reinstalar. Mostra o que há no arquivo antes de confirmar, guarda uma cópia do estado anterior e reinicia o serviço sozinho.
@@ -1637,7 +1639,8 @@ aplicativo.
   inferior.
 - Link de Contrato na tela de ONU.
 
-[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.50.0...HEAD
+[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.51.0...HEAD
+[1.51.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.50.0...v1.51.0
 [1.50.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.49.0...v1.50.0
 [1.49.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.48.0...v1.49.0
 [1.48.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.47.0...v1.48.0
