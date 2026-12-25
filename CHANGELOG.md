@@ -12,6 +12,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Backup** (Ferramentas › Admin, só admin): baixar os dados do app num arquivo só (`.bkp`) e importar depois de reinstalar. Mostra o que há no arquivo antes de confirmar, guarda uma cópia do estado anterior e reinicia o serviço sozinho.
 - **Senha de backup:** o arquivo é cifrado e recusado se tiver sido alterado ou estiver incompleto. Baixar, importar e trocar a senha pedem a senha do Controllr e ficam na Auditoria.
 - **Instalador:** pergunta o usuário administrador na primeira instalação.
+- **Rompimento pelo OTDR, medição na rota do cabo:** em "Medido em", a localização do técnico ou um ponto escolhido no mapa, até a caixa de destino. A precisão do GPS entra na faixa provável; longe do cabo, não calcula.
+- **Rompimento pelo OTDR, dois na mesma rota:** quando as leituras dos dois lados não fecham com o projeto, marca os dois pontos e avisa. As marcas ficam no mapa até apagar ou fechar o app, e cada uma é registrada separadamente.
 
 ### Alterado
 

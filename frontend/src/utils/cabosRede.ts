@@ -23,7 +23,7 @@ export function comprimento(coords: Par[]): number {
 }
 
 /** Ponto do cabo mais perto de `p`: distância até ele e metros desde o começo do traçado. */
-function projetarNoCabo(p: Par, coords: Par[]): { distancia: number; posicao: number } {
+export function projetarNoCabo(p: Par, coords: Par[]): { distancia: number; posicao: number } {
   let melhor = { distancia: Infinity, posicao: 0 }
   let acumulado = 0
   const escala = Math.cos((p[0] * Math.PI) / 180)
@@ -42,7 +42,7 @@ function projetarNoCabo(p: Par, coords: Par[]): { distancia: number; posicao: nu
 }
 
 /** Coordenada a `metros` do começo do traçado. */
-function pontoNaPosicao(coords: Par[], metros: number): Par {
+export function pontoNaPosicao(coords: Par[], metros: number): Par {
   let resta = Math.max(0, metros)
   for (let i = 1; i < coords.length; i++) {
     const [a, b] = [coords[i - 1], coords[i]]
@@ -116,9 +116,31 @@ export interface TrechoOtdr {
   cabo: ItemProjetoDto
   de: number
   paraOFim: boolean
+  // Posição onde o trecho acaba; sem ela, na ponta do cabo.
+  ate?: number
+  // Começo ou fim fora de caixa: nome para os textos.
+  nomeDe?: string
+  nomeAte?: string
 }
 
-const tamanhoDoTrecho = (t: TrechoOtdr) => (t.paraOFim ? comprimento(t.cabo.coords) - t.de : t.de)
+const tamanhoDoTrecho = (t: TrechoOtdr) => (t.paraOFim ? (t.ate ?? comprimento(t.cabo.coords)) - t.de : t.de - (t.ate ?? 0))
+
+/** Local da medição fora de caixa, na rota do cabo. */
+export const LOCAL_DA_MEDICAO = 'Local da medição'
+
+/** O caminho visto de uma caixa dele de volta para a origem. */
+export function caminhoInverso(caminho: TrechoOtdr[], distancia: number): TrechoOtdr[] {
+  const inverso: TrechoOtdr[] = []
+  let antes = 0
+  for (const t of caminho) {
+    if (inverso.length > 0 && antes >= distancia) break
+    const tamanho = tamanhoDoTrecho(t)
+    const anda = Math.min(tamanho, distancia - antes)
+    inverso.unshift({ cabo: t.cabo, de: t.paraOFim ? t.de + anda : t.de - anda, paraOFim: !t.paraOFim, ate: t.de, nomeAte: t.nomeDe })
+    antes += tamanho
+  }
+  return inverso
+}
 
 export interface CaixaNoCaminho {
   nome: string
@@ -134,13 +156,15 @@ export function caixasDoCaminho(caminho: TrechoOtdr[], itens: ItemProjetoDto[]):
     const tamanho = tamanhoDoTrecho(t)
     const doCabo = pontosDoCabo(t.cabo, itens)
       .map((p) => ({ ...p, distancia: t.paraOFim ? p.posicao - t.de : t.de - p.posicao }))
-      .filter((p) => p.distancia >= -1)
+      .filter((p) => p.distancia >= -1 && p.distancia <= tamanho + 1)
       .sort((a, b) => a.distancia - b.distancia)
+    if (t.nomeDe && !(doCabo[0]?.distancia < 1)) caixas.push({ nome: t.nomeDe, distancia: antes })
     for (const { nome, distancia, semCaixa } of doCabo) {
       const naPonta = distancia < 1 ? i === 0 : i === caminho.length - 1 && tamanho - distancia < 1
       if (semCaixa && !naPonta) continue
       if (!caixas.some((c) => c.nome === nome)) caixas.push({ nome, distancia: antes + Math.max(0, distancia) })
     }
+    if (t.nomeAte && !caixas.some((c) => Math.abs(c.distancia - antes - tamanho) < 1)) caixas.push({ nome: t.nomeAte, distancia: antes + tamanho })
     antes += tamanho
   })
   return caixas
@@ -192,17 +216,20 @@ export type Rompimento =
       faixa: Par[][]
       faixaM: number
       entre: [string, string]
+      // Metros de desenho desde a origem.
+      distancia: number
       excede?: undefined
     }
   // Metros que passam do fim do caminho.
   | { excede: number }
 
-/** Local do evento do OTDR: `metros` de fibra desde o começo do caminho. */
+/** Local do evento do OTDR: `metros` de fibra desde o começo do caminho; `incerteza` é a da posição da origem (GPS). */
 export function localizarRompimento(
   caminho: TrechoOtdr[],
   itens: ItemProjetoDto[],
   metros: number,
   referencia: ReferenciaOtdr | null = null,
+  incerteza = 0,
 ): Rompimento {
   const partes: { inicio: number; tamanho: number; sobra: number; esperada: number }[] = []
   let total = 0
@@ -246,14 +273,14 @@ export function localizarRompimento(
       ateEsperado += tamanho + esperada
       ateMaior += tamanho + sobra
     }
-    if (fibra > ateEsperado + 1) return { excede: Math.round(fibra - ateEsperado) }
+    if (fibra > ateEsperado + 1 + incerteza) return { excede: Math.round(fibra - ateEsperado) }
     if (!achouCentro) centro = total
     if (!achouMinimo) minimo = total
     maximo = base + fibra
   }
   centro = Math.max(0, Math.min(total, centro))
-  minimo = Math.max(0, Math.min(minimo, centro) - MARGEM_M)
-  maximo = Math.min(total, Math.max(maximo, centro) + MARGEM_M)
+  minimo = Math.max(0, Math.min(minimo, centro) - MARGEM_M - incerteza)
+  maximo = Math.min(total, Math.max(maximo, centro) + MARGEM_M + incerteza)
 
   const naParte = (i: number, distancia: number) => {
     const t = caminho[i]
@@ -267,7 +294,8 @@ export function localizarRompimento(
   const doPonto = Math.max(0, partes.findIndex((p) => centro <= p.inicio + p.tamanho))
   const [lat, lng] = pontoNaPosicao(caminho[doPonto].cabo.coords, naParte(doPonto, centro))
   const caixas = caixasDoCaminho(caminho, itens)
-  const perto = caixas.reduce((a, b) => (Math.abs(b.distancia - centro) < Math.abs(a.distancia - centro) ? b : a))
+  const deReferencia = caixas.filter((c) => c.nome !== LOCAL_DA_MEDICAO)
+  const perto = (deReferencia.length > 0 ? deReferencia : caixas).reduce((a, b) => (Math.abs(b.distancia - centro) < Math.abs(a.distancia - centro) ? b : a))
   const antes = caixas.filter((c) => c.distancia <= minimo).pop() ?? caixas[0]
   const depois = caixas.find((c) => c.distancia >= maximo) ?? caixas[caixas.length - 1]
   return {
@@ -278,6 +306,7 @@ export function localizarRompimento(
     faixa,
     faixaM: maximo - minimo,
     entre: [antes.nome, depois.nome],
+    distancia: centro,
   }
 }
 

@@ -14,7 +14,8 @@ import { baixarArquivo } from '../utils/auditoriaCsv'
 import { fibrasDoCabo, type DestinoFibra } from '../utils/fibrasCabo'
 import { formatarTamanho } from '../utils/firmwares'
 import { formatarData } from '../utils/formatacao'
-import { mensagemRompimento, type MarcaRompimento } from '../utils/marcaRompimento'
+import { projetarNoCabo } from '../utils/cabosRede'
+import { guardarMarcas, juntarMarcas, lerMarcas, mensagemRompimento, type MarcaRompimento } from '../utils/marcaRompimento'
 import { CAMADAS_REDE, camadaDe, compararCtos, nomeCeoValido, pontoDoItem, ramalDe, resumoDoItem, type CamadaRede, type Coordenada } from '../utils/projetoRede'
 import FibrasDoCabo from './FibrasDoCabo'
 import FolhaConferencia from './FolhaConferencia'
@@ -32,6 +33,7 @@ const OPACIDADE_FORA_DO_RAMAL = 0.25
 const TOQUE_PONTO = 20
 const TOQUE_LINHA = 14
 const MAXIMO_NO_TOQUE = 5
+const COR_VOCE = '#1a73e8'
 const SEM_DPS: DpDto[] = []
 
 export type Coordenadas = [number, number][]
@@ -69,6 +71,7 @@ export default function CamadaProjeto({
   dps = SEM_DPS,
   ctoSelecionada = null,
   minhaLocalizacao,
+  precisaoM,
   foco = null,
   trechos = SEM_TRECHOS,
   onSelecionarCto,
@@ -82,6 +85,7 @@ export default function CamadaProjeto({
   dps?: DpDto[]
   ctoSelecionada?: string | null
   minhaLocalizacao: Coordenada | null
+  precisaoM: number | null
   // Item escolhido na busca: centraliza e abre o detalhe.
   foco?: FocoProjeto | null
   // Trecho suspeito da queda escolhida: destaca e enquadra.
@@ -102,8 +106,11 @@ export default function CamadaProjeto({
   const [tocados, setTocados] = useState<{ itens: ItemProjetoDto[]; ponto: Coordenada } | null>(null)
   const [destaque, setDestaque] = useState<ItemProjetoDto | null>(null)
   const [conferindo, setConferindo] = useState(false)
-  const [rompimento, setRompimento] = useState<MarcaRompimento | null>(null)
-  const [rompimentoAberto, setRompimentoAberto] = useState(false)
+  const [rompimentos, setRompimentos] = useState(lerMarcas)
+  const [rompimentoAberto, setRompimentoAberto] = useState<MarcaRompimento | null>(null)
+  // Escolha do ponto da medição: a janela do cabo fica escondida até o toque.
+  const [pedido, setPedido] = useState<{ cabo: ItemProjetoDto; concluir: (ponto: Coordenada) => void } | null>(null)
+  const [longeDoCabo, setLongeDoCabo] = useState(false)
 
   const divergencias = useMemo(() => compararCtos(itens, dps), [itens, dps])
   const presentes = useMemo(() => new Set(itens.map(camadaDe)), [itens])
@@ -216,41 +223,85 @@ export default function CamadaProjeto({
   }, [mapa, desenho, trechos, visiveis, ramal])
 
   useEffect(() => {
-    if (!rompimento) return
+    if (rompimentos.length === 0) return
     const faixa = L.layerGroup().addTo(mapa)
     const comum = { renderer: desenho.renderer, pane: 'projeto', interactive: false }
-    for (const coords of rompimento.faixa) {
+    for (const coords of rompimentos.flatMap((r) => r.faixa)) {
       L.polyline(coords, { ...comum, color: '#ffffff', weight: 13, opacity: 0.9 }).addTo(faixa)
       L.polyline(coords, { ...comum, color: COR_FALHA, weight: 8 }).addTo(faixa)
+    }
+    for (const { medidoEm } of rompimentos) {
+      if (medidoEm) L.circleMarker(medidoEm, { ...comum, radius: 8, color: '#ffffff', weight: 3, fillColor: COR_VOCE, fillOpacity: 1 }).addTo(faixa)
     }
     return () => {
       faixa.remove()
     }
     // Redesenho dos cabos: volta para cima deles.
-  }, [mapa, desenho, rompimento, visiveis, ramal])
+  }, [mapa, desenho, rompimentos, visiveis, ramal])
 
   useEffect(() => {
-    if (!rompimento) return
-    const simbolo = document.createElement('span')
-    simbolo.className = 'projeto-rompimento'
-    const marcador = L.marker([rompimento.ponto.lat, rompimento.ponto.lng], {
-      icon: L.divIcon({ className: 'projeto-marcador-rompimento', html: simbolo, iconSize: [44, 44] }),
-      title: 'Rompimento',
-      zIndexOffset: 1000,
-      bubblingMouseEvents: false,
-    })
-      .on('click', () => setRompimentoAberto(true))
-      .addTo(mapa)
+    const grupo = L.layerGroup().addTo(mapa)
+    for (const marca of rompimentos) {
+      const simbolo = document.createElement('span')
+      simbolo.className = 'projeto-rompimento'
+      L.marker(marca.ponto, {
+        icon: L.divIcon({ className: 'projeto-marcador-rompimento', html: simbolo, iconSize: [44, 44] }),
+        title: `Rompimento: ${marca.texto}`,
+        zIndexOffset: 1000,
+        bubblingMouseEvents: false,
+      })
+        .on('click', () => setRompimentoAberto(marca))
+        .addTo(grupo)
+    }
+    return () => {
+      grupo.remove()
+    }
+  }, [mapa, rompimentos])
+
+  // Toque na captura: CTOs e marcadores não recebem o clique durante a escolha.
+  useEffect(() => {
+    if (!pedido) return
+    const area = mapa.getContainer()
+    const aoTocar = (evento: MouseEvent) => {
+      if ((evento.target as Element).closest('.leaflet-control-container')) return
+      evento.stopImmediatePropagation()
+      // Fim de arrasto não é toque; moved() falta nos tipos do Leaflet.
+      if ((mapa.dragging as unknown as { moved: () => boolean }).moved()) return
+      const { lat, lng } = mapa.mouseEventToLatLng(evento)
+      const toque = mapa.mouseEventToContainerPoint(evento)
+      const pontos = pedido.cabo.coords.map((c) => mapa.latLngToContainerPoint(c))
+      const perto = pontos.some((p, i) => i > 0 && L.LineUtil.pointToSegmentDistance(toque, pontos[i - 1], p) <= TOQUE_PONTO)
+      setLongeDoCabo(!perto)
+      if (!perto) return
+      pedido.concluir({ lat, lng })
+      setPedido(null)
+    }
+    area.addEventListener('click', aoTocar, true)
+    return () => area.removeEventListener('click', aoTocar, true)
+  }, [mapa, pedido])
+
+  function salvarMarcas(marcas: MarcaRompimento[]) {
+    setRompimentos(marcas)
+    guardarMarcas(marcas)
+  }
+
+  function enquadrar(marcas: MarcaRompimento[]) {
     // Espaço embaixo para a janela do resultado.
-    mapa.fitBounds(L.latLngBounds([[rompimento.ponto.lat, rompimento.ponto.lng], ...rompimento.faixa.flat()]), {
+    mapa.fitBounds(L.latLngBounds(marcas.flatMap((m) => [[m.ponto.lat, m.ponto.lng] as [number, number], ...m.faixa.flat()])), {
       paddingTopLeft: [40, 40],
       paddingBottomRight: [40, Math.min(260, mapa.getSize().y / 2)],
       maxZoom: 18,
     })
-    return () => {
-      marcador.remove()
-    }
-  }, [mapa, rompimento])
+  }
+
+  function pedirPonto(cabo: ItemProjetoDto, concluir: (ponto: Coordenada) => void) {
+    setLongeDoCabo(false)
+    setPedido({ cabo, concluir })
+    // De longe o toque não separa um poste do outro.
+    if (mapa.getZoom() >= 17) return
+    const perto = minhaLocalizacao && projetarNoCabo([minhaLocalizacao.lat, minhaLocalizacao.lng], cabo.coords).distancia < 200
+    mapa.setView(perto ? minhaLocalizacao : (tocados?.ponto ?? pontoDoItem(cabo)), 18)
+  }
 
   // O canvas das CTOs cobre este: o toque é resolvido aqui, pela distância em pixels.
   useEffect(() => {
@@ -369,17 +420,28 @@ export default function CamadaProjeto({
           />,
           document.body,
         )}
-      {rompimento &&
-        rompimentoAberto &&
+      {pedido && <EscolhaDoPonto longe={longeDoCabo} onCancelar={() => setPedido(null)} />}
+      {rompimentoAberto &&
         createPortal(
           <FolhaRompimento
-            marca={rompimento}
+            key={`${rompimentoAberto.ponto.lat},${rompimentoAberto.ponto.lng}`}
+            marca={rompimentoAberto}
+            outras={rompimentos.filter((r) => r !== rompimentoAberto)}
             minhaLocalizacao={minhaLocalizacao}
-            onApagar={() => {
-              setRompimento(null)
-              setRompimentoAberto(false)
+            onAbrir={(marca) => {
+              setRompimentoAberto(marca)
+              enquadrar([marca])
             }}
-            onFechar={() => setRompimentoAberto(false)}
+            onRegistrada={(registro) => {
+              const registrada = { ...rompimentoAberto, registro }
+              salvarMarcas(rompimentos.map((r) => (r === rompimentoAberto ? registrada : r)))
+              setRompimentoAberto(registrada)
+            }}
+            onApagar={() => {
+              salvarMarcas(rompimentos.filter((r) => r !== rompimentoAberto))
+              setRompimentoAberto(null)
+            }}
+            onFechar={() => setRompimentoAberto(null)}
           />,
           document.body,
         )}
@@ -398,10 +460,14 @@ export default function CamadaProjeto({
                   }
                 : undefined
             }
-            onMarcar={(marca) => {
+            escondida={pedido !== null}
+            precisaoM={precisaoM}
+            onPedirPonto={pedirPonto}
+            onMarcar={(marcas) => {
               setTocados(null)
-              setRompimento(marca)
-              setRompimentoAberto(true)
+              salvarMarcas(juntarMarcas(rompimentos, marcas))
+              setRompimentoAberto(marcas[0])
+              enquadrar(marcas)
             }}
             itens={tocados.itens}
             ponto={tocados.ponto}
@@ -418,14 +484,33 @@ export default function CamadaProjeto({
   )
 }
 
+/** Faixa sobre o mapa enquanto o técnico toca no ponto da medição. */
+function EscolhaDoPonto({ longe, onCancelar }: { longe: boolean; onCancelar: () => void }) {
+  useFecharComVoltar(true, onCancelar)
+  return (
+    <div className="projeto-escolha-ponto">
+      <p role="status">{longe ? 'Fora do cabo. Toque em cima dele.' : 'Toque no cabo, onde você mediu.'}</p>
+      <button type="button" className="botao botao-secundario" onClick={onCancelar}>
+        Cancelar
+      </button>
+    </div>
+  )
+}
+
 function FolhaRompimento({
   marca,
+  outras,
   minhaLocalizacao,
+  onAbrir,
+  onRegistrada,
   onApagar,
   onFechar,
 }: {
   marca: MarcaRompimento
+  outras: MarcaRompimento[]
   minhaLocalizacao: Coordenada | null
+  onAbrir: (marca: MarcaRompimento) => void
+  onRegistrada: (registro: number) => void
   onApagar: () => void
   onFechar: () => void
 }) {
@@ -448,7 +533,12 @@ function FolhaRompimento({
         perto_m: marca.pertoM,
         faixa: marca.faixa,
       })
-      navigate(`/rompimentos/${id}`, { viewTransition: true })
+      onRegistrada(id)
+      // Com outra marca por registrar, continua no mapa.
+      if (outras.some((o) => o.registro === undefined)) {
+        toast('Rompimento registrado.', 'sucesso')
+        setRegistrando(false)
+      } else navigate(`/rompimentos/${id}`, { viewTransition: true })
     } catch (ex) {
       toast(ex instanceof ApiError ? ex.message : 'Rompimento não registrado. Verificar a internet.')
       setRegistrando(false)
@@ -475,6 +565,7 @@ function FolhaRompimento({
             ` · ${formatarDistancia(distanciaMetros(minhaLocalizacao.lat, minhaLocalizacao.lng, ponto.lat, ponto.lng))} de você`}
         </p>
         <p className="folha-projeto-resumo">{marca.textoFaixa}</p>
+        {marca.aviso && <p className="form-rompimento-passou">{marca.aviso}</p>}
         <div className="folha-projeto-acoes">
           <a
             className="botao botao-secundario acao-ir"
@@ -493,12 +584,33 @@ function FolhaRompimento({
             <FaWhatsapp size={18} /> Enviar
           </a>
         </div>
-        <button type="button" className="botao botao-primario botao-largo" disabled={registrando} aria-busy={registrando} onClick={() => void registrar()}>
-          <LuUnplug size={18} /> {registrando ? 'Registrando…' : 'Registrar rompimento'}
-        </button>
+        {marca.registro !== undefined ? (
+          <Link to={`/rompimentos/${marca.registro}`} className="botao botao-primario botao-largo" viewTransition>
+            <LuUnplug size={18} /> Abrir registro
+          </Link>
+        ) : (
+          <button type="button" className="botao botao-primario botao-largo" disabled={registrando} aria-busy={registrando} onClick={() => void registrar()}>
+            <LuUnplug size={18} /> {registrando ? 'Registrando…' : 'Registrar rompimento'}
+          </button>
+        )}
         <button type="button" className="botao botao-secundario botao-largo" onClick={onApagar}>
           Apagar marca
         </button>
+        {outras.length > 0 && (
+          <>
+            <h3>Também marcados no mapa</h3>
+            <ul className="folha-projeto-lista">
+              {outras.map((o) => (
+                <li key={`${o.ponto.lat},${o.ponto.lng}`}>
+                  <button type="button" onClick={() => onAbrir(o)}>
+                    <LuUnplug size={18} aria-hidden="true" />
+                    <span>{o.texto}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
     </div>
   )
@@ -509,6 +621,9 @@ function FolhaItem({
   dps,
   onIrFibra,
   onEditar,
+  escondida,
+  precisaoM,
+  onPedirPonto,
   onMarcar,
   itens,
   ponto,
@@ -521,7 +636,10 @@ function FolhaItem({
   onIrFibra: (destino: DestinoFibra) => void
   // Só caixa de emenda e cabo, com permissão.
   onEditar?: () => void
-  onMarcar: (marca: MarcaRompimento) => void
+  escondida: boolean
+  precisaoM: number | null
+  onPedirPonto: (cabo: ItemProjetoDto, concluir: (ponto: Coordenada) => void) => void
+  onMarcar: (marcas: MarcaRompimento[]) => void
   itens: ItemProjetoDto[]
   ponto: Coordenada
   minhaLocalizacao: Coordenada | null
@@ -541,7 +659,7 @@ function FolhaItem({
     ? `${formatarDistancia(distanciaMetros(minhaLocalizacao.lat, minhaLocalizacao.lng, destino.lat, destino.lng))} de você`
     : null
   return (
-    <div className="folha-fundo" onClick={onFechar}>
+    <div className="folha-fundo" hidden={escondida} onClick={onFechar}>
       <div
         className="folha folha-projeto"
         role="dialog"
@@ -581,7 +699,17 @@ function FolhaItem({
             <LuClipboardList size={18} /> Ficha da caixa
           </Link>
         )}
-        {item.tipo === 'linha' && <FormRompimento key={item.nome} cabo={item} itens={projeto} onMarcar={onMarcar} />}
+        {item.tipo === 'linha' && (
+          <FormRompimento
+            key={item.nome}
+            cabo={item}
+            itens={projeto}
+            minhaLocalizacao={minhaLocalizacao}
+            precisaoM={precisaoM}
+            onPedirPonto={(concluir) => onPedirPonto(item, concluir)}
+            onMarcar={onMarcar}
+          />
+        )}
         {outros.length > 0 && (
           <>
             <h3>No mesmo ponto</h3>
