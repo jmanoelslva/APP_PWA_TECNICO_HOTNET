@@ -1586,6 +1586,8 @@ export interface EstadoBackup {
   /** Tamanho da cópia feita antes da última importação. */
   copia_anterior: number | null
   diario: { quando: string; tamanho: number } | null
+  /** Último arquivo gerado pela tela. */
+  download: { quando: string; usuario: string } | null
   importacao: { quando: string; usuario: string; criado_em: string } | null
 }
 

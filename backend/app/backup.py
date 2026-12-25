@@ -428,6 +428,6 @@ def situacao() -> dict[str, Any]:
 
 
 def anotar(tipo: str, dados: dict[str, Any]) -> None:
-    """`tipo`: "importacao" ou "diario" (envio ao MEGA confirmado)."""
+    """`tipo`: "importacao", "download" (pela tela) ou "diario" (envio ao MEGA confirmado)."""
     _gravar_privado(_arquivo_situacao(), json.dumps(
         {**situacao(), tipo: {"quando": time.strftime("%Y-%m-%d %H:%M:%S"), **dados}}, ensure_ascii=False).encode())

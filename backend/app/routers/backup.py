@@ -126,6 +126,7 @@ async def ler(_: TechnicianSession = Depends(_admin)) -> dict[str, Any]:
         "max_mb": config.BACKUP_MAX_MB,
         "copia_anterior": anterior.stat().st_size if anterior.exists() else None,
         "diario": None,
+        "download": None,
         "importacao": None,
         **backup.situacao(),
     }
@@ -157,6 +158,7 @@ async def gerar(dados: Gerar, request: Request, session: TechnicianSession = Dep
             arquivo = backup.pasta_trabalho() / f"baixar-{secrets.token_hex(8)}.bkp"
             try:
                 tamanho = await run_in_threadpool(backup.gerar_em, arquivo)
+                backup.anotar("download", {"usuario": session.username})
             except backup.ErroBackup as e:
                 raise HTTPException(400, str(e)) from e
         token = secrets.token_urlsafe(32)

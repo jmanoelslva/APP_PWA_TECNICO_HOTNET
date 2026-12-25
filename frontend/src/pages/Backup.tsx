@@ -127,9 +127,13 @@ export default function Backup() {
               {estado.diario && <span>{formatarTamanho(estado.diario.tamanho)}</span>}
             </p>
             {dias !== null && dias > 1 && <p className="backup-nota">Sem envio há {dias} dias. Verificar o registro no servidor.</p>}
-            <p className="backup-nota">
-              Banco de campo, fotos, permissões, projeto da rede, auditoria e configurações. Os firmwares têm cópia separada no MEGA.
-            </p>
+            <p className="backup-nota">Enviada pelo servidor todo dia às 5h. Os firmwares têm cópia separada.</p>
+            {!estado.senha_definida && <p className="backup-nota backup-alerta">Sem senha de backup, a cópia segue sem cifra.</p>}
+          </section>
+
+          <section className="backup-cartao">
+            <h2>Baixar backup</h2>
+            <p className="backup-nota">Banco de campo, fotos, permissões, projeto da rede, auditoria e configurações, num arquivo cifrado.</p>
             {estado.senha_definida ? (
               <button type="button" className="botao botao-primario botao-largo" onClick={() => setJanela('baixar')}>
                 <LuDownload size={20} aria-hidden="true" />
@@ -137,12 +141,17 @@ export default function Backup() {
               </button>
             ) : (
               <>
-                <p className="backup-nota backup-alerta">Sem senha de backup, a cópia diária segue sem cifra e não há download pelo app.</p>
+                <p className="backup-nota">Para baixar, defina antes a senha de backup.</p>
                 <button type="button" className="botao botao-primario botao-largo" onClick={() => setJanela('senha')}>
                   <LuKeyRound size={20} aria-hidden="true" />
                   Definir senha de backup
                 </button>
               </>
+            )}
+            {estado.download && (
+              <p className="backup-nota">
+                Último download em {formatarDataHora(estado.download.quando)}, por {estado.download.usuario}.
+              </p>
             )}
           </section>
 
@@ -229,7 +238,15 @@ export default function Backup() {
           }}
         />
       )}
-      {(janela === 'baixar' || janela === 'anterior') && <FolhaBaixar anterior={janela === 'anterior'} onFechar={() => setJanela(null)} />}
+      {(janela === 'baixar' || janela === 'anterior') && (
+        <FolhaBaixar
+          anterior={janela === 'anterior'}
+          onFechar={() => {
+            setJanela(null)
+            carregar()
+          }}
+        />
+      )}
       {janela === 'importar' && (
         <FolhaImportar
           onFechar={() => {

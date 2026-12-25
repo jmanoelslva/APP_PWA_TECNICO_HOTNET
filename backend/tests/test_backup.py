@@ -180,6 +180,9 @@ def test_rotas(servidor, monkeypatch):
         assert c.put("/backup/senha", json={"senha_usuario": "certa", "senha": SENHA}).status_code == 200
         gerado = c.post("/backup/gerar", json={"senha_usuario": "certa"}).json()
         assert gerado["nome"].startswith("hotnet-tecnico-")
+        estado = c.get("/backup").json()
+        # Baixar pela tela não conta como envio ao MEGA.
+        assert estado["download"]["usuario"] == "chefe" and estado["diario"] is None
         conteudo = c.get("/backup/baixar", params={"token": gerado["token"]}).content
         assert len(conteudo) == gerado["tamanho"]
         assert c.get("/backup/baixar", params={"token": "x"}).status_code == 404
