@@ -17,6 +17,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Alterado
 
+- **Rompimento pelo OTDR, conferências:** leitura que passa do fim mas cabe na reserva pode ser marcada no fim do cabo; leituras que somam mais que o cabo geram aviso; a marca sai do mapa quando o registro é concluído ou excluído.
 - **Backup diário no MEGA:** com a senha definida, os dados vão no mesmo `.bkp` cifrado, com cópia íntegra do banco de campo mesmo com o app em uso. Firmwares seguem em arquivo separado.
 
 ## [1.50.0] - 2026-12-24

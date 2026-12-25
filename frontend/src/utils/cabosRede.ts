@@ -223,20 +223,35 @@ export type Rompimento =
       faixa: Par[][]
       faixaM: number
       entre: [string, string]
-      // Metros de desenho desde a origem.
-      distancia: number
+      // Fim da faixa e começo dela, em metros de desenho desde a origem.
+      minimo: number
+      maximo: number
       excede?: undefined
     }
-  // Metros que passam do fim do caminho.
-  | { excede: number }
+  // Metros que passam do fim do caminho; `cabe`: a reserva do cabo ainda explica a diferença.
+  | { excede: number; cabe: boolean }
 
-/** Local do evento do OTDR: `metros` de fibra desde o começo do caminho; `incerteza` é a da posição da origem (GPS). */
+/** Reserva dos cabos até a caixa, pela metragem do nome; null = algum cabo sem metragem. */
+export function reservaAte(caminho: TrechoOtdr[], distancia: number): number | null {
+  let [antes, reserva] = [0, 0]
+  for (const t of caminho) {
+    if (antes >= distancia) break
+    if (metragemDoNome(t.cabo) === null) return null
+    reserva += sobraDoCabo(t.cabo)
+    antes += tamanhoDoTrecho(t)
+  }
+  return reserva
+}
+
+/** Local do evento do OTDR: `metros` de fibra desde o começo do caminho; `incerteza` é a da posição da origem (GPS).
+    `noFim`: leitura que passa do fim mas cabe na reserva é marcada no fim. */
 export function localizarRompimento(
   caminho: TrechoOtdr[],
   itens: ItemProjetoDto[],
   metros: number,
   referencia: ReferenciaOtdr | null = null,
   incerteza = 0,
+  noFim = false,
 ): Rompimento {
   const partes: { inicio: number; tamanho: number; sobra: number; esperada: number }[] = []
   let total = 0
@@ -280,7 +295,8 @@ export function localizarRompimento(
       ateEsperado += tamanho + esperada
       ateMaior += tamanho + sobra
     }
-    if (fibra > ateEsperado + 1 + incerteza) return { excede: Math.round(fibra - ateEsperado) }
+    const cabe = fibra <= ateMaior + 1 + incerteza
+    if (fibra > ateEsperado + 1 + incerteza && !(noFim && cabe)) return { excede: Math.round(fibra - ateEsperado), cabe }
     if (!achouCentro) centro = total
     if (!achouMinimo) minimo = total
     maximo = base + fibra
@@ -313,7 +329,8 @@ export function localizarRompimento(
     faixa,
     faixaM: maximo - minimo,
     entre: [antes.nome, depois.nome],
-    distancia: centro,
+    minimo,
+    maximo,
   }
 }
 

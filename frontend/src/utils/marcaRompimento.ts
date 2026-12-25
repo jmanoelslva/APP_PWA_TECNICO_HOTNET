@@ -41,10 +41,16 @@ export function guardarMarcas(marcas: MarcaRompimento[]): void {
   }
 }
 
-/** Junta as marcas novas às anteriores; a repetida no mesmo local substitui, salvo se já registrada. */
+/** Registro concluído ou excluído: a marca sai do mapa. */
+export function soltarMarca(registro: number): void {
+  const marcas = lerMarcas()
+  if (marcas.some((m) => m.registro === registro)) guardarMarcas(marcas.filter((m) => m.registro !== registro))
+}
+
+/** Junta as marcas novas às anteriores; a repetida no mesmo local do cabo substitui, salvo se já registrada. */
 export function juntarMarcas(anteriores: MarcaRompimento[], novas: MarcaRompimento[]): MarcaRompimento[] {
   const mesmoLocal = (a: MarcaRompimento, b: MarcaRompimento) =>
-    distanciaMetros(a.ponto.lat, a.ponto.lng, b.ponto.lat, b.ponto.lng) < MESMO_LOCAL_M
+    a.cabo === b.cabo && distanciaMetros(a.ponto.lat, a.ponto.lng, b.ponto.lat, b.ponto.lng) < MESMO_LOCAL_M
   return [...anteriores.filter((a) => a.registro !== undefined || !novas.some((n) => mesmoLocal(a, n))), ...novas]
 }
 

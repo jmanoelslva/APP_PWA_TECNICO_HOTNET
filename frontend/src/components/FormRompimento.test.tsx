@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { ItemProjetoDto } from '../api/client'
-import { juntarMarcas, mensagemRompimento } from '../utils/marcaRompimento'
+import { guardarMarcas, juntarMarcas, lerMarcas, mensagemRompimento, soltarMarca } from '../utils/marcaRompimento'
 import FormRompimento from './FormRompimento'
 
 // 0,001 grau de latitude ≈ 111,2 m.
@@ -63,6 +63,9 @@ describe('rompimento pelo OTDR', () => {
     expect(screen.getByText('Precisão de 8 m, a 11 m do cabo')).toBeTruthy()
     preencher('Distância (m)', '60')
     marcar()
+    expect(screen.getByRole('alert').textContent).toBe('Escolha o destino.')
+    preencher('Destino', '2')
+    marcar()
     const [marca] = onMarcar.mock.calls[0][0]
     expect(marca.ponto.lat).toBeCloseTo(0.0005 + 60 / 1.0793 / 111195, 5)
     expect(marca.texto).toMatch(/^60 m do local da medição · a \d+ m de X-CTO-1.1$/)
@@ -73,7 +76,41 @@ describe('rompimento pelo OTDR', () => {
     marcar()
     const [volta] = onMarcar.mock.calls[1][0]
     expect(volta.ponto.lat).toBeCloseTo(0, 5)
-    expect(volta.aviso).toContain('A leitura chega ao destino (X-SPL-H01)')
+    expect(volta.aviso).toContain('A faixa alcança o destino (X-SPL-H01)')
+  })
+
+  it('destino dentro da precisão do GPS: não adivinha o lado', () => {
+    const { onMarcar, preencher, marcar } = abrir({ lat: 0.00095, lng: 0 }, 12)
+    preencher('Medido em', 'gps')
+    preencher('Destino', '1')
+    preencher('Distância (m)', '60')
+    marcar()
+    expect(screen.getByRole('alert').textContent).toContain('X-CTO-1.1 está a 6 m, dentro da precisão do GPS.')
+    expect(onMarcar).not.toHaveBeenCalled()
+  })
+
+  it('cabe na reserva: marca no fim do cabo sem escolher outro', () => {
+    const { onMarcar, preencher, marcar } = abrir()
+    preencher('Medido em', '1')
+    preencher('Distância (m)', '125')
+    marcar()
+    expect(screen.getByRole('status').textContent).toContain('A diferença cabe na reserva do cabo.')
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar no fim deste cabo' }))
+    expect(onMarcar.mock.calls[0][0][0].ponto.lat).toBeCloseTo(0.002, 5)
+  })
+
+  it('soma muito acima do cabo avisa; pelo outro lado não fala em fim da fibra', () => {
+    const { onMarcar, preencher, marcar } = abrir({ lat: 0.0005, lng: 0 }, 5)
+    preencher('Medido em', 'gps')
+    preencher('Destino', '2')
+    preencher('Distância (m)', '165')
+    preencher('Segunda leitura (opcional)', 'lado')
+    preencher('Distância até o rompimento (m)', '5')
+    marcar()
+    expect(onMarcar.mock.calls[0][0][0].aviso).toBeUndefined()
+    preencher('Distância até o rompimento (m)', '300')
+    marcar()
+    expect(onMarcar.mock.calls[1][0][0].aviso).toMatch(/^As leituras somam 465 m, e até X-CTO-1.2 o projeto tem no máximo 184 m/)
   })
 
   it('longe do cabo, GPS impreciso ou sem GPS: não calcula', () => {
@@ -95,6 +132,7 @@ describe('rompimento pelo OTDR', () => {
   it('ponto escolhido no mapa vale no lugar do GPS', () => {
     const { onMarcar, onPedirPonto, preencher, marcar } = abrir()
     preencher('Medido em', 'mapa')
+    preencher('Destino', '2')
     act(() => onPedirPonto.mock.calls[0][0]({ lat: 0.0015, lng: 0 }))
     expect(screen.getByText(/^A 56 m de X-CTO-1/)).toBeTruthy()
     preencher('Distância (m)', '20')
@@ -106,5 +144,9 @@ describe('rompimento pelo OTDR', () => {
     const marca = (lat: number, registro?: number) => ({ ponto: { lat, lng: 0 }, faixa: [], cabo: 'X', texto: '', textoFaixa: '', perto: '', pertoM: 0, registro })
     expect(juntarMarcas([marca(0), marca(0.001)], [marca(0.00105)]).map((m) => m.ponto.lat)).toEqual([0, 0.00105])
     expect(juntarMarcas([marca(0, 7)], [marca(0)])).toHaveLength(2)
+    expect(juntarMarcas([marca(0)], [{ ...marca(0), cabo: 'Y' }])).toHaveLength(2)
+    guardarMarcas([marca(0, 7), marca(0.001)])
+    soltarMarca(7)
+    expect(lerMarcas().map((m) => m.registro)).toEqual([undefined])
   })
 })

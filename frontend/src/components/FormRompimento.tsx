@@ -9,6 +9,7 @@ import {
   caixasDoCaminho,
   lerMetros,
   localizarRompimento,
+  reservaAte,
   metragemDivergente,
   pontoMaisPerto,
   pontoNaPosicao,
@@ -22,7 +23,7 @@ import { criarMarca, metrosExatos, para, type MarcaRompimento } from '../utils/m
 import type { Coordenada } from '../utils/projetoRede'
 
 type SegundaLeitura = '' | 'traco' | 'lado'
-type Campo = 'origem' | 'metros' | 'segunda'
+type Campo = 'origem' | 'destino' | 'metros' | 'segunda'
 // Caixa ou ponta (índice), GPS ou ponto marcado no mapa.
 type Origem = number | 'gps' | 'mapa'
 
@@ -30,8 +31,9 @@ type Origem = number | 'gps' | 'mapa'
 const LONGE_DO_CABO_M = 30
 // Erro do pino no mapa.
 const PRECISAO_PINO_M = 10
-// Leitura que chega a esta distância do destino pode ser o fim da fibra.
-const PERTO_DO_DESTINO_M = 20
+// Folga da soma das leituras sobre o projeto, além da reserva: 3%, no mínimo isto.
+const FOLGA_SOMA_M = 20
+const SEM_SEGUINTES: TrechoOtdr[] = []
 
 /** Medida do OTDR sobre um cabo: de onde, para qual lado, quantos metros e, se houver, uma segunda leitura. */
 export default function FormRompimento({
@@ -57,8 +59,8 @@ export default function FormRompimento({
   const [paraOFim, setParaOFim] = useState(true)
   const [metros, setMetros] = useState('')
   // Cabos escolhidos quando a leitura passa do fim deste.
-  const [seguintes, setSeguintes] = useState<TrechoOtdr[]>([])
-  const [passou, setPassou] = useState<{ excede: number; opcoes: CaboSeguinte[] } | null>(null)
+  const [continuacao, setContinuacao] = useState<{ paraOFim: boolean; trechos: TrechoOtdr[] } | null>(null)
+  const [passou, setPassou] = useState<{ excede: number; cabe: boolean; opcoes: CaboSeguinte[] } | null>(null)
   const [segunda, setSegunda] = useState<SegundaLeitura>('')
   const [caixa, setCaixa] = useState('')
   const [metrosSegunda, setMetrosSegunda] = useState('')
@@ -74,10 +76,11 @@ export default function FormRompimento({
   const incerteza = origem === 'gps' ? (precisaoM ?? 0) : origem === 'mapa' ? PRECISAO_PINO_M : 0
   const posicao = typeof origem === 'number' ? pontos[origem].posicao : (local?.posicao ?? 0)
   // Medição na rota: o destino escolhido dá o sentido.
-  const destinos = pontos.map((p, i) => ({ ...p, i })).filter((p) => Math.abs(p.posicao - posicao) > 1)
-  const escolhido = destinos.find((p) => p.i === destino) ?? destinos[destinos.length - 1]
+  const escolhido = destino === null ? undefined : pontos[destino]
   // Na ponta só há um lado.
   const sentidoFim = naRota ? !escolhido || escolhido.posicao > posicao : origem === 0 || (origem !== ultimo && paraOFim)
+  // Sentido trocado (o técnico passou do destino): os cabos escolhidos não valem mais.
+  const seguintes = continuacao?.paraOFim === sentidoFim ? continuacao.trechos : SEM_SEGUINTES
   const caminho = useMemo<TrechoOtdr[]>(
     () => [{ cabo, de: posicao, paraOFim: sentidoFim, nomeDe: naRota ? LOCAL_DA_MEDICAO : undefined }, ...seguintes],
     [cabo, posicao, sentidoFim, naRota, seguintes],
@@ -97,7 +100,7 @@ export default function FormRompimento({
 
   function recomecar() {
     limparResultado()
-    setSeguintes([])
+    setContinuacao(null)
   }
 
   function recusar(formulario: HTMLFormElement | null, campo: Campo, texto: string) {
@@ -125,14 +128,45 @@ export default function FormRompimento({
     return null
   }
 
-  function criar(trechos: TrechoOtdr[], valor: number, referencia: ReferenciaOtdr | null, origemNome: string, folga: number) {
-    const achado = localizarRompimento(trechos, itens, valor, referencia, folga)
-    return achado.excede === undefined ? { achado, marca: criarMarca(achado, valor, origemNome) } : null
+  /** O destino dá o sentido: sem ele, ou perto demais para saber o lado, não calcula. */
+  function recusaDoDestino(): string | null {
+    if (!naRota) return null
+    if (!escolhido) return 'Escolha o destino.'
+    const distancia = Math.abs(escolhido.posicao - posicao)
+    if (distancia <= 1) return `Você está em ${escolhido.nome}. Escolha outro destino.`
+    if (origem === 'gps' && distancia <= incerteza) {
+      return `${escolhido.nome} está a ${metrosExatos(distancia)}, dentro da precisão do GPS. Escolha outro destino ou ajuste no mapa.`
+    }
+    return null
   }
 
-  function calcular(trechos: TrechoOtdr[], formulario: HTMLFormElement | null) {
+  function avisoDoDestino(minimo: number, maximo: number, trechos: TrechoOtdr[]): string | null {
+    // A leitura pelo outro lado já confirma o rompimento.
+    if (!naRota || !escolhido || trechos.length > 1 || segunda === 'lado') return null
+    const distancia = Math.abs(escolhido.posicao - posicao)
+    if (minimo > distancia) return `O ponto fica depois do destino (${escolhido.nome}). Conferir o destino e a distância.`
+    return maximo >= distancia ? `A faixa alcança o destino (${escolhido.nome}). Pode ser o fim da fibra, sem outro rompimento.` : null
+  }
+
+  function avisoDaSoma(referencia: ReferenciaOtdr | null, trechos: TrechoOtdr[]): string | null {
+    const reserva = referencia && reservaAte(trechos, referencia.distancia)
+    if (!referencia || reserva === null) return null
+    const maior = referencia.distancia + reserva
+    if (referencia.metros <= maior + Math.max(FOLGA_SOMA_M, maior * 0.03) + incerteza) return null
+    const lido = segunda === 'lado' ? `As leituras somam ${metrosExatos(referencia.metros)}` : `A leitura da caixa é de ${metrosExatos(referencia.metros)}`
+    return `${lido}, e até ${escolhida.nome} o projeto tem no máximo ${metrosExatos(maior)}. Conferir a caixa e as distâncias.`
+  }
+
+  function criar(trechos: TrechoOtdr[], valor: number, referencia: ReferenciaOtdr | null, origemNome: string, folga: number) {
+    const achado = localizarRompimento(trechos, itens, valor, referencia, folga)
+    return achado.excede === undefined ? criarMarca(achado, valor, origemNome) : null
+  }
+
+  function calcular(trechos: TrechoOtdr[], formulario: HTMLFormElement | null, noFim = false) {
     const recusa = recusaDoLocal()
     if (recusa) return recusar(formulario, 'origem', recusa)
+    const semSentido = recusaDoDestino()
+    if (semSentido) return recusar(formulario, 'destino', semSentido)
     const valor = lerMetros(metros)
     if (valor === null) return recusar(formulario, 'metros', 'Informe a distância em metros.')
     const nomeOrigem = typeof origem === 'number' ? pontos[origem].nome : LOCAL_DA_MEDICAO
@@ -153,7 +187,7 @@ export default function FormRompimento({
             const aviso = `Possíveis dois rompimentos: ${escolhida.nome} está a ${metrosExatos(escolhida.distancia)} no projeto e as leituras somam ${metrosExatos(fibra)}. Conferir as distâncias.`
             setErro(null)
             setPassou(null)
-            onMarcar([{ ...deCa.marca, aviso, medidoEm }, { ...deLa.marca, aviso }])
+            onMarcar([{ ...deCa, aviso, medidoEm }, { ...deLa, aviso }])
             return
           }
         }
@@ -162,15 +196,14 @@ export default function FormRompimento({
       }
       referencia = { distancia: escolhida.distancia, metros: fibra }
     }
-    const achado = localizarRompimento(trechos, itens, valor, referencia, incerteza)
+    const achado = localizarRompimento(trechos, itens, valor, referencia, incerteza, noFim)
     setErro(null)
     if (achado.excede !== undefined) {
-      setPassou({ excede: achado.excede, opcoes: cabosSeguintes(trechos, itens) })
+      setPassou({ excede: achado.excede, cabe: achado.cabe, opcoes: cabosSeguintes(trechos, itens) })
       return
     }
     setPassou(null)
-    const chegou = naRota && trechos.length === 1 && escolhido && achado.distancia >= Math.abs(escolhido.posicao - posicao) - PERTO_DO_DESTINO_M
-    const aviso = chegou ? `A leitura chega ao destino (${escolhido.nome}). Pode ser o fim da fibra, sem outro rompimento.` : undefined
+    const aviso = [avisoDaSoma(referencia, trechos), avisoDoDestino(achado.minimo, achado.maximo, trechos)].filter(Boolean).join(' ') || undefined
     onMarcar([{ ...criarMarca(achado, valor, nomeOrigem), aviso, medidoEm }])
   }
 
@@ -182,7 +215,7 @@ export default function FormRompimento({
   function continuarEm({ trecho }: CaboSeguinte) {
     // A caixa escolhida continua a mesma com o caminho maior.
     if (escolhida) setCaixa(escolhida.nome)
-    setSeguintes([...seguintes, trecho])
+    setContinuacao({ paraOFim: sentidoFim, trechos: [...seguintes, trecho] })
     calcular([...caminho, trecho], null)
   }
 
@@ -243,25 +276,32 @@ export default function FormRompimento({
         </div>
       )}
       {mensagemErro('origem')}
-      {naRota && escolhido && (
+      {naRota && (
         <label>
           <span>Destino</span>
           <select
             className="campo"
-            value={escolhido.i}
+            name="destino"
+            value={destino ?? ''}
+            aria-invalid={erro?.campo === 'destino'}
+            aria-describedby={erro?.campo === 'destino' ? 'erro-rompimento-destino' : undefined}
             onChange={(e) => {
               setDestino(Number(e.target.value))
               recomecar()
             }}
           >
-            {destinos.map((p) => (
-              <option key={`${p.nome}-${p.i}`} value={p.i}>
+            <option value="" disabled>
+              Escolha a caixa
+            </option>
+            {pontos.map((p, i) => (
+              <option key={`${p.nome}-${i}`} value={i}>
                 {p.nome}
               </option>
             ))}
           </select>
         </label>
       )}
+      {mensagemErro('destino')}
       {!naRota && (
       <label>
         <span>Sentido</span>
@@ -304,7 +344,7 @@ export default function FormRompimento({
         />
       </label>
       {mensagemErro('metros')}
-      {caixas.length > 0 && (
+      {caixas.length > 0 && (!naRota || escolhido) && (
         <label>
           <span>Segunda leitura (opcional)</span>
           <select
@@ -364,6 +404,7 @@ export default function FormRompimento({
           <p className="form-rompimento-passou">
             Passa {metrosExatos(passou.excede)} do fim de {caminho[caminho.length - 1].cabo.nome}.{' '}
             {passou.opcoes.length > 0 ? 'Escolha o cabo seguinte:' : 'O projeto não tem outro cabo nesta ponta.'}
+            {passou.cabe && ' A diferença cabe na reserva do cabo.'}
           </p>
           <ul className="folha-projeto-lista">
             {passou.opcoes.map((o) => (
@@ -378,6 +419,11 @@ export default function FormRompimento({
               </li>
             ))}
           </ul>
+          {passou.cabe && (
+            <button type="button" className="botao botao-secundario botao-largo" onClick={() => calcular(caminho, null, true)}>
+              Marcar no fim deste cabo
+            </button>
+          )}
         </div>
       )}
       <button type="submit" className="botao botao-primario botao-largo">

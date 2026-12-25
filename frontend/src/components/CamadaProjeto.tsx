@@ -660,7 +660,10 @@ function FolhaRompimento({
                 <li key={`${o.ponto.lat},${o.ponto.lng}`}>
                   <button type="button" onClick={() => onAbrir(o)}>
                     <LuUnplug size={18} aria-hidden="true" />
-                    <span>{o.texto}</span>
+                    <span>
+                      {o.texto}
+                      {o.registro !== undefined && ' · registrado'}
+                    </span>
                   </button>
                 </li>
               ))}

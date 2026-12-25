@@ -49,7 +49,16 @@ describe('rompimento pelo OTDR', () => {
   })
 
   it('avisa quando passa do fim do cabo', () => {
-    expect(localizarRompimento([de(0, true)], itens, 600)).toEqual({ excede: 100 })
+    expect(localizarRompimento([de(0, true)], itens, 600)).toEqual({ excede: 100, cabe: false })
+  })
+
+  it('passa do fim mas cabe na reserva: pode marcar no fim', () => {
+    // Da CTO-1.2 (333,6 m até o splitter, 41 m de reserva esperada e 55 m no cabo todo).
+    expect(localizarRompimento([de(1, true)], itens, 385)).toEqual({ excede: 10, cabe: true })
+    const r = local(localizarRompimento([de(1, true)], itens, 385, null, 0, true))
+    expect(r.ponto.lat).toBeCloseTo(0, 5)
+    expect(r.maximo).toBeCloseTo(333.6, 0)
+    expect(localizarRompimento([de(1, true)], itens, 500, null, 0, true)).toMatchObject({ cabe: false })
   })
 
   it('continua no cabo seguinte', () => {
