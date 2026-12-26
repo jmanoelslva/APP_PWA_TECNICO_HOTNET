@@ -1,0 +1,25 @@
+[Unit]
+Description=HOTNET Técnico - atende um pedido da tela Backup
+CollectMode=inactive-or-failed
+
+[Service]
+User=hotnet-tecnico-envio
+Group=hotnet-tecnico-envio
+Environment=RCLONE_CACHE_DIR=/tmp/rclone HOME=/tmp
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+ExecStart=/usr/bin/python3 -s -E -B /opt/hotnet-tecnico/envio/painel_backup.py
+RuntimeMaxSec=600
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/hotnet-tecnico/backup/estado /opt/hotnet-tecnico/backup/contas
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+CapabilityBoundingSet=

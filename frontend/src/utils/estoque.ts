@@ -30,12 +30,12 @@ export function guardarEstoque(dono: string, itens: ProdutoEstoque[] | null): vo
     if (itens) localStorage.setItem(CHAVE, JSON.stringify({ em: Date.now(), dono: dono.toLowerCase(), itens }))
     else apagarCopiaEstoque()
   } catch {
-    // Sem espaço: a OS usa a lista padrão.
+    // Sem espaço no aparelho: sem cópia para usar sem internet.
   }
 }
 
-/** Relê se a cópia envelheceu; sem rede, mantém a que há. */
-export async function atualizarEstoque(dono: string, forcar = false): Promise<ProdutoEstoque[] | null> {
+/** Relê se a cópia envelheceu; sem rede, mantém a que há. null = sem depósito; undefined = não lido. */
+export async function atualizarEstoque(dono: string, forcar = false): Promise<ProdutoEstoque[] | null | undefined> {
   const copia = copiaDoEstoque(dono)
   if (copia && !forcar && Date.now() - copia.em < RELER_MS) return copia.itens
   try {
@@ -43,13 +43,20 @@ export async function atualizarEstoque(dono: string, forcar = false): Promise<Pr
     guardarEstoque(dono, deposito ? itens : null)
     return deposito ? itens : null
   } catch {
-    return copia?.itens ?? null
+    return copia?.itens
   }
 }
 
 /** "1.000 m", "3". */
 export const textoQuantidade = (n: number, unidade = '') =>
   `${n.toLocaleString('pt-BR', { maximumFractionDigits: 3 }).replace('-', '−')}${unidade ? ` ${unidade}` : ''}`
+
+/** Zerado não está acabando: acabou. */
+export function situacaoSaldo({ saldo, acabando }: Pick<ProdutoEstoque, 'saldo' | 'acabando'>): string | undefined {
+  if (saldo < 0) return 'Usado sem saldo'
+  if (saldo === 0) return 'Sem saldo'
+  return acabando ? 'Acabando' : undefined
+}
 
 /** Saldo depois do que a OS usa. */
 export function textoSaldo(saldo: number, usado: number, unidade: string): string {

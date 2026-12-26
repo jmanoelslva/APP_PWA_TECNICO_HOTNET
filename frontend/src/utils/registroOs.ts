@@ -169,23 +169,9 @@ export function faltaNoRoteiro(roteiro: Roteiro | null): ItemRoteiro[] {
 
 // ------------------------------------------------------------------ material
 
-export interface MaterialPadrao {
-  nome: string
-  detalhe: string
-  unidade: string
-  passo: number
-}
-
-export const MATERIAIS: MaterialPadrao[] = [
-  { nome: 'Cabo drop', detalhe: '1 fibra', unidade: 'm', passo: 10 },
-  { nome: 'Conector de campo', detalhe: 'SC/APC', unidade: '', passo: 1 },
-  { nome: 'Alça para drop', detalhe: '', unidade: '', passo: 1 },
-  { nome: 'ONU', detalhe: '', unidade: '', passo: 1 },
-]
-
 export function mudarQuantidade(itens: ItemMaterial[], nome: string, unidade: string, soma: number, produto?: number): ItemMaterial[] {
   const atual = itens.find((i) => i.nome === nome)
-  const quantidade = Math.max(0, (atual?.quantidade ?? 0) + soma)
+  const quantidade = Math.max(0, Math.round(((atual?.quantidade ?? 0) + soma) * 1000) / 1000)
   if (quantidade === 0) return itens.filter((i) => i !== atual)
   if (atual) return itens.map((i) => (i === atual ? { ...i, quantidade } : i))
   return [...itens, { nome, quantidade, unidade, ...(produto ? { product_pk: produto } : {}) }]

@@ -7,6 +7,39 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.52.0] - 2026-12-26
+
+### Adicionado
+
+- **Backup:** botão para ver a senha digitada em todas as janelas.
+- **Backup diário em vários destinos** (Ferramentas › Admin › Backup): MEGA, Google Drive e servidor FTP ou FTPS, até 9 contas de cada, com horário e quantidade de cópias próprios. Fazer agora, testar, conectar de novo e desconectar pela tela, com última cópia, próximo envio e espaço livre. Nova tentativa a cada hora quando um destino falha, até 4 no dia, sem repetir os demais.
+- **Finalizar OS:** a janela mostra o texto completo que vai para a OS (causa, solução, sinal, material e recolhidos), atualizado enquanto o técnico escreve.
+- **Estoque do técnico:** o depósito é reconhecido pelo usuário vinculado a ele no Controllr, sem escolher no Setor de estoque, mesmo que o técnico não tenha permissão para ver os vínculos. A escolha manual vale, menos quando o Controllr já dá o depósito a outro usuário.
+
+### Alterado
+
+- **Material usado na OS, botões − e +:** pressionados, mudam a quantidade até soltar.
+- **Material usado na OS, lista:** só o que tem saldo no depósito de quem está no app, em qualquer nível de acesso. Sem depósito, a lista padrão não aparece mais.
+- **Material usado na OS:** a quantidade é digitada (ex.: 88 m), e os botões somam de 1 em 1 também na fibra, que ia de 10 em 10.
+- **Barra de atalhos do atendimento** (Cliente, OS, Conexão, ONU e Financeiro): sem a seta de voltar.
+- **Meu estoque:** material zerado aparece como "Sem saldo", não "Acabando".
+- **Backup diário no MEGA:** com o primeiro destino conectado na tela, o envio anterior (`deploy/backup-mega.sh`) para sozinho. As cópias dele continuam na pasta do MEGA. Firmwares seguem em arquivo separado, só quando mudam.
+
+### Removido
+
+- **Pedido de material** pelo app, em Meu estoque e no Setor de estoque. O abastecimento continua no Setor de estoque.
+
+### Corrigido
+
+- **Estoque do técnico:** OS reaberta e baixa excluída direto no Controllr: finalizar de novo com a mesma quantidade não saía do estoque.
+- **Material usado na OS:** sem internet e sem cópia do estoque no aparelho, a tela avisa que ele não foi carregado, em vez de dizer que falta depósito. Em "Outro item", o nome de um material do estoque agora sai do saldo.
+- **Backup no Google Drive:** trocar de aplicativo para digitar o código não interrompe mais a conexão.
+- **Pedir apoio e demais janelas:** os botões ficam sempre à vista, acima da barra de navegação do Android.
+
+### Segurança
+
+- **Contas do backup:** ficam com um usuário próprio do sistema. O app só repassa o que foi digitado e não consegue ler as senhas depois. Conectar, alterar e desconectar pedem a senha do Controllr e ficam na Auditoria.
+
 ## [1.51.0] - 2026-12-25
 
 ### Adicionado
@@ -1640,6 +1673,7 @@ aplicativo.
 - Link de Contrato na tela de ONU.
 
 [não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.51.0...HEAD
+[1.52.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.51.0...v1.52.0
 [1.51.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.50.0...v1.51.0
 [1.50.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.49.0...v1.50.0
 [1.49.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_HOTNET/compare/v1.48.0...v1.49.0

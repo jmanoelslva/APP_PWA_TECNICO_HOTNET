@@ -1,13 +1,14 @@
 """Estoque do técnico: pedido, abastecimento e baixa da OS, com o Controllr simulado."""
 
 import asyncio
+import json
 from types import SimpleNamespace
 from urllib.parse import parse_qsl
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app import audit, avisos, campo_db, config, estoque, permissoes
+from app import audit, avisos, campo_db, config, estoque, permissoes, sessions
 from app.brbyteapi.controllr import AsyncControllr
 from app.deps import get_current_session
 from app.main import app
@@ -25,6 +26,7 @@ class Controllr:
         self.proximo = 100
         self.recusar = set()
         self.perder_resposta = False
+        self.usuarios = []
 
     def mover(self, deposito, sinal, produto, quantidade, descricao=""):
         self.proximo += 1
@@ -45,6 +47,9 @@ class Controllr:
             return ok([dict(OS)])
         if rota == "stock_storage/list":
             return ok([{"storage_pk": n, "storage_name": nome, "storage_active": True} for n, nome in ((1, "ESCRITORIO"), (5, "RAFAEL"))])
+        if rota == "stock_storage_user/list":
+            return ok([{"storage_pk": pk, "storage_name": nome, "storage_active": True, "storage_user_active": True, "user_username": u}
+                       for pk, nome, u in self.usuarios])
         if rota == "stock_product/list_combo":
             produtos = [{"product_pk": pk, "product_name": nome, "product_unit": u}
                         for pk, nome, u in ((45, "Conector", 58), (46, "Cabo drop", 38))]
@@ -65,7 +70,9 @@ class Controllr:
         if rota == "stock_control/delete":
             return ok([self.movimentos.pop(int(c["control_pk"]))])
         if rota == "stock_control/list":
-            return ok(list(self.movimentos.values()))
+            where = json.loads(c.get("where", "[]"))
+            pks = next((w["value"] for w in where if w.get("field") == "stock_control.control_pk"), None)
+            return ok([m for m in self.movimentos.values() if pks is None or m["control_pk"] in pks])
         return ok([])
 
 
@@ -117,7 +124,6 @@ def test_setor_so_com_permissao(entrar, controllr):
     assert c.get("/estoque/setor").status_code == 403
     assert c.post("/estoque/abastecer", json={"tecnico": "rafael", "origem": 1, "itens": [{"product_pk": 45, "quantidade": 1}]}).status_code == 403
     assert c.get("/estoque/meu").json()["deposito"] is None
-    assert c.post("/estoque/pedidos", json={"itens": [{"product_pk": 45, "quantidade": 1}]}).status_code == 409
 
 
 def test_deposito_tem_um_dono(com_deposito, controllr):
@@ -126,7 +132,7 @@ def test_deposito_tem_um_dono(com_deposito, controllr):
     assert r.status_code == 409 and "Rafael" in r.json()["detail"]
 
 
-def test_pedido_e_abastecimento(com_deposito, controllr, monkeypatch):
+def test_abastecimento(com_deposito, controllr, monkeypatch):
     enviados = []
 
     async def enviar_para(usuario, aviso):
@@ -135,24 +141,16 @@ def test_pedido_e_abastecimento(com_deposito, controllr, monkeypatch):
 
     monkeypatch.setattr(avisos, "configurado", lambda: True)
     monkeypatch.setattr(avisos, "enviar_para", enviar_para)
-    c = com_deposito("rafael")
     itens = [{"product_pk": 45, "quantidade": 10}]
-    pk = c.post("/estoque/pedidos", json={"itens": itens}).json()["id"]
-    assert c.post("/estoque/pedidos", json={"itens": itens}).status_code == 409
-    assert ("henrique", "Pedido de material") in enviados and not any(u == "rafael" for u, _ in enviados)
-
     h = com_deposito("henrique")
-    assert h.get("/estoque/setor").json()["pedidos"][0]["itens"][0]["nome"] == "Conector"
-    demais = {"tecnico": "rafael", "origem": 1, "pedido": pk}
+    demais = {"tecnico": "rafael", "origem": 1}
     assert "Sem saldo" in h.post("/estoque/abastecer", json={**demais, "itens": [{"product_pk": 45, "quantidade": 101}]}).json()["detail"]
     assert h.post("/estoque/abastecer", json={**demais, "itens": itens}).json()["enviados"] == 1
     assert (controllr.saldo(1), controllr.saldo(5)) == (90, 10)
-    assert h.post("/estoque/abastecer", json={**demais, "itens": itens}).status_code == 409
     assert ("rafael", "Material no seu estoque") in enviados
 
     meu = com_deposito("rafael").get("/estoque/meu").json()
     assert next(i for i in meu["itens"] if i["product_pk"] == 45)["saldo"] == 10
-    assert meu["pedidos"][0]["situacao"] == "atendido"
 
 
 def test_baixa_reenvio_e_desfazer(com_deposito, controllr):
@@ -168,10 +166,84 @@ def test_baixa_reenvio_e_desfazer(com_deposito, controllr):
     assert controllr.saldo(5) == 7
 
 
-def test_deposito_novo_pode_pedir_qualquer_produto(com_deposito, controllr):
+def test_baixa_excluida_no_controllr_sai_de_novo(com_deposito, controllr):
+    controllr.mover(5, 1, 45, 10)
+    c = com_deposito("rafael")
+    finalizar(c, CONECTOR)
+    controllr.movimentos.pop(baixas()[0]["control_pk"])
+    assert controllr.saldo(5) == 10
+    finalizar(c, CONECTOR)
+    assert controllr.saldo(5) == 8 and len(baixas()) == 1
+    # Sem conseguir consultar, não arrisca baixar em dobro.
+    controllr.recusar.add("stock_control/list")
+    finalizar(c, CONECTOR)
+    assert controllr.saldo(5) == 8
+
+
+def test_deposito_reconhecido_pelo_usuario(entrar, controllr):
+    controllr.usuarios = [(5, "RAFAEL", "Rafael"), (1, "ESCRITORIO", "ana"), (1, "ESCRITORIO", "bia")]
+    controllr.mover(5, 1, 45, 10)
+    c = entrar("rafael")
+    assert finalizar(c, CONECTOR).status_code == 200 and controllr.saldo(5) == 8
+    assert c.get("/estoque/meu").json()["deposito"] == "RAFAEL"
+    assert entrar("ana").get("/estoque/meu").json()["deposito"] is None
+    # Falha na leitura mantém o reconhecido; o escolhido à mão prevalece.
+    controllr.recusar.add("stock_storage_user/list")
+    assert entrar("rafael").get("/estoque/meu").json()["deposito"] == "RAFAEL"
+    controllr.recusar.clear()
+    h = entrar("henrique", "estoque_gerir")
+    quem = lambda: next(t for t in h.get("/estoque/setor").json()["tecnicos"] if t["usuario"] == "rafael")  # noqa: E731
+    assert (quem()["storage_pk"], quem()["automatico"]) == (5, True)
+    h.put("/estoque/vinculo", json={"tecnico": "rafael", "storage_pk": 1})
+    assert (quem()["storage_pk"], quem()["automatico"]) == (1, False)
+    h.put("/estoque/vinculo", json={"tecnico": "rafael", "storage_pk": None})
+    assert (quem()["storage_pk"], quem()["automatico"]) == (5, True)
+
+
+def test_tecnico_sem_permissao_e_vinculo_manual_antigo(entrar, controllr, monkeypatch):
+    # Só a conta de consulta lê os vínculos.
+    async def post(api, caminho, body=None):
+        if caminho.endswith("stock_storage_user/list") and api._cookie_teste != "consulta":
+            return SimpleNamespace(success=False, results=[], total=0, errors=None, message="negado", code=-2)
+        return await controllr(api, caminho, body)
+
+    original = AsyncControllr.__init__
+
+    def init(self, *a, **k):
+        self._cookie_teste = k.get("cookie")
+        original(self, *a, **k)
+
+    monkeypatch.setattr(AsyncControllr, "__init__", init)
+    monkeypatch.setattr(AsyncControllr, "call_api_post", post)
+    entrar("rafael")
+    h = entrar("henrique", "estoque_gerir")
+    assert h.put("/estoque/vinculo", json={"tecnico": "henrique", "storage_pk": 5}).status_code == 200
+    controllr.usuarios = [(5, "RAFAEL", "Rafael")]
+    assert entrar("rafael").get("/estoque/meu").json()["deposito"] is None
+    monkeypatch.setitem(sessions._extras, sessions.COOKIE_CONSULTA, "consulta")
+    assert entrar("rafael").get("/estoque/meu").json()["deposito"] == "RAFAEL"
+    assert entrar("henrique").get("/estoque/meu").json()["deposito"] is None
+    entrar("ana")
+    r = entrar("henrique").put("/estoque/vinculo", json={"tecnico": "ana", "storage_pk": 5})
+    assert r.status_code == 409
+
+
+def test_banco_antigo_ganha_a_coluna(entrar, controllr):
+    import sqlite3
+    campo_db.caminho().parent.mkdir(parents=True, exist_ok=True)
+    campo_db._prontos.clear()
+    campo_db.caminho().unlink(missing_ok=True)
+    db = sqlite3.connect(campo_db.caminho())
+    db.execute("CREATE TABLE estoque_depositos (tecnico TEXT PRIMARY KEY, storage_pk INTEGER NOT NULL UNIQUE, nome TEXT)")
+    db.execute("INSERT INTO estoque_depositos VALUES ('rafael', 5, 'RAFAEL')")
+    db.commit()
+    db.close()
+    assert campo_db.linha("SELECT automatico FROM estoque_depositos")["automatico"] == 0
+
+
+def test_deposito_novo_mostra_todos_os_produtos(com_deposito, controllr):
     c = com_deposito("rafael")
     assert [(i["nome"], i["saldo"]) for i in c.get("/estoque/meu").json()["itens"]] == [("Cabo drop", 0), ("Conector", 0)]
-    assert c.post("/estoque/pedidos", json={"itens": [{"product_pk": 46, "quantidade": 500}]}).status_code == 200
 
 
 def test_finaliza_sem_saldo(com_deposito, controllr):
@@ -227,18 +299,11 @@ def _juntos(caminho, corpo, monkeypatch, vezes=2):
     return asyncio.run(enviar())
 
 
-def test_pedido_atendido_por_dois_sai_uma_vez(com_deposito, controllr, monkeypatch):
-    itens = [{"product_pk": 45, "quantidade": 10}]
-    pk = com_deposito("rafael").post("/estoque/pedidos", json={"itens": itens}).json()["id"]
+def test_abastecimentos_juntos_nao_passam_do_saldo(com_deposito, controllr, monkeypatch):
     com_deposito("henrique")
-    assert _juntos("/estoque/abastecer", {"tecnico": "rafael", "origem": 1, "pedido": pk, "itens": itens}, monkeypatch) == [200, 409]
-    assert controllr.saldo(5) == 10
-
-
-def test_pedido_enviado_duas_vezes_fica_um(com_deposito, controllr, monkeypatch):
-    com_deposito("rafael")
-    assert _juntos("/estoque/pedidos", {"itens": [{"product_pk": 45, "quantidade": 1}]}, monkeypatch) == [200, 409]
-    assert len(campo_db.linhas("SELECT 1 FROM estoque_pedidos")) == 1
+    itens = [{"product_pk": 45, "quantidade": 60}]
+    assert _juntos("/estoque/abastecer", {"tecnico": "rafael", "origem": 1, "itens": itens}, monkeypatch) == [200, 409]
+    assert controllr.saldo(5) == 60
 
 
 def test_unidade_e_nome_longos_nao_perdem_o_registro(com_deposito, controllr):

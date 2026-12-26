@@ -1,0 +1,8 @@
+[Unit]
+Description=HOTNET Técnico - espera pedido de backup pela tela
+
+[Path]
+PathExists=/opt/hotnet-tecnico/backup/estado/agora
+
+[Install]
+WantedBy=multi-user.target
